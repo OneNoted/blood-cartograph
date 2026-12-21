@@ -1,0 +1,29 @@
+namespace cartograph
+
+copy struct Crossing {
+    duration: u64 = 0,
+    sill: u64 = 0,
+    wait: u64 = 0,
+}
+
+pub fn tide(watch: u64) -> u64 {
+    let phase = watch % 6
+    if phase <= 3 { phase } else { 6 - phase }
+}
+
+pub fn passage(seed: u64, watch: u64, from: u64, to: u64) -> Crossing {
+    if from >= PORTS || to >= PORTS || from == to { return Crossing {} }
+    let distance = delta(from, to)
+    let inlet = from == 0 || to == 0
+    if !inlet && distance != 1 && distance != 5 { return Crossing {} }
+    let sill = 0u64
+    if inlet && from + to != 1 + sample(seed, 7) % 6 {
+        sill = 1 + sample(seed, 8 + from + to) % 3
+    }
+    let wait = 0u64
+    while tide(watch % 6 + wait) < sill { wait += 1 }
+    let phase = (watch % 6 + wait) % 6
+    let wind = sample(seed, 15 + from * PORTS + to + 49 * phase)
+    let base = if inlet { 1u64 } else { 2u64 }
+    Crossing { duration: base + wind % 2, sill: sill, wait: wait }
+}

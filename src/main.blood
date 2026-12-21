@@ -1,0 +1,36 @@
+namespace cartograph
+
+struct Invalid { why: str }
+
+fn number(text: str, high: u64) -> u64 fails { Invalid } {
+    let n = std.text.parse_u64(text) ?? fail Invalid { why: "expected a number, got '$text'" }
+    if n > high { fail Invalid { why: "$text outside 0..$high" } }
+    n
+}
+
+fn usage() -> str {
+    "usage: cartograph chart SEED [WATCH]\nSEED and WATCH are integers from 0 to 65535."
+}
+
+fn dispatch() -> u8 needs { std.sys.Stdio, std.sys.Env } fails { Invalid } {
+    let cmd = std.sys.Env.arg(0) ?? "--help"
+    if cmd == "--help" && std.sys.Env.arg(1) is std.Option.None {
+        std.sys.Stdio.println(usage())
+        return 0u8
+    }
+    if cmd == "chart" && std.sys.Env.arg(3) is std.Option.None {
+        let seed = number(std.sys.Env.arg(1) ?? "", 65535)?
+        let watch = number(std.sys.Env.arg(2) ?? "0", 65535)?
+        std.sys.Stdio.println(chart(seed, watch))
+        return 0u8
+    }
+    fail Invalid { why: usage() }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.SystemStdio, std.sys.SystemEnv } {
+        try { dispatch()? } catch {
+            Invalid { why } => { std.sys.Stdio.eprintln("cartograph: $why"); 2u8 },
+        }
+    }
+}

@@ -1,0 +1,66 @@
+namespace cartograph
+
+const PORTS: u64 = 7
+const WIDTH: u64 = 80
+const HEIGHT: u64 = 48
+
+copy struct Island {
+    x: u64,
+    y: u64,
+    radius: u64,
+    spur_x: u64,
+    spur_y: u64,
+}
+
+fn sample(seed: u64, stream: u64) -> u64 {
+    let n = (seed % 65537 + (stream % 65537) * 3671) % 65537
+    let a = (n * n * 79 + n * 473 + 27103) % 65537
+    (a * 16529 + 23) % 65537
+}
+
+fn delta(a: u64, b: u64) -> u64 {
+    if a > b { a - b } else { b - a }
+}
+
+pub fn island(seed: u64, port: u64) -> Island {
+    let px: [u64; 7] = [40, 23, 55, 69, 55, 23, 10]
+    let py: [u64; 7] = [24, 9, 9, 24, 39, 39, 24]
+    let i = port % PORTS
+    let n = sample(seed, i)
+    let x = px[i] + n % 5 - 2
+    let y = py[i] + n / 5 % 3 - 1
+    Island {
+        x: x, y: y, radius: 5 + n / 15 % 3,
+        spur_x: x + n / 45 % 11 - 5,
+        spur_y: y + n / 495 % 9 - 4,
+    }
+}
+
+fn dome(x: u64, y: u64, cx: u64, cy: u64, radius: u64) -> u64 {
+    let dx = delta(x, cx)
+    let dy = delta(y, cy)
+    if dx > radius || dy > radius { return 0 }
+    let slope = (dx * dx + dy * dy) * 12 / (radius * radius)
+    if slope >= 12 { 0 } else { 12 - slope }
+}
+
+pub fn relief(seed: u64, land: Island, x: u64, y: u64) -> u64 {
+    let main = dome(x, y, land.x, land.y, land.radius)
+    let spur = dome(x, y, land.spur_x, land.spur_y, 4) * 2 / 3
+    let high = if main > spur { main } else { spur }
+    if high == 0 { return 0 }
+    high + sample(seed, 17 + y * WIDTH + x) % 3
+}
+
+pub fn port_name(port: u64) -> str {
+    match port {
+        0 => "Hearth",
+        1 => "Tarn",
+        2 => "Gannet",
+        3 => "Limekiln",
+        4 => "Rime",
+        5 => "Thimble",
+        6 => "Vesper",
+        _ => "Uncharted",
+    }
+}
