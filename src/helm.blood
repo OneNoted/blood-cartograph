@@ -21,6 +21,16 @@ fn compact(line: str) -> str {
 
 pub fn revise(book: Journal, line: str) -> Journal fails { Invalid } {
     let log = book.log
+    if line.starts_with("go ") || line.starts_with("coast ") {
+        let frugal = line.starts_with("coast ")
+        let start = if frugal { 6u64 } else { 3u64 }
+        let target = number(line[start..line.len()], PORTS - 1)?
+        if outcome(book.now) != UNDERWAY { fail Invalid { why: reason(OVER) } }
+        let route = course(plot(book.now), target, frugal)
+        if !route.found { fail Invalid { why: "no safe route on current food and time" } }
+        if route.length == 0 { fail Invalid { why: "already in port" } }
+        return journal(book.now.seed, "$log${directions(route)}")?
+    }
     if line == "undo" {
         if log.len() == 0 { fail Invalid { why: "no orders to undo" } }
         return journal(book.now.seed, log[0..log.len() - 1])?
@@ -31,6 +41,7 @@ pub fn revise(book: Journal, line: str) -> Journal fails { Invalid } {
 fn helm_help() -> str {
     let text = "sail N | wait | light | buy GOOD | sell GOOD | food | fish"
     text.push("\nGoods: oil, glass, wick. Compact orders also work, e.g. ow6l on chart 17.")
+    text.push("\nroute N to plan | go N for fastest | coast N for least food")
     text.push("\nchart | undo | log | save FILE | help | quit")
     text
 }
@@ -39,6 +50,9 @@ fn enter(mut book: Journal, line: str) -> bool needs { std.sys.Stdio, std.sys.Fs
     if line == "quit" { return false }
     if line == "help" {
         std.sys.Stdio.println(helm_help())
+    } else if line.starts_with("route ") {
+        let target = number(line[6..line.len()], PORTS - 1)?
+        std.sys.Stdio.println(itinerary(book.now, target)?)
     } else if line == "chart" {
         std.sys.Stdio.println(chart(book.now.seed, book.now.watch))
     } else if line == "log" {

@@ -32,6 +32,12 @@ mise run run -- resume morning.wick
 mise run run -- resume examples/vesper.wick
 ```
 
+## Ask the pilot
+
+At the helm, `route 4` previews travel to Rime. `go 4` takes the quickest safe route. `coast 4` uses the least food, then breaks ties by time. Both append ordinary orders to your log. To plan outside the helm use `mise run run -- plan 8 4` or `mise run run -- plan 17 2 6`. The last argument is an optional log.
+
+On chart 8 you can sail via Limekiln in three watches for three food (`34`) or wait for the direct channel and spend one food over four watches (`...4`). The pilot considers a fresh departure every watch, including wind changes during an open tide. It can wait and sail but will never trade, buy food, fish, or commit a loss. A route can still leave you with too little time for later deliveries.
+
 ## Script a voyage
 
 Start a run with `mise run run -- play 17`. Add one command at a time to the last argument to take turns. Each command is one character. Replay stops at the first impossible command.

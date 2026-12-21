@@ -12,6 +12,7 @@ fn usage() -> str {
     let text = "Light the three beacons and return to Hearth by watch $LIMIT."
     text.push("\n  cartograph chart SEED [WATCH]    print the sailing chart")
     text.push("\n  cartograph play SEED [LOG]       replay orders and show the next turn")
+    text.push("\n  cartograph plan SEED PORT [LOG]  compare sailing routes from a turn")
     text.push("\n  cartograph trace SEED [LOG]      print every turn as CSV")
     text.push("\n  cartograph helm SEED [LOG]       start an interactive voyage")
     text.push("\n  cartograph save FILE SEED [LOG]  create a new save")
@@ -26,6 +27,13 @@ fn dispatch() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { Inv
     let cmd = std.sys.Env.arg(0) ?? "--help"
     if cmd == "--help" && std.sys.Env.arg(1) is std.Option.None {
         std.sys.Stdio.println(usage())
+        return 0u8
+    }
+    if cmd == "plan" && std.sys.Env.arg(4) is .None {
+        let seed = number(std.sys.Env.arg(1) ?? "", 65535)?
+        let port = number(std.sys.Env.arg(2) ?? "", PORTS - 1)?
+        let v = replay(seed, std.sys.Env.arg(3) ?? "")?
+        std.sys.Stdio.println(itinerary(v, port)?)
         return 0u8
     }
     if cmd == "save" && std.sys.Env.arg(4) is std.Option.None {
