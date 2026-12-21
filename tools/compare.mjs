@@ -1,12 +1,14 @@
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
-import { readFileSync } from "node:fs"
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 
 const module = new WebAssembly.Module(readFileSync("build/cartograph.wasm"))
 assert.deepEqual(WebAssembly.Module.imports(module), [])
 const engine = new WebAssembly.Instance(module).exports
 const orders = engine.blood_alloc(520, 8)
-const ptr = engine.blood_alloc(400, 8)
+const ptr = engine.blood_alloc(544, 8)
 const log = Buffer.from(engine.memory.buffer, orders, 520)
 const row = new Uint32Array(engine.memory.buffer, ptr, 100)
 const raw = Buffer.from(engine.memory.buffer, ptr, 400)
@@ -26,6 +28,10 @@ function compare(seed, path) {
     ledger.forEach((line, i) => {
         const actual = snapshot(seed, path.slice(0, i))
         assert.deepEqual(actual, line.split(",").map(Number), "order " + i + " of " + path)
+        if (i > 0) {
+            assert.equal(engine.preview(seed, orders, i - 1, path.charCodeAt(i - 1), ptr, 16), 0)
+            assert.deepEqual(Array.from(row.slice(0, 13)), actual)
+        }
     })
     return ledger.length
 }
@@ -114,6 +120,38 @@ badRequest(() => engine.outlook(0, orders, 0, ptr, 125))
 for (const path of ["", ".....", "ow6l1", "owg6l1o+2l3g4wl", ".".repeat(31)]) {
     compareMarkets(17, path)
 }
+function crossSave(directory, seed, path) {
+    const file = join(directory, seed + "-" + path + ".wick")
+    native("save", file, seed, path)
+    const source = readFileSync(file)
+    log.write(path)
+    const length = engine.seal(seed, orders, path.length, ptr, 544)
+    assert.equal(length, source.length)
+    const encoded = Buffer.from(engine.memory.buffer, ptr, length)
+    assert.deepEqual(encoded, source)
+    writeFileSync(file, encoded)
+    assert.equal(native("load", file), native("play", seed, path))
+    log.set(source)
+    assert.equal(engine.unseal(orders, source.length, ptr, 514), path.length + 2)
+    assert.equal(raw.readUInt16LE(0), seed)
+    assert.equal(raw.toString("ascii", 2, 2 + path.length), path)
+    for (let i = 0; i < source.length; i++) {
+        log[i] ^= 1
+        badRequest(() => engine.unseal(orders, source.length, ptr, 514), 0)
+        log[i] ^= 1
+    }
+}
+
+const temp = mkdtempSync(join(tmpdir(), "cartograph-"))
+try {
+    for (const [seed, path] of [[0, ""], [17, "ow6l"], [17, "6161"], [17, "owg6l1o+2l3g4wl.....0"], [65535, ".".repeat(32)]]) {
+        crossSave(temp, seed, path)
+    }
+} finally {
+    rmSync(temp, { recursive: true, force: true })
+}
+console.log("Save files and damage detection agree in both runtimes")
+
 let frames = 0
 for (const path of ["owg6l1o+2l3g4wl.....0", "6161", ".".repeat(32), "oOgGwWf"]) {
     frames += compare(17, path)

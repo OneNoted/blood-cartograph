@@ -1,0 +1,90 @@
+namespace cartograph
+
+copy struct Envelope {
+    seed: u64 = 0,
+    start: u64 = 0,
+    end: u64 = 0,
+}
+
+fn sum_bytes(data: [u8]) -> u64 {
+    let n = 0u64
+    for i in 0..data.len() { n = (n * 31 + data[i].to_u64()) % 65521 }
+    n
+}
+
+fn read_decimal(data: [u8]) -> u64 {
+    if data.len() == 0 || data.len() > 5 || (data.len() > 1 && data[0] == '0') { return 65536 }
+    let n = 0u64
+    for i in 0..data.len() {
+        let c = data[i]
+        if c < '0' || c > '9' { return 65536 }
+        n = n * 10 + c.to_u64() - 48
+    }
+    n
+}
+
+fn put_decimal(mut out: [u8], start: u64, n: u64) -> u64 {
+    let scale = 1u64
+    while n / scale >= 10 { scale *= 10 }
+    let pos = start
+    while scale > 0 {
+        out[pos] = (48 + n / scale % 10).to_u8()
+        pos += 1
+        scale /= 10
+    }
+    pos
+}
+
+fn envelope(data: [u8]) -> Envelope {
+    let n = data.len()
+    if n < 11 || n > MAX_SAVE || data[n - 1] != 10u8 { return Envelope {} }
+    let magic = b"WICK1/"
+    for i in 0..6 { if data[i] != magic[i] { return Envelope {} } }
+    let slash = 6u64
+    while slash < n && data[slash] != '/' { slash += 1 }
+    if slash >= n - 2 { return Envelope {} }
+    let seed = read_decimal(data[6..slash])
+    if seed > 65535 { return Envelope {} }
+    let start = slash + 1
+    let end = start
+    while end < n && data[end] != '/' { end += 1 }
+    if end >= n - 2 || end - start > MAX_ORDERS { return Envelope {} }
+    if sum_bytes(data[0..end]) != read_decimal(data[end + 1..n - 1]) { return Envelope {} }
+    Envelope { seed: seed, start: start, end: end }
+}
+
+fn encode(seed: u64, log: [u8], mut out: [u8]) -> u64 {
+    if seed > 65535 || log.len() > MAX_ORDERS || out.len() < MAX_SAVE { return 0 }
+    let magic = b"WICK1/"
+    for i in 0..6 { out[i] = magic[i] }
+    let pos = put_decimal(mut out, 6, seed)
+    out[pos] = '/'
+    pos += 1
+    for i in 0..log.len() { out[pos + i] = log[i] }
+    pos += log.len()
+    let check = sum_bytes(out[0..pos])
+    out[pos] = '/'
+    pos = put_decimal(mut out, pos + 1, check)
+    out[pos] = 10u8
+    pos + 1
+}
+
+@export
+pub fn seal(seed: u32, log: [u8], mut out: [u8]) -> u32 {
+    if out.len() < MAX_SAVE { return 0u32 }
+    let v = voyage(seed.to_u64())
+    if simulate(mut v, log) != 0u32 { return 0u32 }
+    encode(v.seed, log, mut out).to_u32()
+}
+
+@export
+pub fn unseal(data: [u8], mut out: [u8]) -> u32 {
+    let box = envelope(data)
+    if box.start == 0 || out.len() < 2 + box.end - box.start { return 0u32 }
+    let v = voyage(box.seed)
+    if simulate(mut v, data[box.start..box.end]) != 0u32 { return 0u32 }
+    out[0] = (box.seed % 256).to_u8()
+    out[1] = (box.seed / 256).to_u8()
+    for i in box.start..box.end { out[2 + i - box.start] = data[i] }
+    (2 + box.end - box.start).to_u32()
+}

@@ -18,6 +18,12 @@ console.log(row[2], row[4], row[10])
 
 This prints watch 3, port 6 and a lights mask of 4. The first 13 little-endian 32-bit words follow the CSV ledger. In order they hold the number of completed orders, last ASCII code, watch, tide, port, crowns, food, oil, glass, wick, lights, visited and result. The last three words give the watch limit, crate capacity and food capacity.
 
+To evaluate one prospective action without editing the replay, call `preview(seed, input, length, ascii, output, 16)`. On success this writes the same row as appending the action and calling `snapshot`. A successful order can still end the voyage. Inspect the result column before confirming a risky crossing.
+
+## Exchange save files
+
+`seal(seed, input, length, output, 544)` validates a replay and writes WICK1 bytes. Its positive return is the file size. `unseal(file, size, output, 514)` verifies the tally and the actual voyage before writing a little-endian 16-bit seed followed by compact ASCII orders. Its positive return includes both seed bytes. Both functions return zero and leave the destination untouched for a rejected request.
+
 ## Look ahead
 
 `forecast(seed, watch, from, output, 98)` writes seven rows of fourteen 32-bit words, one per destination including the departure port. Each row gives the island x, y, radius, spur x and y, then the sailing duration, sill and wait. A zero duration means there is no direct lane. Prices follow as three asks and three bids in oil, glass, wick order. Prices apply at the supplied watch.
@@ -28,7 +34,7 @@ This prints watch 3, port 6 and a lights mask of 4. The first 13 little-endian 3
 
 ## Return codes
 
-All four functions return zero on success and preserve the output buffer on rejection. A code of 254 means no safe route and 255 means invalid bounds. Otherwise divide by 256 and round down to get the one-based index of the first rejected order. The remainder is the order error defined in [voyage.blood](../src/voyage.blood).
+The simulation functions return zero on success and preserve the output buffer on rejection. A code of 254 means no safe route and 255 means invalid bounds. Otherwise divide by 256 and round down to get the one-based index of the first rejected order. The remainder is the order error defined in [voyage.blood](../src/voyage.blood).
 
 The seed and forecast watch must be in 0 through 65535, port numbers in 0 through 6 and logs at most 512 bytes. Reuse buffers or discard the module instance when finished. `mise run differential` uses Node.js to compare the exported functions with the terminal interface.
 

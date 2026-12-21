@@ -13,7 +13,7 @@ test "canonical save restores empty underway and finished logs" {
 
 test "reject damaged files and illegal logs even with a matching tally" {
     let bad = "WICK1/17/1"
-    for input in ["", "WICK1/0/", "WICK1/0//0\n", "WICK2/17/1/0\n", "WICK1/65536//0\n", "WICK1/17/6l/0\n", "$bad/${tally(bad)}\n"] {
+    for input in ["", "WICK1/0/", "WICK1/0//0\n", "WICK2/17/1/0\n", "WICK1/65536//0\n", "WICK1/17/6l/0\n", "$bad/${sum_bytes(bad.view_of())}\n"] {
         let rejected = try { restore(input)?; false } catch { Invalid { .. } => true }
         assert rejected
     }

@@ -18,8 +18,26 @@ pub fn snapshot(seed: u32, log: [u8], mut out: [u32]) -> u32 {
     let v = voyage(seed.to_u64())
     let code = simulate(mut v, log)
     if code != 0u32 { return code }
-    out[0] = log.len().to_u32()
-    out[1] = if log.len() > 0 { log[log.len() - 1].to_u32() } else { 0u32 }
+    let key = if log.len() > 0 { log[log.len() - 1] } else { 0u8 }
+    pack_row(v, log.len(), key, mut out)
+    0u32
+}
+
+@export
+pub fn preview(seed: u32, log: [u8], key: u32, mut out: [u32]) -> u32 {
+    if out.len() < 16 || key > 255u32 || log.len() >= MAX_ORDERS { return BAD_REQUEST }
+    let v = voyage(seed.to_u64())
+    let code = simulate(mut v, log)
+    if code != 0u32 { return code }
+    let error = act(mut v, key.to_u8())
+    if error != OK { return ((log.len() + 1) * 256 + error).to_u32() }
+    pack_row(v, log.len() + 1, key.to_u8(), mut out)
+    0u32
+}
+
+fn pack_row(v: Voyage, count: u64, key: u8, mut out: [u32]) {
+    out[0] = count.to_u32()
+    out[1] = key.to_u32()
     out[2] = v.watch.to_u32()
     out[3] = tide(v.watch).to_u32()
     out[4] = v.port.to_u32()
@@ -32,7 +50,6 @@ pub fn snapshot(seed: u32, log: [u8], mut out: [u32]) -> u32 {
     out[13] = LIMIT.to_u32()
     out[14] = HOLD.to_u32()
     out[15] = STORES.to_u32()
-    0u32
 }
 
 @export

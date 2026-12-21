@@ -12,26 +12,18 @@ pub fn journal(seed: u64, log: str) -> Journal fails { Invalid } {
     Journal { now: replay(seed, log)?, log: log }
 }
 
-fn tally(text: str) -> u64 {
-    let n = 0u64
-    for i in 0..text.len() { n = (n * 31 + text.byte(i).to_u64()) % 65521 }
-    n
-}
-
 pub fn serialize(book: Journal) -> str {
-    let body = "WICK1/${book.now.seed}/${book.log}"
-    "$body/${tally(body)}\n"
+    let bytes = [0u8; 544]
+    let length = encode(book.now.seed, book.log.view_of(), mut bytes)
+    std.text.from_utf8_lossy(bytes[0..length])
 }
 
 pub fn restore(text: str) -> Journal fails { Invalid } {
     if text.len() > MAX_SAVE { fail Invalid { why: "oversized save" } }
-    let parts = text.split("/")
-    if parts.len() != 4 || parts[0] != "WICK1" { fail Invalid { why: "expected a WICK1 save" } }
-    let seed = number(parts[1], 65535)?
-    let log = parts[2]
-    let body = "WICK1/$seed/$log"
-    if text != "$body/${tally(body)}\n" { fail Invalid { why: "damaged save" } }
-    journal(seed, log)?
+    if !text.starts_with("WICK1/") { fail Invalid { why: "expected a WICK1 save" } }
+    let box = envelope(text.view_of())
+    if box.start == 0 { fail Invalid { why: "damaged save" } }
+    journal(box.seed, text[box.start..box.end])?
 }
 
 pub fn save(book: Journal, path: str) needs { std.sys.Fs } fails { std.sys.IoError } {
