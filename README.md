@@ -1,6 +1,6 @@
 # Cartograph
 
-Chart the Wick Isles, seven harbors around a tidal sound. Generate an original relief map and a departure table in your terminal. The chart and sailing rules are written in Blood.
+The mail fleet is due in 32 watches. Light three beacons before the sound fills with fog, then get your cutter back to Hearth. Cartograph is a single-player trading game and a deterministic island engine written in Blood.
 
 ## Open a chart
 
@@ -17,6 +17,32 @@ The first number is the chart seed. The optional second number is the watch, sta
 
 The tide runs from 0 to 3 and back over six watches. The outer ring of harbors and one dredged inlet to Hearth stay open. Other inlets have a minimum departure tide. Travel time depends on the wind at departure, including after any wait. The table shows the earliest departure on each lane. Only marked lanes are navigable, regardless of the visible coastline.
 
+## Play a voyage
+
+Start a run with `mise run run -- play 17`. Add one command at a time to the last argument to take turns. Each command is one character. Replay stops at the first impossible command.
+
+```sh
+mise run run -- play 17 ow
+mise run run -- play 17 ow6
+mise run run -- play 17 ow6l
+```
+
+This buys oil and wick in Hearth, crosses to Vesper and lights its beacon. Each port displays prices and available lanes. Tarn sells cheap oil, Limekiln makes glass and Thimble braids wick. Prices outside Hearth change every six watches. Buy at the source, then sell at a distant port or deliver to a beacon.
+
+| Order | Effect |
+| --- | --- |
+| `0` to `6` | Sail to a numbered port. Spend one food per watch at sea. |
+| `.` | Wait one watch for tide or wind. |
+| `o`, `g`, `w` | Buy one oil, glass or wick. Four crates fit in the hold. |
+| `O`, `G`, `W` | Sell one crate for the local bid. |
+| `l` | Light the local beacon using its two required goods. Earn eight crowns and spend a watch. |
+| `+` | Pay four crowns for six food, up to ten in the locker. |
+| `f` | Fish for two watches to add four food, up to ten. |
+
+Trading and buying food take no time. A crossing with too little food leaves you adrift. You can dock with an empty locker and fish, even if you're broke. Arrive in Hearth with all three lights burning by watch 32 to win. A later arrival loses.
+
 ## Engine
 
 Use `island(seed, port)` and `relief(seed, island, x, y)` on the 80 by 48 survey grid. The terminal chart samples every other row. `passage(seed, watch, from, to)` returns the travel duration, minimum tide and wait before departure. A zero duration means no lane. Ports run from 0 through 6. All functions use integers and need no clock, files or randomness from the host.
+
+`voyage(seed)` creates a fresh state. `act(mut state, key)` applies one ASCII command and returns zero on success. Rejections leave state alone. Use `outcome(state)` after each move or `replay(seed, log)` to run a whole sequence.

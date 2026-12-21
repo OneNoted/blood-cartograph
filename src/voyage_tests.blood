@@ -1,0 +1,100 @@
+namespace cartograph
+
+test "a rejected passage leaves cargo, stores and time intact" {
+    let v = voyage(17)
+    assert act(mut v, '1') == SHALLOW
+    assert act(mut v, '0') == NO_LANE
+    assert act(mut v, 'x') == UNKNOWN
+    assert v.watch == 0 && v.port == 0 && v.food == 8
+    assert act(mut v, '6') == OK
+    assert v.watch == 2 && v.port == 6 && v.food == 6
+    assert act(mut v, '3') == NO_LANE
+}
+
+test "buying and selling has a spread and bounded capacity" {
+    let v = voyage(4)
+    assert act(mut v, 'G') == EMPTY
+    assert act(mut v, 'g') == OK
+    assert v.coins == 13 && v.cargo[1] == 1
+    assert act(mut v, 'G') == OK
+    assert v.coins == 16 && v.cargo[1] == 0
+    v.port = 1
+    for i in 0..4 { assert act(mut v, 'o') == OK }
+    assert load(v) == 4 && act(mut v, 'w') == FULL
+    v.coins = 0
+    assert act(mut v, '+') == POOR
+    assert act(mut v, 'O') == OK
+    assert act(mut v, 'g') == POOR
+}
+
+test "light each beacon only once and consume its pair of supplies" {
+    let v = voyage(17)
+    assert act(mut v, 'l') == NO_TOWER
+    for c in ['o', 'w', '6'] { assert act(mut v, c) == OK }
+    assert act(mut v, 'l') == OK
+    assert v.watch == 3 && v.coins == 16 && load(v) == 0
+    assert lit(v, 6) && !lit(v, 4)
+    assert act(mut v, 'l') == BURNING
+    v.port = 4
+    assert act(mut v, 'l') == MISSING
+    assert v.watch == 3 && v.coins == 16
+}
+
+test "fishing gives a broke sailor a way home" {
+    let v = voyage(17)
+    v.food = 0
+    v.coins = 0
+    assert act(mut v, 'f') == OK
+    assert v.food == 4 && v.watch == 2
+    assert act(mut v, '1') == OK && v.food == 3
+}
+
+test "hunger at sea and fog at the bell close a voyage" {
+    let v = voyage(17)
+    v.food = 1
+    assert act(mut v, '6') == OK
+    assert outcome(v) == ADRIFT && act(mut v, '+') == OVER
+    let stranded = replay(8, "................................")?
+    assert outcome(stranded) == FOG
+    assert act(mut stranded, '.') == OVER
+}
+
+test "the last bell counts only a complete return" {
+    let v = voyage(17)
+    v.watch = LIMIT - 1
+    v.port = 6
+    v.lights = 7
+    assert outcome(v) == UNDERWAY
+    v.port = 0
+    v.watch = LIMIT
+    assert outcome(v) == SAFE
+    v.watch += 1
+    assert outcome(v) == FOG
+}
+
+test "log errors include the first bad command position" {
+    let why = try { replay(17, "ow61x")?; "" } catch { Invalid { why } => why }
+    assert why == "order 5: unknown command"
+}
+
+test "a full mail run just makes the final passage on one food" {
+    let v = replay(17, "owg6l1o+2l3g4wl.....0")?
+    assert outcome(v) == SAFE && v.watch == 22
+    assert v.food == 0 && v.coins == 11 && v.lights == 7
+    assert v.visited == 95 && v.port == 0 && load(v) == 0
+    assert act(mut v, 'o') == OVER
+}
+
+test "a legal crossing can run out of food before reaching its destination" {
+    let v = replay(17, "6161")?
+    assert v.watch == 9 && v.food == 0 && v.port == 6
+    assert outcome(v) == ADRIFT
+}
+
+test "food purchases clamp at locker capacity and charge only once" {
+    let v = replay(5, "+")?
+    assert v.food == STORES && v.coins == 14 && v.watch == 0
+    assert act(mut v, '+') == PROVISIONED
+    assert act(mut v, 'f') == PROVISIONED
+    assert v.coins == 14 && v.watch == 0
+}

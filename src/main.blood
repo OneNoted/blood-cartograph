@@ -9,13 +9,24 @@ fn number(text: str, high: u64) -> u64 fails { Invalid } {
 }
 
 fn usage() -> str {
-    "usage: cartograph chart SEED [WATCH]\nSEED and WATCH are integers from 0 to 65535."
+    let text = "Light the three beacons and return to Hearth by watch $LIMIT."
+    text.push("\n  cartograph chart SEED [WATCH]    print the sailing chart")
+    text.push("\n  cartograph play SEED [LOG]       replay orders and show the next turn")
+    text.push("\nSEED and WATCH are integers from 0 to 65535. Example: play 17 ow6l")
+    text.push("\n${controls()}")
+    text
 }
 
 fn dispatch() -> u8 needs { std.sys.Stdio, std.sys.Env } fails { Invalid } {
     let cmd = std.sys.Env.arg(0) ?? "--help"
     if cmd == "--help" && std.sys.Env.arg(1) is std.Option.None {
         std.sys.Stdio.println(usage())
+        return 0u8
+    }
+    if cmd == "play" && std.sys.Env.arg(3) is std.Option.None {
+        let seed = number(std.sys.Env.arg(1) ?? "", 65535)?
+        let log = std.sys.Env.arg(2) ?? ""
+        std.sys.Stdio.println(report(replay(seed, log)?))
         return 0u8
     }
     if cmd == "chart" && std.sys.Env.arg(3) is std.Option.None {

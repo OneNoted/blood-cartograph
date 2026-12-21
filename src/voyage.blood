@@ -1,0 +1,103 @@
+namespace cartograph
+
+const LIMIT: u64 = 32
+const HOLD: u64 = 4
+const STORES: u64 = 10
+
+const UNDERWAY: u64 = 0
+const SAFE: u64 = 1
+const FOG: u64 = 2
+const ADRIFT: u64 = 3
+
+const OK: u64 = 0
+const OVER: u64 = 1
+const UNKNOWN: u64 = 2
+const NO_LANE: u64 = 3
+const SHALLOW: u64 = 4
+const FULL: u64 = 5
+const EMPTY: u64 = 6
+const POOR: u64 = 7
+const PROVISIONED: u64 = 8
+const NO_TOWER: u64 = 9
+const BURNING: u64 = 10
+const MISSING: u64 = 11
+
+copy struct Voyage {
+    seed: u64,
+    port: u64 = 0,
+    watch: u64 = 0,
+    coins: u64 = 18,
+    food: u64 = 8,
+    cargo: [u64; 3],
+    lights: u64 = 0,
+    visited: u64 = 1,
+    adrift: bool = false,
+}
+
+pub fn voyage(seed: u64) -> Voyage {
+    Voyage { seed: seed, cargo: [0u64; 3] }
+}
+
+pub fn outcome(v: Voyage) -> u64 {
+    if v.adrift { return ADRIFT }
+    if v.lights == 7 && v.port == 0 && v.watch <= LIMIT { return SAFE }
+    if v.watch >= LIMIT { return FOG }
+    UNDERWAY
+}
+
+pub fn tower(port: u64) -> bool {
+    port > 0 && port < PORTS && port % 2 == 0
+}
+
+pub fn lit(v: Voyage, port: u64) -> bool {
+    tower(port) && (v.lights & (1u64 << (port / 2 - 1))) != 0
+}
+
+fn ignite(mut v: Voyage) -> u64 {
+    if !tower(v.port) { return NO_TOWER }
+    if lit(v, v.port) { return BURNING }
+    let a = v.port / 2 - 1
+    let b = (a + 1) % 3
+    if v.cargo[a] == 0 || v.cargo[b] == 0 { return MISSING }
+    v.cargo[a] -= 1
+    v.cargo[b] -= 1
+    v.lights = v.lights | (1u64 << a)
+    v.coins += 8
+    v.watch += 1
+    OK
+}
+
+fn sail(mut v: Voyage, to: u64) -> u64 {
+    let leg = passage(v.seed, v.watch, v.port, to)
+    if leg.duration == 0 { return NO_LANE }
+    if leg.wait != 0 { return SHALLOW }
+    if leg.duration > v.food {
+        v.watch += v.food + 1
+        v.food = 0
+        v.adrift = true
+        return OK
+    }
+    v.watch += leg.duration
+    v.food -= leg.duration
+    v.port = to
+    v.visited = v.visited | (1u64 << to)
+    OK
+}
+
+pub fn act(mut v: Voyage, key: u8) -> u64 {
+    if outcome(v) != UNDERWAY { return OVER }
+    if key >= '0' && key <= '6' { return sail(mut v, key.to_u64() - 48) }
+    if key == '.' {
+        v.watch += 1
+        return OK
+    }
+    if key == 'l' { return ignite(mut v) }
+    if key == '+' || key == 'f' { return provision(mut v, key == '+') }
+    let buys: [u8; 3] = ['o', 'g', 'w']
+    let sales: [u8; 3] = ['O', 'G', 'W']
+    for i in 0..3 {
+        if key == buys[i] { return trade(mut v, i, true) }
+        if key == sales[i] { return trade(mut v, i, false) }
+    }
+    UNKNOWN
+}
