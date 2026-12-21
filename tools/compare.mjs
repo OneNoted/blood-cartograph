@@ -33,6 +33,15 @@ function compare(seed, path) {
             assert.deepEqual(Array.from(row.slice(0, 13)), actual)
         }
     })
+    const receipt = native("recap", seed, path)
+    assert.equal(engine.debrief(seed, orders, path.length, ptr, 12), 0)
+    const [sea, crossings, waits, bought, sold, spend, earned, fish, supplies, visited, score, ribbons] = row
+    const values = Array.from(receipt.matchAll(/\d+/g), m => Number(m[0]))
+    assert.deepEqual(values.slice(3, 13), [crossings, visited, sea, waits, bought, sold, fish, supplies, earned, spend])
+    assert.equal(values[14] ?? 0, score)
+    for (const [i, ribbon] of book.awards.entries()) {
+        assert.equal(receipt.includes(ribbon.name), Boolean(ribbons & (1 << i)))
+    }
     return ledger.length
 }
 
@@ -106,6 +115,8 @@ function badRequest(test, code = 255) {
 }
 
 log.write("ow6l2")
+badRequest(() => engine.debrief(17, orders, 5, ptr, 12), 5 * 256 + 3)
+badRequest(() => engine.debrief(17, orders, 4, ptr, 11))
 badRequest(() => engine.snapshot(17, orders, 5, ptr, 16), 5 * 256 + 3)
 badRequest(() => engine.snapshot(17, orders, 513, ptr, 16))
 badRequest(() => engine.snapshot(17, orders, 4, ptr, 15))

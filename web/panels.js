@@ -138,7 +138,9 @@ function finished(v) {
         "The food locker is empty. Your crew has dropped sail to wait for rescue."][v.result]
     return `<div class="end"><div>${icon(v.result === 1 ? "tower" : "sloop")}</div><h2>${title}</h2><p>${story}</p>
         <p>Watch ${v.watch} · ${v.crowns} crowns · ${v.log.length} orders</p>
+        ${v.result === 1 ? honor(v) : ""}
         <button class="order primary" data-do="book">Open logbook</button>
+        <button class="order" data-do="review">Replay voyage</button>
         <button class="order" data-do="again">Try chart ${v.seed} again</button>
         <button class="order" data-do="undo">Undo last order</button></div>`
 }

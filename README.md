@@ -95,6 +95,12 @@ Trading and buying food take no time. A crossing with too little food leaves you
 
 Use `mise run run -- save new.wick 17 ow6l` to write a log directly. The command `mise run run -- load examples/vesper.wick 1o+` replays the save and three extra orders without editing the file. The WICK1 format stores the seed, up to 512 orders and a tally to catch accidental edits. Restoring a save checks the tally, then repeats the orders to reconstruct the boat and all three beacons.
 
+## Replay a voyage
+
+In the logbook, select **Replay voyage**. Drag the slider or play back every order in sequence. Escape returns to the live voyage. The replay shows the holds, prices paid, trading activity, sailing time and visited harbors through the selected order. A replay leaves the saved log intact.
+
+Run `mise run run -- recap 17 owg6l1o+2l3g4wl.....0` or type `recap` at the helm to see the totals. That run returns on watch 22 with 252 points and the Flying start ribbon. A safe return earns 100 points, plus ten per unused watch, two per crown and five per visited harbor. See **How to play** in the game for all five ribbons.
+
 ## Inspect a run
 
 `mise run run -- trace 17 ow6l` prints CSV. Row zero is the departure state. Later rows include the order's ASCII number. In the lights column, bits 0, 1 and 2 mark Gannet, Rime and Vesper. In visited, bit N marks port N. Results are 0 underway, 1 home safe, 2 fogbound and 3 adrift. Bad logs exit with status 2 and no partial table.

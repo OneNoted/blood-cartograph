@@ -19,7 +19,7 @@ function announce(text = "") {
 }
 
 function draw(now) {
-    let v = state, travel = 256
+    let v = playback?.step || state, travel = 256
     if (animation) {
         const part = (now - animation.start) / 700
         if (part >= animation.legs.length || quiet) animation = null
@@ -34,6 +34,7 @@ function draw(now) {
 }
 
 function animate(now) {
+    if (playback?.play && now - playback.now >= 900) seek(playback.step.log.length + 1, true)
     if (!quiet && !dialog.open && now - last >= (animation ? 25 : state.result === 2 ? 300 : 55)) {
         tick = Math.floor(now / 55)
         draw(now)
@@ -124,6 +125,7 @@ function modal(title, body) {
 function logbook() {
     modal("Logbook", `<p>Chart ${state.seed} · ${crew(state.port)} · Watch ${state.watch} of ${state.limit}</p>
         <div class="history">${state.log || "No orders yet"}</div>
+        ${state.log ? '<button data-do="review" class="order">Replay voyage</button>' : ""}
         <p>${canStore ? "Progress saves in this browser when storage is available." : "Browser storage is off. Save a file before closing."}</p>
         <div class="pair"><button data-do="save" class="order primary">Save file</button>
         <button data-do="load" class="order">Open file</button></div>
@@ -143,6 +145,8 @@ function help() {
         <p>The tide repeats every six watches. The ring of islands stays open. Use the tide to cross the shallows around Hearth. Trade at the sources below to keep your purse full.</p>
         <h3>Ports of call</h3>
         ${ports.map((p, i) => `<button class="directory" data-port="${i}"><strong>${i} ${p.name}</strong>${p.lamp ? pair(p) : p.trade}</button>`).join("")}
+        <h3>Ribbons for a safe return</h3>
+        ${directory.awards.map(r => `<p><b>${r.name}</b> • ${r.goal}</p>`).join("")}
         <h3>Keyboard</h3>
         <p>0–6 select a port. Enter sails. Escape returns to your dock. O, G, W buy oil, glass, wick. Hold Shift to sell. L lights a beacon, F fishes, + buys food, period waits. U undoes one order. J opens the logbook.</p>`)
 }
@@ -162,7 +166,9 @@ const actions = {
     },
     switch() { economic = !economic; display() },
     close() { dialog.close() },
-    book: logbook, help, save: download,
+    book: logbook, help, save: download, review, live, auto: automatic,
+    prev() { seek(playback.step.log.length - 1) },
+    next() { seek(playback.step.log.length + 1) },
     load() { el("import-file").click() },
     previous() { begin(restored(encoder.encode(backup))) },
     again() { begin(readVoyage(state.seed, "")) },
@@ -210,6 +216,10 @@ el("import-file").addEventListener("change", async event => {
 document.addEventListener("keydown", event => {
     if (dialog.open || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return
     const k = event.key
+    if (playback) {
+        if (k === "Escape") live()
+        return
+    }
     if (k === "?" || k === "h") help()
     else if (k === "j") logbook()
     else if (k === "u") actions.undo()

@@ -22,6 +22,8 @@ To evaluate one prospective action without editing the replay, call `preview(see
 
 Use `advise(seed, input, length, output, 3)` to read a first-mate hint. The three output bytes select a hint template, a port and a good in the directory from `cartograph guide --json`. Tokens in braces stand for the port name, its required pair of goods, the requested item, or the name of its source harbor. Finished voyages return 254.
 
+Use `debrief(seed, input, length, output, 12)` for twelve 32-bit words. They count watches at sea, completed crossings, waits, crates bought, crates sold, crowns spent, crowns received, fishing trips, food purchases, harbors visited, points and a ribbon mask. A failed crossing counts time at sea. Only a safe return earns points or ribbons. Bit N of the mask corresponds to entry N of `awards` in the field guide.
+
 ## Exchange save files
 
 `seal(seed, input, length, output, 544)` validates a replay and writes WICK1 bytes. Its positive return is the file size. `unseal(file, size, output, 514)` verifies the tally and the actual voyage before writing a little-endian 16-bit seed followed by compact ASCII orders. Its positive return includes both seed bytes. Both functions return zero and leave the destination untouched for a rejected request.

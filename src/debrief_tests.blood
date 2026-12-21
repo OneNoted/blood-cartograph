@@ -1,0 +1,45 @@
+namespace cartograph
+
+test "recap accounts for all time and crowns on a winning run" {
+    let v = voyage(17)
+    let r = audit(mut v, b"owg6l1o+2l3g4wl.....0")
+    assert r.error == 0 && outcome(v) == SAFE
+    assert r.sailing == 14 && r.crossings == 6 && r.waiting == 5
+    assert r.bought == 6 && r.sold == 0 && r.spent == 31 && r.received == 24
+    assert r.fished == 0 && r.resupplied == 1 && r.quays == 6
+    assert r.score == 252 && r.ribbons == 1
+}
+
+test "lost crossings consume watches without adding a visited quay or points" {
+    let v = voyage(17)
+    let r = audit(mut v, b"6161")
+    assert r.error == 0 && r.crossings == 3 && r.sailing == 9
+    assert r.quays == 3 && r.score == 0 && r.ribbons == 0
+}
+
+test "a trader can inspect turnover before finishing" {
+    let v = voyage(17)
+    let r = audit(mut v, b"oOgGwWf")
+    assert r.bought == 3 && r.sold == 3 && r.spent == 15 && r.received == 9
+    assert r.quays == 1 && r.fished == 1 && r.ribbons == 0
+    assert v.coins == 18 + r.received - r.spent
+}
+
+test "finished voyage awards reward different approaches" {
+    let v = voyage(12)
+    let r = Record { quays: 7, sold: 1 }
+    v.watch = LIMIT
+    v.lights = 7
+    v.coins = 24
+    award(mut r, v)
+    assert r.ribbons == 30
+    assert r.score == 183
+}
+
+test "debrief rejects bad orders without publishing partial results" {
+    let out = [90u32; 12]
+    assert debrief(17u32, b"ow1", mut out) == 772u32
+    assert out[0] == 90 && out[11] == 90
+    assert debrief(17u32, b"owg6l1o+2l3g4wl.....0", mut out) == 0
+    assert out[10] == 252 && out[11] == 1
+}

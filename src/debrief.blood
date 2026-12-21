@@ -1,0 +1,112 @@
+namespace cartograph
+
+copy struct Record {
+    sailing: u64 = 0,
+    crossings: u64 = 0,
+    waiting: u64 = 0,
+    bought: u64 = 0,
+    sold: u64 = 0,
+    spent: u64 = 0,
+    received: u64 = 0,
+    fished: u64 = 0,
+    resupplied: u64 = 0,
+    quays: u64 = 0,
+    score: u64 = 0,
+    ribbons: u64 = 0,
+    error: u32 = 0u32,
+}
+
+fn award(mut r: Record, v: Voyage) {
+    if outcome(v) != SAFE { return }
+    r.score = 100 + (LIMIT - v.watch) * 10 + v.coins * 2 + r.quays * 5
+    if v.watch <= 22 { r.ribbons += 1 }
+    if r.quays == PORTS { r.ribbons += 2 }
+    if r.resupplied == 0 { r.ribbons += 4 }
+    if v.coins >= 24 && r.sold > 0 { r.ribbons += 8 }
+    if r.waiting == 0 { r.ribbons += 16 }
+}
+
+fn audit(mut v: Voyage, log: [u8]) -> Record {
+    let r = Record {}
+    if v.seed > 65535 || log.len() > MAX_ORDERS { return Record { error: BAD_REQUEST } }
+    for i in 0..log.len() {
+        let funds = v.coins
+        let watch = v.watch
+        let key = log[i]
+        let code = act(mut v, key)
+        if code != OK { return Record { error: ((i + 1) * 256 + code).to_u32() } }
+        if funds > v.coins { r.spent += funds - v.coins }
+        else { r.received += v.coins - funds }
+        if key >= '0' && key <= '6' {
+            r.sailing += v.watch - watch
+            if !v.adrift { r.crossings += 1 }
+        }
+        if key == 'o' || key == 'g' || key == 'w' { r.bought += 1 }
+        if key == 'O' || key == 'G' || key == 'W' { r.sold += 1 }
+        if key == 'f' { r.fished += 1 }
+        if key == '+' { r.resupplied += 1 }
+        if key == '.' { r.waiting += 1 }
+    }
+    for port in 0..PORTS {
+        if (v.visited & (1u64 << port)) != 0 { r.quays += 1 }
+    }
+    award(mut r, v)
+    r
+}
+
+@export
+pub fn debrief(seed: u32, log: [u8], mut out: [u32]) -> u32 {
+    if out.len() < 12 { return BAD_REQUEST }
+    let v = voyage(seed.to_u64())
+    let r = audit(mut v, log)
+    if r.error != 0u32 { return r.error }
+    out[0] = r.sailing.to_u32()
+    out[1] = r.crossings.to_u32()
+    out[2] = r.waiting.to_u32()
+    out[3] = r.bought.to_u32()
+    out[4] = r.sold.to_u32()
+    out[5] = r.spent.to_u32()
+    out[6] = r.received.to_u32()
+    out[7] = r.fished.to_u32()
+    out[8] = r.resupplied.to_u32()
+    out[9] = r.quays.to_u32()
+    out[10] = r.score.to_u32()
+    out[11] = r.ribbons.to_u32()
+    0u32
+}
+
+struct Ribbon { name: str, goal: str }
+
+fn ribbons() -> Vec<Ribbon> {
+    [
+        Ribbon { name: "Flying start", goal: "reach home by watch 22" },
+        Ribbon { name: "Seven quays", goal: "visit all seven ports" },
+        Ribbon { name: "Hand line", goal: "finish without buying food" },
+        Ribbon { name: "Chandler", goal: "sell a crate and finish with 24 crowns" },
+        Ribbon { name: "Fair wind", goal: "never use the wait order" },
+    ]
+}
+
+pub fn recap(seed: u64, log: str) -> str fails { Invalid } {
+    let v = begin_log(seed, log)?
+    let r = audit(mut v, log.view_of())
+    if r.error != 0u32 {
+        let index = r.error / 256u32
+        let why = reason(r.error.to_u64() % 256)
+        fail Invalid { why: "order $index: $why" }
+    }
+    let text = "Chart $seed   /   Watch ${v.watch}   /   ${log.len()} orders"
+    text.push("\nCrossings ${r.crossings}, harbors ${r.quays}, watches at sea ${r.sailing}, waiting ${r.waiting}")
+    text.push("\nCrates bought ${r.bought}, sold ${r.sold}. Fishing trips ${r.fished}, food purchases ${r.resupplied}.")
+    text.push("\nCrowns received ${r.received}, spent ${r.spent}, remaining ${v.coins}.")
+    if outcome(v) == SAFE {
+        text.push("\nHome safe with ${r.score} points.")
+        let awards = ribbons()
+        for i in 0..awards.len() {
+            if (r.ribbons & (1u64 << i)) != 0 { text.push("\n  ${awards[i].name}  /  ${awards[i].goal}") }
+        }
+    } else {
+        text.push("\nPoints and ribbons require a safe return with all three lights burning.")
+    }
+    text
+}

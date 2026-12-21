@@ -225,7 +225,15 @@ h3 svg { width: 19px; height: 19px }
 .ledger > .primary:last-child { margin-top: auto; min-height: 49px; font-size: 1.11em }
 .end { display: flex; flex-direction: column; justify-content: center; gap: 13px; text-align: center; margin: auto }
 .end > div svg { width: 75px; height: 75px }
-.end .primary { margin-top: 12px }
+.end .primary { margin-top: 6px }
+.points { display: grid; gap: 3px; color: #106457 }
+.points b { font: bold 1.53em var(--serif) }
+.points span { font-weight: bold; color: #7d4a19 }
+.transport input { width: 100%; margin: 15px 0; accent-color: #11635e }
+.transport > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px }
+.transport .order { font-size: .94em }
+#readout { display: grid; gap: 12px }
+#readout .costs { justify-content: space-between; gap: 4px; font-size: .92em }
 footer { justify-content: space-between; gap: 12px; margin: 18px 4px 0; color: #bcdad3; font-size: 15px }
 #news::before { content: "◆"; color: var(--sun); font-size: .75em; margin-right: 10px }
 .chart-id { color: #e4d3a6; white-space: nowrap; padding: 2px 4px; font-size: .92em }
