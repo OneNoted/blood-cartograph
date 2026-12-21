@@ -1,0 +1,49 @@
+namespace cartograph
+
+test "market projections use the actual arrival watch" {
+    let v = replay(17, ".....")?
+    let route = course(plot(v), 6, false)
+    let deal = opportunity(v, 6, route)
+    assert bid(17, 5, 6, 0) == 5 && bid(17, 5 + route.elapsed, 6, 0) == 6
+    assert deal.item == 0 && deal.crates == 3 && deal.profit == 3
+    let received = replay(17, ".....ooo${directions(route)}OOO")?
+    assert received.coins == v.coins + deal.profit
+}
+
+test "profit respects money, room, end of game and usable routes" {
+    let v = replay(17, "ow6l1")?
+    let route = course(plot(v), 2, false)
+    let full = opportunity(v, 2, route)
+    assert full.item == 0 && full.crates == 4 && full.profit == 12
+    v.coins = 3
+    assert opportunity(v, 2, route).crates == 1
+    v.cargo[1] = 4
+    assert opportunity(v, 2, route).profit == 0
+    v.cargo[1] = 0
+    v.food = 0
+    assert opportunity(v, 2, course(plot(v), 2, false)).profit == 0
+    v.food = 8
+    v.lights = 7
+    assert opportunity(v, 0, course(plot(v), 0, false)).profit == 0
+}
+
+test "window reports access independently of food budget" {
+    let v = voyage(17)
+    assert window(v, 1, 0) == 0
+    assert window(v, 1, 2) == 1
+    v.port = 6
+    assert window(v, 2, 0) == 254
+    v.food = 0
+    assert window(v, 1, 0) == 3
+    v.watch = LIMIT - 1
+    assert window(v, 1, 1) == 255
+}
+
+test "WASM almanac shares the same tide and trade estimates" {
+    let data = [77u8; 126]
+    assert outlook(17u32, b".....", mut data) == 0u32
+    assert data[108] == 1 && data[108 + 6] == 6
+    assert data[108 + 9] == 0 && data[108 + 10] == 3 && data[108 + 11] == 3
+    assert outlook(17u32, b"6161", mut data) == NO_PATH
+    assert data[108 + 11] == 3
+}

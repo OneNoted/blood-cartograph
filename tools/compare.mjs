@@ -65,6 +65,34 @@ function circuit(seed) {
     return compare(seed, path)
 }
 
+function compareMarkets(seed, path) {
+    const state = snapshot(seed, path)
+    assert.equal(engine.outlook(seed, orders, path.length, ptr, 126), 0)
+    const board = Buffer.from(raw.subarray(0, 126))
+    for (let dest = 0; dest < 7; dest++) {
+        const [canReach, elapsed, cost, ...values] = board.subarray(dest * 18, dest * 18 + 18)
+        for (let dt = 0; dt < 6; dt++) {
+            assert.equal(engine.forecast(seed, state[2] + dt, state[4], ptr, 98), 0)
+            const lane = row.slice(14 * dest + 5, 14 * dest + 8)
+            const duration = state[2] + dt >= 32 ? 255 : !lane[0] ? 254 : lane[2] ? 0 : lane[0]
+            assert.equal(values[9 + dt], duration)
+        }
+        const trip = plan(seed, path, dest, false)
+        assert.equal(canReach, Number(Boolean(trip)))
+        if (!trip) continue
+        assert.equal(trip[1], elapsed)
+        assert.equal(trip[2], cost)
+        const [item, crates, margin] = values.slice(6)
+        assert.equal(engine.forecast(seed, state[2] + elapsed, dest, ptr, 98), 0)
+        assert.deepEqual(values.slice(0, 6), Array.from(row.slice(14 * dest + 8, 14 * dest + 14)))
+        if (crates) {
+            const cargo = "ogw"[item].repeat(crates)
+            const moves = path + cargo + trip[0] + cargo.toUpperCase()
+            assert.equal(snapshot(seed, moves)[5], state[5] + margin)
+        }
+    }
+}
+
 function badRequest(test, code = 255) {
     row.fill(12345)
     assert.equal(test(), code)
@@ -82,6 +110,10 @@ badRequest(() => engine.forecast(0, 0, 0, ptr, 97))
 badRequest(() => engine.passage_plan(0, orders, 0, 7, false, ptr, 35))
 badRequest(() => engine.passage_plan(0, orders, 0, 4, false, ptr, 34))
 
+badRequest(() => engine.outlook(0, orders, 0, ptr, 125))
+for (const path of ["", ".....", "ow6l1", "owg6l1o+2l3g4wl", ".".repeat(31)]) {
+    compareMarkets(17, path)
+}
 let frames = 0
 for (const path of ["owg6l1o+2l3g4wl.....0", "6161", ".".repeat(32), "oOgGwWf"]) {
     frames += compare(17, path)

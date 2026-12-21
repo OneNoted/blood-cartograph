@@ -38,6 +38,8 @@ At the helm, `route 4` previews travel to Rime. `go 4` takes the quickest safe r
 
 On chart 8 you can sail via Limekiln in three watches for three food (`34`) or wait for the direct channel and spend one food over four watches (`...4`). The pilot considers a fresh departure every watch, including wind changes during an open tide. It can wait and sail but will never trade, buy food, fish, or commit a loss. A route can still leave you with too little time for later deliveries.
 
+At the helm, `markets` shows six watches of direct departures and all seven markets at the time you could get there. The best single cargo you can fit and afford appears on the right, with its gross margin for the trip. It assumes you sail the quickest safe route and sell everything you just bought. The calculation excludes food costs and any reward for lighting a beacon. Try `mise run run -- markets 17 ow6l1` to look for export opportunities in Tarn.
+
 ## Script a voyage
 
 Start a run with `mise run run -- play 17`. Add one command at a time to the last argument to take turns. Each command is one character. Replay stops at the first impossible command.

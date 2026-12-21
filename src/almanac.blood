@@ -1,0 +1,80 @@
+namespace cartograph
+
+copy struct Deal {
+    item: u64 = 0,
+    crates: u64 = 0,
+    profit: u64 = 0,
+}
+
+pub fn opportunity(v: Voyage, dest: u64, route: Route) -> Deal {
+    let best = Deal {}
+    if !route.found || route.length == 0 || (v.lights == 7 && dest == 0) { return best }
+    let space = HOLD - load(v)
+    for i in 0..3 {
+        let cost = ask(v.seed, v.watch, v.port, i)
+        let price = bid(v.seed, v.watch + route.elapsed, dest, i)
+        if price <= cost { continue }
+        let budget = v.coins / cost
+        let crates = if budget < space { budget } else { space }
+        let profit = crates * (price - cost)
+        if profit > best.profit { best = Deal { item: i, crates: crates, profit: profit } }
+    }
+    best
+}
+
+pub fn window(v: Voyage, dest: u64, offset: u64) -> u64 {
+    if v.watch >= LIMIT || offset >= LIMIT - v.watch { return 255 }
+    let leg = passage(v.seed, v.watch + offset, v.port, dest)
+    if leg.duration == 0 { return 254 }
+    if leg.wait > 0 { return 0 }
+    leg.duration
+}
+
+fn schedule(v: Voyage, dest: u64) -> str {
+    let out = ""
+    for offset in 0..6 {
+        let duration = window(v, dest, offset)
+        if duration == 255 { out.push("!") }
+        else if duration == 254 { out.push("-") }
+        else if duration == 0 { out.push(".") }
+        else { out.push("$duration") }
+    }
+    out
+}
+
+pub fn almanac(v: Voyage) -> str fails { Invalid } {
+    if outcome(v) != UNDERWAY { fail Invalid { why: reason(OVER) } }
+    let routes = plot(v)
+    let out = "From ${port_name(v.port)} at watch ${v.watch}   /   Oil, glass, wick (buy/sell on arrival)"
+    out.push("\nPort        Direct   ETA   Food    O   G   W    Cargo margin")
+    for dest in 0..PORTS {
+        let name = port_name(dest)
+        out.push("\n$dest $name")
+        for pad in name.len()..10 { out.push(" ") }
+        out.push(schedule(v, dest))
+        let route = course(routes, dest, false)
+        if !route.found {
+            out.push("   out of reach")
+            continue
+        }
+        let arrival = v.watch + route.elapsed
+        if arrival < 10 { out.push(" ") }
+        out.push("   $arrival")
+        if route.food < 10 { out.push(" ") }
+        out.push("     ${route.food}   ")
+        if dest == 0 && v.lights == 7 {
+            out.push("  home safe")
+            continue
+        }
+        for item in 0..3 {
+            let buy = ask(v.seed, arrival, dest, item)
+            let sell = bid(v.seed, arrival, dest, item)
+            out.push(" $buy/$sell")
+        }
+        let deal = opportunity(v, dest, route)
+        if deal.crates > 0 { out.push("   ${deal.crates} ${item_name(deal.item)} +${deal.profit}") }
+    }
+    out.push("\nDirect lane from now: 1-3 sailing time, . closed, - no lane, ! last bell.")
+    out.push("\nETA and margin use the fastest safe route, including indirect passages.")
+    out
+}

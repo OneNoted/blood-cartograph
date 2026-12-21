@@ -24,8 +24,10 @@ This prints watch 3, port 6 and a lights mask of 4. The first 13 little-endian 3
 
 `passage_plan(seed, input, length, destination, frugal, output, 35)` uses a byte buffer. Pass 0 for fastest and 1 for least food. The first three bytes contain the order count, elapsed watches and food consumed. The next count bytes are ASCII orders. Zero orders with a successful return means you have already arrived.
 
+`outlook(seed, input, length, output, 126)` writes seven rows of eighteen bytes. Each row gives the fastest route's reachability, elapsed watches, food cost, three asks, three bids, most profitable single good (0 oil, 1 glass, 2 wick), number of crates, total cargo margin and six consecutive direct departure windows. Window values are sailing times, 0 closed, 254 no lane or 255 past the final bell. Ignore the prices for unreachable ports and the item code for zero crates. Finished voyages return 254.
+
 ## Return codes
 
-All three functions return zero on success and preserve the output buffer on rejection. A code of 254 means no safe route and 255 means invalid bounds. Otherwise divide by 256 and round down to get the one-based index of the first rejected order. The remainder is the order error defined in [voyage.blood](../src/voyage.blood).
+All four functions return zero on success and preserve the output buffer on rejection. A code of 254 means no safe route and 255 means invalid bounds. Otherwise divide by 256 and round down to get the one-based index of the first rejected order. The remainder is the order error defined in [voyage.blood](../src/voyage.blood).
 
 The seed and forecast watch must be in 0 through 65535, port numbers in 0 through 6 and logs at most 512 bytes. Reuse buffers or discard the module instance when finished. `mise run differential` uses Node.js to compare the exported functions with the terminal interface.
