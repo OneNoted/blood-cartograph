@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+<defs>
+<symbol id="sloop" viewBox="0 0 48 48">
+  <path fill="#f3c05b" d="M22 1h2v35h-2z"/>
+  <path fill="#ff7751" d="M22 3 8 6l14 3z"/>
+  <path fill="#fff1bc" d="M20 10v21H3L9 19z"/>
+  <path fill="#ffc55d" d="M26 11 43 31H26z"/>
+  <path fill="#f37048" d="M5 26h15v3H4z"/>
+  <path fill="#e1a34b" d="M1 34h45l-8 7H9z"/>
+  <path fill="none" stroke="#88ccbf" stroke-width="2.4" d="m1 45 8-2 7 2 8-2 8 2 7-2 8 2"/>
+</symbol>
+<symbol id="watch" viewBox="0 0 32 32">
+  <circle cx="16" cy="16" r="13" fill="#efb44e" stroke="#fddc80" stroke-width="2"/>
+  <circle cx="16" cy="16" r="10" fill="#173748"/>
+  <path d="M16 8v9l6 3" fill="none" stroke="#ffe0a2" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="16" cy="16" r="2" fill="#f9cb68"/>
+</symbol>
+<symbol id="tide" viewBox="0 0 32 32">
+  <path d="M2 14q6 4 14 0t14 0v10q-6-4-14 0t-14 0z" fill="#398faf"/>
+  <path d="M2 12q6 4 14 0t14 0M2 19q6 4 14 0t14 0" fill="none" stroke="#8ae3d9" stroke-width="3"/>
+  <path d="M14 4h4v5h-4z" fill="#fec86c"/>
+</symbol>
+<symbol id="coin" viewBox="0 0 32 32">
+  <circle cx="16" cy="17" r="14" fill="#a25e21"/>
+  <circle cx="16" cy="15" r="13" fill="#ffc94e" stroke="#ffe490" stroke-width="2"/>
+  <circle cx="16" cy="15" r="9" stroke="#c27f24" stroke-width="1.5" fill="#e89c29"/>
+  <path d="M9 12l4 2 3-5 3 5 4-2-2 8H11z" fill="#ffe696"/>
+</symbol>
+<symbol id="food" viewBox="0 0 32 32">
+  <path d="M2 22C0 13 14 1 24 5q11 6 3 15C18 32 4 31 2 22" fill="#b95d29" stroke="#753f2c" stroke-width="1.5"/>
+  <path d="M2 20C3 10 17 2 24 5q8 6 0 12C14 26 3 30 2 20" fill="#f4ac52"/>
+  <path d="m9 12 4 6m1-10 5 6m1-9 4 5" stroke="#ffe1a0" stroke-width="3" stroke-linecap="round"/>
+</symbol>
+<symbol id="crate" viewBox="0 0 32 32">
+  <path fill="#89572d" d="M3 9 16 3l13 6v18H3z"/>
+  <path fill="#f7be70" d="M4 10h24v16H4zm0-1 12-5 12 5z"/>
+  <path fill="#b36d38" d="M6 12h20v12H6z"/>
+  <path stroke="#f7be70" stroke-width="2" d="m5 11 21 14m0-14L5 25"/>
+</symbol>
+<symbol id="oil" viewBox="0 0 32 32">
+  <path d="M12 2h8v8c0 3 6 3 6 8v10H6V18c0-5 6-5 6-8z" fill="#5a3825" stroke="#50352c" stroke-width="2"/>
+  <path d="M13 5h6v6l5 6v9H8v-9l5-6z" fill="#df832b"/>
+  <path d="M10 17h12v8H10z" fill="#ffc449"/>
+  <path d="M11 3h10v4H11z" fill="#9d6835"/>
+  <path d="M13 13v-3h2v4l-3 3h-2z" fill="#ffe49a"/>
+</symbol>
+<symbol id="glass" viewBox="0 0 32 32">
+  <path d="M4 11 11 3h12l6 8-8 17H11z" fill="#2784a0" stroke="#235673" stroke-width="2" stroke-linejoin="round"/>
+  <path fill="#80dcd5" d="m5 11 7-7h10l6 7-7 12H11z"/>
+  <path fill="#d5fcf0" d="m8 11 6-6h5L9 18zm12-3h3l-9 13-2-2z"/>
+  <path fill="#60b6bd" d="m20 25 6-13-7 5z"/>
+</symbol>
+<symbol id="wick" viewBox="0 0 32 32">
+  <path d="M8 5h16v22H8z" fill="#81472e" stroke="#5b3832" stroke-width="2"/>
+  <path d="M5 3h22v5H5zm0 21h22v5H5z" fill="#af6740" stroke="#623a2a" stroke-width="1.5"/>
+  <path fill="#f1da9b" d="M7 8h18v16H7z"/>
+  <path stroke="#bc935f" stroke-width="1.5" d="m7 13 18-3M7 17l18-3M7 21l18-3M12 24l13-2"/>
+  <path d="M24 19q5 1 4 7" fill="none" stroke="#f7eabe" stroke-width="2"/>
+</symbol>
+<symbol id="tower" viewBox="0 0 32 32">
+  <path fill="#487280" d="M6 28h20v3H6z"/>
+  <path fill="#fae8b3" d="M11 12h10l3 16H8z"/>
+  <path fill="#d9563d" d="M10 17h12l1 5H9zM8 8l8-7 8 7z"/>
+  <path fill="#795042" d="M8 12h16v2H8zm3-4h10v4H11z"/>
+  <path fill="#ffd658" d="M13 8h6v4h-6z"/>
+</symbol>
+<symbol id="book" viewBox="0 0 24 24">
+  <path d="M5 19V5c0-1 1-2 2-2h12v14H7c-3 0-3 4 0 4h12M9 3v14M12 7h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+</symbol>
+<symbol id="undo" viewBox="0 0 24 24">
+  <path d="M9 4 3 10l6 6M4 10h10q7 0 7 9" stroke-width="2.1" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+</symbol>
+<symbol id="help" viewBox="0 0 24 24">
+  <circle cx="12" cy="12" r="9" stroke="currentColor" fill="none" stroke-width="1.8"/>
+  <path d="M9 9c0-4 6-4 6-.5 0 3-3 2-3 5m0 2v2" stroke="currentColor" stroke-width="1.8" fill="none"/>
+</symbol>
+<symbol id="anchor" viewBox="0 0 24 24">
+  <circle cx="12" cy="5" r="3" stroke="currentColor" stroke-width="2" fill="none"/>
+  <path d="M12 8v13M6 10h12M3 14q1 7 9 7t9-7M1 16l2-3 4 2m10 0 4-2 2 3" fill="none" stroke="currentColor" stroke-width="2"/>
+</symbol>
+<symbol id="pin" viewBox="0 0 24 24">
+  <path d="M12 22S4 14 4 10a8 8 0 1 1 16 0c0 4-8 12-8 12Z" stroke="currentColor" fill="none" stroke-width="2"/>
+  <circle cx="12" cy="10" r="3" fill="currentColor"/>
+</symbol>
+</defs>
+</svg>

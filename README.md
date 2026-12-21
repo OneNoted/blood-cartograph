@@ -2,12 +2,33 @@
 
 The mail fleet is due in 32 watches. Light three beacons before the sound fills with fog, then get your cutter back to Hearth. Cartograph is a single-player trading game and a deterministic island engine written in Blood.
 
-## Open a chart
+![The seven harbors at the start of chart 17](docs/first-watch.png)
 
-Install [mise](https://mise.jdx.dev/). It builds the pinned [Transfusion](https://github.com/AfkaraLP/transfusion) interpreter once. Use a terminal at least 80 columns wide.
+## Play offline
+
+Install [mise](https://mise.jdx.dev/). It builds the pinned [Transfusion](https://github.com/AfkaraLP/transfusion) interpreter once. Use Node.js 22.23 or newer for the browser build.
 
 ```sh
 mise install
+mise run game
+```
+
+Open **build/cartograph.html** directly in a modern browser. All the art, game logic and controls are inside the file. It runs offline with no server or downloads.
+
+Start by buying oil and wick in Hearth. Select Vesper on the map and follow the gold route. Light the beacon when you arrive. Use the same approach for Gannet and Rime, or sell goods on the way to pay for provisions. Check the arrival prices before you sail.
+
+* Select an island or press its number. Enter takes the planned route. Escape returns to the current dock.
+* Press O, G or W to buy oil, glass or wick. Hold Shift to sell. Press L to light a beacon, F to fish, + to buy food or period to wait.
+* Press U to undo one order or J for the logbook. The logbook offers new charts, local save files, the previous voyage and reduced motion.
+* Progress is kept in browser storage when available. Moving or replacing the HTML file can affect local storage. Export a save for keeps or to play in the terminal.
+
+The build embeds an import-free Blood WebAssembly module and its field guide. Blood paints the chart, runs the pilot and checks each order. The browser handles input, the ledger and storage. `mise run test-game` exercises the single file in an isolated Chromium profile. Set `CHROMIUM` to choose a different Chromium executable.
+
+## Open a terminal chart
+
+Use a terminal at least 80 columns wide.
+
+```sh
 mise run test
 mise run run -- chart 17
 mise run run -- chart 17 2
