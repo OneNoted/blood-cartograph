@@ -25,3 +25,11 @@ run = ["mkdir -p build", "transfusion build cartograph.main --target wasm32-unkn
 [tasks.differential]
 depends = ["wasm"]
 run = "node tools/compare.mjs"
+
+[tasks.postcard]
+depends = ["wasm"]
+run = "node tools/postcard.mjs"
+
+[tasks."test-chart"]
+depends = ["wasm"]
+run = "node tools/check_chart.mjs"

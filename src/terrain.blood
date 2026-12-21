@@ -1,0 +1,124 @@
+namespace cartograph
+
+fn anchor(site: Island) -> Point {
+    Point { x: 24 + site.x.to_i64() * 37 / 5, y: 24 + site.y.to_i64() * 7 }
+}
+
+@export
+pub fn island_centers(seed: u32, mut out: [u32]) -> u32 {
+    if seed > 65535u32 || out.len() < PORTS * 2 { return BAD_REQUEST }
+    for i in 0..PORTS {
+        let p = anchor(island(seed.to_u64(), i))
+        out[i * 2] = p.x.to_u32()
+        out[i * 2 + 1] = p.y.to_u32()
+    }
+    0u32
+}
+
+fn waterline(watch: u64) -> i64 { 2 + tide(watch).to_i64() * 5 }
+
+fn bank(seed: u64, site: Island, c: Point, x: i64, y: i64) -> i64 {
+    let u = (x + 128).to_u64()
+    let v = (y + 96).to_u64()
+    let a = grain(seed + 19, u, v, 14).to_i64() - 128
+    let b = grain(seed + 53, u, v, 12).to_i64() - 128
+    let fine = grain(seed, u, v, 4).to_i64() - 128
+    let dx = x - c.x + a / 13 + fine / 48
+    let dy = (y - c.y) * 3 / 2 + b / 13
+    let r = site.radius.to_i64() * 6 + 5
+    let main = 126 - 132 * (dx * dx + dy * dy) / (r * r)
+    let ex = dx - (site.spur_x.to_i64() - site.x.to_i64()) * 8
+    let ey = dy - (site.spur_y.to_i64() - site.y.to_i64()) * 9
+    let spur = 77 - (ex * ex + ey * ey) / 8
+    let h = if main > spur { main } else { spur }
+    h + fine / 9
+}
+
+fn reef(h: i64, sand: u64) -> u32 {
+    if h < -124 { return 0x218fa1u32 }
+    if h < -84 { return 0x2d9fa7u32 }
+    if h < -52 { return 0x3db0b1u32 }
+    if h < -27 { return 0x57c6b7u32 }
+    if h < -14 { return 0x80d6bdu32 }
+    if h < -5 { return 0xa2e1c7u32 }
+    if h < 0 { return 0xe9f9d6u32 }
+    if h < 8 { return 0xf3da91u32 }
+    if sand < 35 { return 0xe7be77u32 }
+    0xf7e5a5u32
+}
+
+fn turf(port: u64, h: i64, pattern: u64) -> u32 {
+    let green: [u32; 7] = [0x90b956u32, 0x679f58u32, 0xa5bc60u32, 0xc3ac59u32,
+        0x85ae91u32, 0x92be55u32, 0x7aad61u32]
+    let base = green[port]
+    if h < 34 { return blend(base, 0xedcc73u32, 108) }
+    if pattern < 48 { return blend(base, 0x284f43u32, 62) }
+    if pattern > 205 { return blend(base, 0xfbf28du32, 56) }
+    if h > 90 { return blend(base, 0xe8ec85u32, 42) }
+    base
+}
+
+fn shore(mut pixels: [u32], seed: u64, port: u64, watch: u64) {
+    let land = island(seed, port)
+    let c = anchor(land)
+    let water = waterline(watch)
+    for row in 0..121 {
+        let y = c.y + row.to_i64() - 60
+        for col in 0..169 {
+            let x = c.x + col.to_i64() - 84
+            if x < 0 || x >= FRAME_WIDTH { continue }
+            let altitude = bank(seed, land, c, x, y)
+            let h = altitude - water
+            if h < -170 { continue }
+            let texture = fleck(seed + port, col, row)
+            if altitude < 24 {
+                let rgb = reef(h, texture)
+                if h < -90 {
+                    let sea_color = rgb_at(pixels, x, y)
+                    rgb = blend(sea_color, rgb, ((h + 170) * 3).to_u64())
+                }
+                dot(mut pixels, x, y, rgb)
+                continue
+            }
+            let rise = 4 + altitude / 23
+            let cliff = if texture < 90 { 0x74594au32 } else { 0x9f7454u32 }
+            rect(mut pixels, x, y - rise + 1, 1, rise, cliff)
+            let ledge = if altitude > 33 { blend(turf(port, altitude, 90), 0x244d40u32, 90) } else { 0x456840u32 }
+            dot(mut pixels, x, y - rise + 1, ledge)
+            let patch = grain(seed, col, row, 5) * 2 / 3 + texture / 3
+            dot(mut pixels, x, y - rise, turf(port, altitude, patch))
+        }
+    }
+}
+
+fn stacks(mut pixels: [u32], seed: u64, port: u64, watch: u64) {
+    let c = anchor(island(seed, port))
+    for i in 0..3 {
+        let n = sample(seed, 4213 + port * 3 + i)
+        let side = if n % 2 == 0 { 1i64 } else { -1i64 }
+        let x = c.x + side * (52 + (n / 2 % 21).to_i64())
+        let y = c.y + (n / 42 % 53).to_i64() - 34
+        let peak = 1 + (n / 2226 % 6).to_i64() - tide(watch).to_i64()
+        oval(mut pixels, x, y, 7, 2, 0x49b2b1u32)
+        if peak <= 0 {
+            rect(mut pixels, x - 3, y, 5, 1, 0x9adde0u32)
+            continue
+        }
+        rect(mut pixels, x - 4, y, 8, 1, 0xd5efcfu32)
+        oval(mut pixels, x, y - 1, 4, 1, 0x356272u32)
+        oval(mut pixels, x, y - 1 - peak / 2, 3, peak / 2, 0x556773u32)
+        stroke(mut pixels, x - 3, y - 1, x, y - peak - 1, 0xb4a487u32)
+        rect(mut pixels, x, y - peak, 2, 1, 0xf6d994u32)
+    }
+}
+
+@export
+pub fn raster(seed: u32, watch: u32, mut pixels: [u32]) -> u32 {
+    if pixels.len() < PIXELS || seed > 65535u32 || watch > 65535u32 { return BAD_REQUEST }
+    sea(mut pixels, seed.to_u64())
+    for i in 0..PORTS {
+        shore(mut pixels, seed.to_u64(), i, watch.to_u64())
+        stacks(mut pixels, seed.to_u64(), i, watch.to_u64())
+    }
+    0u32
+}

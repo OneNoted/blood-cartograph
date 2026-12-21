@@ -17,6 +17,10 @@ The first number is the chart seed. The optional second number is the watch, sta
 
 The tide runs from 0 to 3 and back over six watches. The outer ring of harbors and one dredged inlet to Hearth stay open. Other inlets have a minimum departure tide. Travel time depends on the wind at departure, including after any wait. The table shows the earliest departure on each lane. Only marked lanes are navigable, regardless of the visible coastline.
 
+## Print an illustrated chart
+
+With Node.js 22.23 or newer, `mise run postcard -- 17 3` draws a 640 by 384 pixel map to `build/chart-17-3.png`. Compare it with watch 0 to see exposed reefs and sand. Blood renders the pixels and the Node task packages them as PNG. Run `mise run test-chart` to check the tide cycle and drawing bounds.
+
 ## Play at the helm
 
 ```sh

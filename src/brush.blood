@@ -1,0 +1,95 @@
+namespace cartograph
+
+const FRAME_WIDTH: i64 = 640i64
+const FRAME_HEIGHT: i64 = 384i64
+const PIXELS: u64 = 245760
+
+copy struct Point { x: i64, y: i64 }
+
+@export
+pub fn chart_width() -> u32 { FRAME_WIDTH.to_u32() }
+
+@export
+pub fn chart_height() -> u32 { FRAME_HEIGHT.to_u32() }
+
+fn ink(rgb: u32) -> u32 {
+    0xff000000u32 | ((rgb & 255u32) << 16) | (rgb & 0x00ff00u32) | (rgb >> 16)
+}
+
+fn rgb_at(pixels: [u32], x: i64, y: i64) -> u32 {
+    let packed = pixels[(y * FRAME_WIDTH + x).to_u64()]
+    return ink(packed & 0xffffffu32) & 0xffffffu32
+}
+
+fn blend(a: u32, b: u32, fraction: u64) -> u32 {
+    let n = fraction.to_u32()
+    let k = 256u32 - n
+    let rb = (a & 0xff00ffu32) * k + (b & 0xff00ffu32) * n
+    let g = (a & 0x00ff00u32) * k + (b & 0x00ff00u32) * n
+    ((rb >> 8) & 0xff00ffu32) | ((g >> 8) & 0x00ff00u32)
+}
+
+fn dot(mut pixels: [u32], x: i64, y: i64, rgb: u32) {
+    if x < 0 || y < 0 || x >= FRAME_WIDTH || y >= FRAME_HEIGHT { return }
+    let at = (y * FRAME_WIDTH + x).to_u64()
+    if at < pixels.len() { pixels[at] = ink(rgb) }
+}
+
+fn rect(mut pixels: [u32], x: i64, y: i64, width: i64, height: i64, rgb: u32) {
+    if width <= 0 || height <= 0 { return }
+    let left = if x < 0 { 0i64 } else { x }
+    let top = if y < 0 { 0i64 } else { y }
+    let right = if x + width > FRAME_WIDTH { FRAME_WIDTH } else { x + width }
+    let bottom = if y + height > FRAME_HEIGHT { FRAME_HEIGHT } else { y + height }
+    if bottom > pixels.len().to_i64() / FRAME_WIDTH { bottom = pixels.len().to_i64() / FRAME_WIDTH }
+    let color = ink(rgb)
+    let py = top
+    while py < bottom {
+        let px = left
+        while px < right {
+            pixels[(py * FRAME_WIDTH + px).to_u64()] = color
+            px += 1
+        }
+        py += 1
+    }
+}
+
+fn abs_i(n: i64) -> i64 {
+    if n < 0 { 0i64 - n } else { n }
+}
+
+fn stroke(mut pixels: [u32], x0: i64, y0: i64, x1: i64, y1: i64, rgb: u32) {
+    let x = x0
+    let y = y0
+    let dx = abs_i(x1 - x0)
+    let dy = abs_i(y1 - y0)
+    let sx = if x0 < x1 { 1i64 } else { -1i64 }
+    let sy = if y0 < y1 { 1i64 } else { -1i64 }
+    let error = dx - dy
+    loop {
+        dot(mut pixels, x, y, rgb)
+        if x == x1 && y == y1 { break }
+        let twice = error * 2
+        if twice > 0i64 - dy {
+            error -= dy
+            x += sx
+        }
+        if twice < dx {
+            error += dx
+            y += sy
+        }
+    }
+}
+
+fn oval(mut pixels: [u32], x: i64, y: i64, rx: i64, ry: i64, rgb: u32) {
+    if rx < 0 || ry < 0 { return }
+    let line = 0i64 - ry
+    while line <= ry {
+        let half = rx
+        while half > 0 && half * half * ry * ry + line * line * rx * rx > rx * rx * ry * ry {
+            half -= 1
+        }
+        rect(mut pixels, x - half, y + line, half * 2 + 1, 1, rgb)
+        line += 1
+    }
+}
