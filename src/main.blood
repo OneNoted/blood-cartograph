@@ -12,21 +12,45 @@ fn usage() -> str {
     let text = "Light the three beacons and return to Hearth by watch $LIMIT."
     text.push("\n  cartograph chart SEED [WATCH]    print the sailing chart")
     text.push("\n  cartograph play SEED [LOG]       replay orders and show the next turn")
+    text.push("\n  cartograph helm SEED [LOG]       start an interactive voyage")
+    text.push("\n  cartograph save FILE SEED [LOG]  create a new save")
+    text.push("\n  cartograph load FILE [LOG]       print a save with optional extra orders")
+    text.push("\n  cartograph resume FILE           return to the helm")
     text.push("\nSEED and WATCH are integers from 0 to 65535. Example: play 17 ow6l")
     text.push("\n${controls()}")
     text
 }
 
-fn dispatch() -> u8 needs { std.sys.Stdio, std.sys.Env } fails { Invalid } {
+fn dispatch() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { Invalid, std.sys.IoError, std.Malformed } {
     let cmd = std.sys.Env.arg(0) ?? "--help"
     if cmd == "--help" && std.sys.Env.arg(1) is std.Option.None {
         std.sys.Stdio.println(usage())
         return 0u8
     }
-    if cmd == "play" && std.sys.Env.arg(3) is std.Option.None {
+    if cmd == "save" && std.sys.Env.arg(4) is std.Option.None {
+        let path = std.sys.Env.arg(1) ?? fail Invalid { why: usage() }
+        let seed = number(std.sys.Env.arg(2) ?? "", 65535)?
+        let book = journal(seed, std.sys.Env.arg(3) ?? "")?
+        save(book, path)?
+        std.sys.Stdio.println("Saved $path")
+        return 0u8
+    }
+    if cmd == "load" || cmd == "resume" {
+        if std.sys.Env.arg(3) is .Some(_) || (cmd == "resume" && std.sys.Env.arg(2) is .Some(_)) {
+            fail Invalid { why: usage() }
+        }
+        let book = read_save(std.sys.Env.arg(1) ?? fail Invalid { why: usage() })?
+        if cmd == "resume" { return helm(mut book)? }
+        let extra = std.sys.Env.arg(2) ?? ""
+        std.sys.Stdio.println(report(journal(book.now.seed, "${book.log}$extra")?.now))
+        return 0u8
+    }
+    if (cmd == "play" || cmd == "helm") && std.sys.Env.arg(3) is std.Option.None {
         let seed = number(std.sys.Env.arg(1) ?? "", 65535)?
         let log = std.sys.Env.arg(2) ?? ""
-        std.sys.Stdio.println(report(replay(seed, log)?))
+        let book = journal(seed, log)?
+        if cmd == "helm" { return helm(mut book)? }
+        std.sys.Stdio.println(report(book.now))
         return 0u8
     }
     if cmd == "chart" && std.sys.Env.arg(3) is std.Option.None {
@@ -39,8 +63,10 @@ fn dispatch() -> u8 needs { std.sys.Stdio, std.sys.Env } fails { Invalid } {
 }
 
 pub fn main() -> u8 {
-    provide { std.sys.SystemStdio, std.sys.SystemEnv } {
+    provide { std.sys.SystemStdio, std.sys.SystemEnv, std.sys.SystemFs } {
         try { dispatch()? } catch {
+            std.sys.IoError { path, kind } => { std.sys.Stdio.eprintln("$path: $kind"); 1u8 },
+            std.Malformed { at } => { std.sys.Stdio.eprintln("Malformed UTF-8 at $at"); 2u8 },
             Invalid { why } => { std.sys.Stdio.eprintln("cartograph: $why"); 2u8 },
         }
     }

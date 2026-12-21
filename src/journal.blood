@@ -1,0 +1,54 @@
+namespace cartograph
+
+const MAX_ORDERS: u64 = 512
+const MAX_SAVE: u64 = 544
+
+struct Journal {
+    now: Voyage,
+    log: str,
+}
+
+pub fn journal(seed: u64, log: str) -> Journal fails { Invalid } {
+    if seed > 65535 { fail Invalid { why: "chart number exceeds 65535" } }
+    if log.len() > MAX_ORDERS { fail Invalid { why: "order log too long" } }
+    Journal { now: replay(seed, log)?, log: log }
+}
+
+fn tally(text: str) -> u64 {
+    let n = 0u64
+    for i in 0..text.len() { n = (n * 31 + text.byte(i).to_u64()) % 65521 }
+    n
+}
+
+pub fn serialize(book: Journal) -> str {
+    let body = "WICK1/${book.now.seed}/${book.log}"
+    "$body/${tally(body)}\n"
+}
+
+pub fn restore(text: str) -> Journal fails { Invalid } {
+    if text.len() > MAX_SAVE { fail Invalid { why: "oversized save" } }
+    let parts = text.split("/")
+    if parts.len() != 4 || parts[0] != "WICK1" { fail Invalid { why: "expected a WICK1 save" } }
+    let seed = number(parts[1], 65535)?
+    let log = parts[2]
+    let body = "WICK1/$seed/$log"
+    if text != "$body/${tally(body)}\n" { fail Invalid { why: "damaged save" } }
+    journal(seed, log)?
+}
+
+pub fn save(book: Journal, path: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let text = serialize(book)
+    let fd = std.sys.Fs.open(path, .CreateNew)?
+    try { std.sys.Fs.write_all(fd, text.view_of())? } catch {
+        error => { let _ = try std.sys.Fs.close(move fd); fail error },
+    }
+    std.sys.Fs.close(move fd)?
+}
+
+pub fn read_save(path: str) -> Journal needs { std.sys.Fs } fails { Invalid, std.sys.IoError, std.Malformed } {
+    let stat = std.sys.Fs.stat(path)?
+    if !(stat.kind is .File) || stat.len > MAX_SAVE {
+        fail Invalid { why: "expected a small regular save file" }
+    }
+    restore(std.sys.Fs.read_text(path)?)?
+}

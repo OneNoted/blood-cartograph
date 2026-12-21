@@ -17,7 +17,22 @@ The first number is the chart seed. The optional second number is the watch, sta
 
 The tide runs from 0 to 3 and back over six watches. The outer ring of harbors and one dredged inlet to Hearth stay open. Other inlets have a minimum departure tide. Travel time depends on the wind at departure, including after any wait. The table shows the earliest departure on each lane. Only marked lanes are navigable, regardless of the visible coastline.
 
-## Play a voyage
+## Play at the helm
+
+```sh
+mise run run -- helm 17
+```
+
+Type `buy oil`, `buy wick`, `sail 6` and `light`, one line at a time. Try `chart`, `help`, `log` or `undo`. The helm also accepts a line of compact orders. A bad order rejects the entire line. Undo removes just the last character, including after a win or loss.
+
+Type `save morning.wick` to create a save, then `quit`. Save files are never overwritten. Continue in a later session or try the included voyage.
+
+```sh
+mise run run -- resume morning.wick
+mise run run -- resume examples/vesper.wick
+```
+
+## Script a voyage
 
 Start a run with `mise run run -- play 17`. Add one command at a time to the last argument to take turns. Each command is one character. Replay stops at the first impossible command.
 
@@ -40,6 +55,8 @@ This buys oil and wick in Hearth, crosses to Vesper and lights its beacon. Each 
 | `f` | Fish for two watches to add four food, up to ten. |
 
 Trading and buying food take no time. A crossing with too little food leaves you adrift. You can dock with an empty locker and fish, even if you're broke. Arrive in Hearth with all three lights burning by watch 32 to win. A later arrival loses.
+
+Use `mise run run -- save new.wick 17 ow6l` to write a log directly. The command `mise run run -- load examples/vesper.wick 1o+` replays the save and three extra orders without editing the file. The WICK1 format stores the seed, up to 512 orders and a tally to catch accidental edits. Restoring a save checks the tally, then repeats the orders to reconstruct the boat and all three beacons.
 
 ## Engine
 
