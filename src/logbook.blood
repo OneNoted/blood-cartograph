@@ -14,12 +14,20 @@ pub fn reason(error: u64) -> str {
     "unknown command"
 }
 
+fn begin_log(seed: u64, log: str) -> Voyage fails { Invalid } {
+    if seed > 65535 { fail Invalid { why: "chart number exceeds 65535" } }
+    if log.len() > MAX_ORDERS { fail Invalid { why: "order log too long" } }
+    voyage(seed)
+}
+
+fn issue(mut v: Voyage, key: u8, number: u64) fails { Invalid } {
+    let error = act(mut v, key)
+    if error != OK { fail Invalid { why: "order $number: ${reason(error)}" } }
+}
+
 pub fn replay(seed: u64, log: str) -> Voyage fails { Invalid } {
-    let v = voyage(seed)
-    for i in 0..log.len() {
-        let error = act(mut v, log.byte(i))
-        if error != OK { fail Invalid { why: "order ${i + 1}: ${reason(error)}" } }
-    }
+    let v = begin_log(seed, log)?
+    for i in 0..log.len() { issue(mut v, log.byte(i), i + 1)? }
     v
 }
 

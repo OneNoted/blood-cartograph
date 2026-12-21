@@ -58,6 +58,12 @@ Trading and buying food take no time. A crossing with too little food leaves you
 
 Use `mise run run -- save new.wick 17 ow6l` to write a log directly. The command `mise run run -- load examples/vesper.wick 1o+` replays the save and three extra orders without editing the file. The WICK1 format stores the seed, up to 512 orders and a tally to catch accidental edits. Restoring a save checks the tally, then repeats the orders to reconstruct the boat and all three beacons.
 
+## Inspect a run
+
+`mise run run -- trace 17 ow6l` prints CSV. Row zero is the departure state. Later rows include the order's ASCII number. In the lights column, bits 0, 1 and 2 mark Gannet, Rime and Vesper. In visited, bit N marks port N. Results are 0 underway, 1 home safe, 2 fogbound and 3 adrift. Bad logs exit with status 2 and no partial table.
+
+Run `mise run oracle` with Python 3 to compare complete ledgers against an independent circuit planner and exercise save files in a temporary directory. See the [first release notes](docs/releases/v0.1.0.md) for a guided trip.
+
 ## Engine
 
 Use `island(seed, port)` and `relief(seed, island, x, y)` on the 80 by 48 survey grid. The terminal chart samples every other row. `passage(seed, watch, from, to)` returns the travel duration, minimum tide and wait before departure. A zero duration means no lane. Ports run from 0 through 6. All functions use integers and need no clock, files or randomness from the host.

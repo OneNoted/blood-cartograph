@@ -9,8 +9,6 @@ struct Journal {
 }
 
 pub fn journal(seed: u64, log: str) -> Journal fails { Invalid } {
-    if seed > 65535 { fail Invalid { why: "chart number exceeds 65535" } }
-    if log.len() > MAX_ORDERS { fail Invalid { why: "order log too long" } }
     Journal { now: replay(seed, log)?, log: log }
 }
 

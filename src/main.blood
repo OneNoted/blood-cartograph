@@ -12,6 +12,7 @@ fn usage() -> str {
     let text = "Light the three beacons and return to Hearth by watch $LIMIT."
     text.push("\n  cartograph chart SEED [WATCH]    print the sailing chart")
     text.push("\n  cartograph play SEED [LOG]       replay orders and show the next turn")
+    text.push("\n  cartograph trace SEED [LOG]      print every turn as CSV")
     text.push("\n  cartograph helm SEED [LOG]       start an interactive voyage")
     text.push("\n  cartograph save FILE SEED [LOG]  create a new save")
     text.push("\n  cartograph load FILE [LOG]       print a save with optional extra orders")
@@ -45,9 +46,13 @@ fn dispatch() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { Inv
         std.sys.Stdio.println(report(journal(book.now.seed, "${book.log}$extra")?.now))
         return 0u8
     }
-    if (cmd == "play" || cmd == "helm") && std.sys.Env.arg(3) is std.Option.None {
+    if (cmd == "play" || cmd == "helm" || cmd == "trace") && std.sys.Env.arg(3) is std.Option.None {
         let seed = number(std.sys.Env.arg(1) ?? "", 65535)?
         let log = std.sys.Env.arg(2) ?? ""
+        if cmd == "trace" {
+            std.sys.Stdio.println(trace(seed, log)?)
+            return 0u8
+        }
         let book = journal(seed, log)?
         if cmd == "helm" { return helm(mut book)? }
         std.sys.Stdio.println(report(book.now))
