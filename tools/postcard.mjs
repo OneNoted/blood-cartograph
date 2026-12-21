@@ -1,9 +1,13 @@
 import { readFileSync, writeFileSync } from "node:fs"
 import { crc32, deflateSync } from "node:zlib"
 
-const [seed = "17", watch = "0", ...extra] = process.argv.slice(2)
-if (extra.length || [seed, watch].some(n => !/^\d+$/.test(n) || Number(n) > 65535)) {
-    throw Error("Use postcard SEED WATCH with integers in 0 through 65535")
+const voyage = process.argv[2] === "--voyage"
+const [seed = "17", input = voyage ? "" : "0", focus, ...extra] = process.argv.slice(voyage ? 3 : 2)
+const number = (value, limit) => /^\d+$/.test(value) && Number(value) <= limit
+if (!number(seed, 65535) || extra.length || (voyage
+    ? input.length > 512 || (focus && !number(focus, 6))
+    : focus !== undefined || !number(input, 65535))) {
+    throw Error("Use postcard SEED WATCH or voyage-card SEED LOG [DEST]")
 }
 
 function word(n) {
@@ -22,8 +26,25 @@ const engine = new WebAssembly.Instance(wasm).exports
 const width = engine.chart_width(), height = engine.chart_height()
 const size = width * height
 const base = engine.blood_alloc(size * 4, 8)
-if (engine.raster(Number(seed), Number(watch), base, size)) throw Error("Could not draw the chart")
-if (engine.decorate(Number(seed), 0, 0, base, size)) throw Error("Could not draw the ports")
+let watch = Number(input)
+if (voyage) {
+    const bytes = Buffer.from(input)
+    const log = engine.blood_alloc(512, 8)
+    if (bytes.length > 512) throw Error("Log exceeds 512 bytes")
+    new Uint8Array(engine.memory.buffer, log, 512).set(bytes)
+    const result = engine.snapshot(Number(seed), log, bytes.length, base, 16)
+    if (result) throw Error("Rejected replay at order " + (result >> 8))
+    const row = new Uint32Array(engine.memory.buffer, base, 16)
+    watch = row[2]
+    const destination = focus ? Number(focus) : row[4]
+    if (engine.raster(Number(seed), watch, base, size)) throw Error("Could not draw the chart")
+    if (engine.scene(Number(seed), log, bytes.length, destination, 8, 256, base, size)) {
+        throw Error("Could not draw the cutter")
+    }
+} else {
+    if (engine.raster(Number(seed), watch, base, size)) throw Error("Could not draw the chart")
+    if (engine.decorate(Number(seed), 0, 0, base, size)) throw Error("Could not draw the ports")
+}
 const rgba = Buffer.from(engine.memory.buffer, base, size * 4)
 const stride = width * 4
 const filtered = Buffer.alloc((stride + 1) * height)
@@ -31,7 +52,7 @@ for (let y = 0; y < height; y++) {
     rgba.copy(filtered, y * (stride + 1) + 1, y * stride, (y + 1) * stride)
 }
 
-const output = "build/chart-" + Number(seed) + "-" + Number(watch) + ".png"
+const output = (voyage ? "build/voyage-" : "build/chart-") + Number(seed) + "-" + Number(watch) + ".png"
 const header = Buffer.concat([word(width), word(height), Buffer.from([8, 6, 0, 0, 0])])
 writeFileSync(output, Buffer.concat([
     Buffer.from("89504e470d0a1a0a", "hex"),

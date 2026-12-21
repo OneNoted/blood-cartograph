@@ -33,3 +33,7 @@ run = "node tools/postcard.mjs"
 [tasks."test-chart"]
 depends = ["wasm"]
 run = "node tools/check_chart.mjs"
+
+[tasks.voyage-card]
+depends = ["wasm"]
+run = "node tools/postcard.mjs --voyage"

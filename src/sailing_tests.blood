@@ -1,0 +1,46 @@
+namespace cartograph
+
+test "cutter arcs begin and end at their respective berths" {
+    let a = anchor(island(17, 0))
+    let b = anchor(island(17, 6))
+    let lane = curve(a, b)
+    let start = transit(lane, 0)
+    let end = transit(lane, 256)
+    assert start.x == mooring(a).x && start.y == mooring(a).y
+    assert end.x == mooring(b).x && end.y == mooring(b).y
+    for i in 0..17 {
+        let f = transit(lane, i * 16)
+        let r = transit(curve(b, a), 256 - i * 16)
+        assert f.x == r.x && f.y == r.y
+    }
+}
+
+test "coastal approaches avoid the center of their own island" {
+    for dest in 1..PORTS {
+        let a = anchor(island(8, 0))
+        let b = anchor(island(8, dest))
+        let lane = curve(a, b)
+        for t in 0..17 {
+            let p = transit(lane, 16 * t)
+            assert abs_i(p.x - a.x) + abs_i(p.y - a.y) >= 37
+            assert abs_i(p.x - b.x) + abs_i(p.y - b.y) >= 37
+            assert p.x > 20 && p.x < FRAME_WIDTH - 20
+            assert p.y > 32 && p.y < FRAME_HEIGHT - 5
+        }
+    }
+}
+
+test "a ship lost at sea stops midway through the last crossing" {
+    let plan = motion(17, b"6161")
+    assert plan.error == 0 && plan.from == 6 && plan.to == 1
+    assert plan.now.adrift && travel_time(plan, 256) == 128
+    let at_home = motion(17, b"ow")
+    assert at_home.from == 0 && at_home.to == 0
+    assert motion(17, b"ow1").error == 772u32
+}
+
+test "scene bounds are checked before any drawing" {
+    let out = [12u32; 18]
+    assert scene(17u32, b"", 0u32, 0u32, 256u32, mut out) == BAD_REQUEST
+    assert out[0] == 12u32 && out[17] == 12u32
+}

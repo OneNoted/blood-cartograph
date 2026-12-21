@@ -84,3 +84,41 @@ for (let port = 0; port < 7; port++) {
 }
 assert.equal(engine.decorate(17, 8, 0, ptr, size), 255)
 console.log("Five tidal charts, seven populated ports and three local lanterns passed")
+
+const input = engine.blood_alloc(512, 8)
+const bytes = Buffer.from(engine.memory.buffer, input, 512)
+function render(path, focus = 0, tick = 0, travel = 256, expected = 0) {
+    bytes.write(path)
+    frame.set(home)
+    const result = engine.scene(17, input, path.length, focus, tick, travel, ptr, size)
+    assert.equal(result, expected)
+    assert.equal(guard[0], 1234)
+    assert.equal(guard.at(-1), 1234)
+    if (expected !== 0) assert.deepEqual(frame, home)
+    return frame.slice()
+}
+
+render("ow1", 0, 0, 256, 772)
+render("", 14, 0, 256, 255)
+render("", 0, 0, 257, 255)
+const moving = render("ow6", 6, 8, 128)
+assert.deepEqual(moving, render("ow6", 6, 8, 128))
+assert(!moving.every((n, i) => n === home[i]))
+const docked = render("ow6", 6, 8, 256)
+assert(!moving.every((n, i) => n === docked[i]))
+let changes = 0
+const course = render("ow6", 2, 8)
+course.forEach((n, i) => { if (docked[i] !== n) changes++ })
+assert(changes > 100)
+for (const path of ["owg6l1o+2l3g4wl.....0", "6161", ".".repeat(32)]) {
+    const last = render(path)
+    assert(last.every(n => n >>> 24 === 255))
+}
+const start = performance.now()
+for (let i = 0; i < 96; i++) {
+    bytes.write("ow6l1")
+    frame.set(home)
+    assert.equal(engine.scene(17, input, 5, i % 14, 793 + i, 2 * i, ptr, size), 0)
+}
+console.log("Animated scene, route, victory and losses passed. Mean overlay time " +
+    ((performance.now() - start) / 96).toFixed(2) + " ms")

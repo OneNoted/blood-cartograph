@@ -1,0 +1,95 @@
+namespace cartograph
+
+copy struct Motion {
+    now: Voyage,
+    from: u64 = 0,
+    to: u64 = 0,
+    error: u32 = 0u32,
+}
+
+fn motion(seed: u64, log: [u8]) -> Motion {
+    let m = Motion { now: voyage(seed) }
+    if seed > 65535 || log.len() > MAX_ORDERS {
+        m.error = BAD_REQUEST
+        return m
+    }
+    if log.len() == 0 { return m }
+    let last = log.len() - 1
+    m.error = simulate(mut m.now, log[0..last])
+    if m.error != 0u32 { return m }
+    m.from = m.now.port
+    let code = act(mut m.now, log[last])
+    if code != 0 {
+        m.error = (log.len() * 256 + code).to_u32()
+        return m
+    }
+    m.to = if m.now.adrift { log[last].to_u64() - 48 } else { m.now.port }
+    m
+}
+
+fn travel_time(m: Motion, phase: u64) -> u64 {
+    if m.now.adrift { phase / 2 } else { phase }
+}
+
+fn cutter(mut pixels: [u32], center: Point, face: i64, tick: u64, adrift: bool) {
+    let x = center.x
+    let y = center.y + quadrant(tick) / 75
+    oval(mut pixels, x, center.y, 20, 4, 0x217184u32)
+    rect(mut pixels, x - 18, y + 1, 31, 1, 0xd3f8dcu32)
+    rect(mut pixels, x - 9, y + 3, 15, 1, 0x7bd8cbu32)
+    rect(mut pixels, x - 1, y - 34, 2, 31, BEAM)
+    for row in 0..7 {
+        let i = row.to_i64()
+        let shade = if row == 1 || row == 4 { 0xdd6137u32 } else { 0x482e32u32 }
+        rect(mut pixels, x - 17 + i, y - 7 + i, 35 - i * 2, 1, shade)
+    }
+    rect(mut pixels, x - 17, y - 7, 35, 1, 0xffcf6cu32)
+    stroke(mut pixels, x + face * 13, y - 7, x + face * 21, y - 11, BEAM)
+    for i in 0..5 { dot(mut pixels, x - 11 + i.to_i64() * 5, y - 4, 0xffffabu32) }
+    if adrift {
+        rect(mut pixels, x - 2, y - 16, 6, 8, 0xd4c59du32)
+        flag(mut pixels, x, y - 24, 0xc4433du32, tick)
+        return
+    }
+    for row in 0..23 {
+        let i = row.to_i64()
+        let aft = 2 + i * (46 - i) / 40
+        let fore = i * 2 / 3
+        let py = y - 32 + i
+        let left = if face == 1 { x - aft } else { x + 1 }
+        let right = if face == 1 { x + 2 } else { x - 1 - fore }
+        rect(mut pixels, left, py, aft, 1, 0xfff2cau32)
+        rect(mut pixels, right, py, fore, 1, 0xf3cb87u32)
+        dot(mut pixels, x - face * aft, py, 0xd49d62u32)
+        dot(mut pixels, x + face * (fore + 1), py, 0xf9e7b5u32)
+        if row >= 16 && row <= 19 {
+            rect(mut pixels, left, py, aft, 1, 0xe94e35u32)
+        }
+    }
+    stroke(mut pixels, x - face * 16, y - 9, x, y - 9, BEAM)
+    stroke(mut pixels, x - face, y - 35, x - face * 9, y - 34, 0xff6a41u32)
+    stroke(mut pixels, x - face, y - 33, x - face * 9, y - 34, BRICK)
+    dot(mut pixels, x, y - 36, PLASTER)
+}
+
+fn underway(mut pixels: [u32], plan: Motion, phase: u64, tick: u64) {
+    let a = anchor(island(plan.now.seed, plan.from))
+    let b = anchor(island(plan.now.seed, plan.to))
+    if plan.from == plan.to || (phase == 256 && !plan.now.adrift) {
+        cutter(mut pixels, mooring(b), pier_side(b), tick, false)
+        return
+    }
+    let lane = curve(a, b)
+    let time = travel_time(plan, phase)
+    let p = transit(lane, time)
+    for i in 1..16 {
+        if i >= time { break }
+        let q = transit(lane, time - i)
+        let spread = i.to_i64() / 2
+        let hue = if i < 7 { 0xf1ffdfu32 } else { 0x84ded2u32 }
+        dot(mut pixels, q.x, q.y - spread, hue)
+        dot(mut pixels, q.x, q.y + spread, hue)
+    }
+    let face = if a.x < b.x { 1i64 } else { -1i64 }
+    cutter(mut pixels, p, face, tick, plan.now.adrift && phase == 256)
+}

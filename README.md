@@ -21,6 +21,8 @@ The tide runs from 0 to 3 and back over six watches. The outer ring of harbors a
 
 With Node.js 22.23 or newer, `mise run postcard -- 17 3` draws a 640 by 384 pixel map to `build/chart-17-3.png`. Compare it with watch 0 to see exposed reefs and sand. Blood renders the pixels and the Node task packages them as PNG. Run `mise run test-chart` to check the tide cycle and drawing bounds.
 
+Use `mise run voyage-card -- 17 ow6l 2` to paint a voyage after lighting Vesper, with the pilot's course to Gannet in gold. The output is `build/voyage-17-3.png`. Omit the destination to show just the current lanes. Both image commands replace their own output for the same chart and watch.
+
 ## Play at the helm
 
 ```sh
