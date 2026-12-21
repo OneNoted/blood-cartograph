@@ -49,8 +49,12 @@ pub fn tower(port: u64) -> bool {
     port > 0 && port < PORTS && port % 2 == 0
 }
 
+fn illuminated(lights: u64, port: u64) -> bool {
+    tower(port) && (lights & (1u64 << (port / 2 - 1))) != 0
+}
+
 pub fn lit(v: Voyage, port: u64) -> bool {
-    tower(port) && (v.lights & (1u64 << (port / 2 - 1))) != 0
+    illuminated(v.lights, port)
 }
 
 fn ignite(mut v: Voyage) -> u64 {

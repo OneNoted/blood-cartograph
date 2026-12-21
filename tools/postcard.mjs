@@ -23,6 +23,7 @@ const width = engine.chart_width(), height = engine.chart_height()
 const size = width * height
 const base = engine.blood_alloc(size * 4, 8)
 if (engine.raster(Number(seed), Number(watch), base, size)) throw Error("Could not draw the chart")
+if (engine.decorate(Number(seed), 0, 0, base, size)) throw Error("Could not draw the ports")
 const rgba = Buffer.from(engine.memory.buffer, base, size * 4)
 const stride = width * 4
 const filtered = Buffer.alloc((stride + 1) * height)

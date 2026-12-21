@@ -50,4 +50,37 @@ for (const seed of [0, 1, 17, 86, 65535]) {
         assert.equal(low[anchor], high[anchor])
     }
 }
-console.log("Five charts retain dry harbors as beaches retreat at high tide")
+function decorate(lights, tick) {
+    frame.set(home)
+    assert.equal(engine.decorate(17, lights, tick, ptr, size), 0)
+    assert.equal(guard[0], 1234)
+    assert.equal(guard.at(-1), 1234)
+    return frame.slice()
+}
+
+draw(17, 0)
+const village = decorate(0, 0)
+assert.deepEqual(decorate(0, 576), village)
+assert(!decorate(0, 8).every((n, i) => n === village[i]))
+for (let port = 0; port < 7; port++) {
+    const [x, y] = sites.subarray(2 * port, 2 * port + 2)
+    let blocks = 0
+    for (let j = y - 64; j < y + 30; j++) {
+        for (let i = x - 40; i < x + 40; i++) {
+            if (village[j * width + i] !== home[j * width + i]) blocks++
+        }
+    }
+    assert(blocks > 700, "sparse harbor " + port)
+    if (!port || port % 2) continue
+    const light = decorate(1 << (port / 2 - 1), 0)
+    let changes = 0
+    light.forEach((value, i) => {
+        if (value === village[i]) return
+        assert(Math.abs(i % width - x) <= 18)
+        assert(Math.abs(Math.floor(i / width) - (y - 41)) <= 5)
+        changes++
+    })
+    assert(changes > 70)
+}
+assert.equal(engine.decorate(17, 8, 0, ptr, size), 255)
+console.log("Five tidal charts, seven populated ports and three local lanterns passed")

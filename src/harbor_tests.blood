@@ -1,0 +1,40 @@
+namespace cartograph
+
+test "four moving sails remain in opposite pairs" {
+    for tick in 0..32 {
+        let a = radial(tick, 16)
+        let b = radial(tick + 16, 16)
+        assert a.x + b.x == 0 && a.y + b.y == 0
+        assert radial(tick + 32, 16).x == a.x
+    }
+    assert radial(0, 12).y == -12
+    assert radial(8, 12).x == 12
+}
+
+test "the same three beacon bits drive the lights and the voyage log" {
+    let v = voyage(17)
+    for lights in 0..8 {
+        v.lights = lights
+        for port in 0..PORTS {
+            assert illuminated(lights, port) == lit(v, port)
+        }
+    }
+    assert illuminated(4, 6) && !illuminated(4, 0) && !illuminated(4, 5)
+}
+
+test "cargo quays have space on all seven shores" {
+    for seed in [0u64, 17u64, 65535u64] {
+        for port in 0..PORTS {
+            let c = anchor(island(seed, port))
+            let quay = pier_end(c)
+            assert quay.y > c.y && abs_i(quay.x - c.x) > 10
+            assert quay.y + 32 < FRAME_HEIGHT && quay.x > 48 && quay.x + 48 < FRAME_WIDTH
+        }
+    }
+}
+
+test "decoration leaves short slices untouched" {
+    let data = [111u32; 60]
+    assert decorate(17u32, 0u32, 1u32, mut data) == BAD_REQUEST
+    assert data[0] == 111u32 && data[59] == 111u32
+}

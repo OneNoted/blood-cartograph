@@ -31,3 +31,7 @@ This prints watch 3, port 6 and a lights mask of 4. The first 13 little-endian 3
 All four functions return zero on success and preserve the output buffer on rejection. A code of 254 means no safe route and 255 means invalid bounds. Otherwise divide by 256 and round down to get the one-based index of the first rejected order. The remainder is the order error defined in [voyage.blood](../src/voyage.blood).
 
 The seed and forecast watch must be in 0 through 65535, port numbers in 0 through 6 and logs at most 512 bytes. Reuse buffers or discard the module instance when finished. `mise run differential` uses Node.js to compare the exported functions with the terminal interface.
+
+## Draw a map
+
+Allocate `chart_width() * chart_height()` words for the landscape. Call `raster(seed, watch, ptr, pixels)` to draw opaque RGBA pixels in row order. The top left corner is the origin. Keep a copy of the clean field for each water level in use. `decorate(seed, lights, tick, ptr, pixels)` adds all seven settlements, including the state of each lantern. Restore the clean field before painting another frame to avoid leaving old sails and smoke behind. Use `island_centers(seed, ptr, 14)` to get seven x and y pairs in 32-bit words. A caller can use the pixel bytes directly as a canvas ImageData buffer.
