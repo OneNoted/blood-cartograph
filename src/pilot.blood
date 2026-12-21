@@ -36,7 +36,7 @@ pub fn plot(v: Voyage) -> Plot {
             let at = elapsed * PORTS + port
             let spent = routes.stops[at].food
             if spent >= v.food || spent == UNREACHED { continue }
-            if port == 0 && v.lights == 7 { continue }
+            if port == 0 && home_ready(v) { continue }
             if elapsed + 1 < routes.horizon {
                 relax(mut routes, at + PORTS, spent, at)
             }
@@ -45,7 +45,7 @@ pub fn plot(v: Voyage) -> Plot {
                 if leg.duration == 0 || leg.wait > 0 { continue }
                 let arrival = elapsed + leg.duration
                 if spent + leg.duration > v.food || arrival > routes.horizon { continue }
-                if arrival == routes.horizon && !(v.lights == 7 && dest == 0) { continue }
+                if arrival == routes.horizon && !(home_ready(v) && dest == 0) { continue }
                 relax(mut routes, arrival * PORTS + dest, spent + leg.duration, at)
             }
         }

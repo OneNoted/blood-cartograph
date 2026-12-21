@@ -1,0 +1,94 @@
+namespace cartograph
+
+const MAIL: u64 = 0
+const SURVEY: u64 = 1
+
+const RACK: u64 = 1
+const NET: u64 = 2
+const PANTRY: u64 = 4
+
+const DEPARTED: u64 = 12
+const NO_SURVEY: u64 = 13
+const NO_REEF: u64 = 14
+const SURVEYED: u64 = 15
+const NEED_CRATE: u64 = 16
+
+fn surveying(v: Voyage) -> bool {
+    v.charter == SURVEY
+}
+
+pub fn home_ready(v: Voyage) -> bool {
+    v.lights == 7 && (!surveying(v) || v.sites == 7)
+}
+
+fn reef_bit(port: u64) -> u64 {
+    if port < PORTS && port % 2 == 1 { 1u64 << (port / 2) } else { 0 }
+}
+
+pub fn discovery(seed: u64, port: u64) -> u64 {
+    if reef_bit(port) == 0 { return 0 }
+    let draw = sample(seed, 640) % 6
+    let step = if draw < 3 { 1u64 } else { 2u64 }
+    1u64 << ((draw + port / 2 * step) % 3)
+}
+
+pub fn unsounded(v: Voyage, port: u64) -> bool {
+    surveying(v) && reef_bit(port) != 0 && (v.sites & reef_bit(port)) == 0
+}
+
+pub fn capacity(v: Voyage) -> u64 {
+    if (v.gear & RACK) != 0 { HOLD + 2 } else { HOLD }
+}
+
+pub fn stores(v: Voyage) -> u64 {
+    if (v.gear & PANTRY) != 0 { STORES + 4 } else { STORES }
+}
+
+fn fishing_time(v: Voyage) -> u64 {
+    if (v.gear & NET) != 0 { 1 } else { 2 }
+}
+
+fn catch_size(v: Voyage) -> u64 {
+    if (v.gear & NET) != 0 { 6 } else { 4 }
+}
+
+fn sound(mut v: Voyage, install: bool) -> u64 {
+    if !surveying(v) { return NO_SURVEY }
+    let site = reef_bit(v.port)
+    if site == 0 { return NO_REEF }
+    if (v.sites & site) != 0 { return SURVEYED }
+    if install {
+        let item = v.port / 2
+        if v.cargo[item] == 0 { return NEED_CRATE }
+        v.cargo[item] -= 1
+        let part = discovery(v.seed, v.port)
+        v.gear = v.gear | part
+        if part == PANTRY { v.food = stores(v) }
+        v.watch += 1
+    } else {
+        v.coins += 6
+        v.watch += 2
+    }
+    v.sites = v.sites | site
+    OK
+}
+
+@export
+pub fn soundings(seed: u32, log: [u8], mut out: [u8]) -> u32 {
+    if out.len() < 9 { return BAD_REQUEST }
+    let v = voyage(seed.to_u64())
+    let code = simulate(mut v, log)
+    if code != 0u32 { return code }
+    out[0] = v.charter.to_u8()
+    out[1] = v.sites.to_u8()
+    out[2] = v.gear.to_u8()
+    out[3] = if home_ready(v) { 1u8 } else { 0u8 }
+    out[4] = fishing_time(v).to_u8()
+    out[5] = catch_size(v).to_u8()
+    for i in 0..3 {
+        let port = 1 + i * 2
+        let seen = surveying(v) && (v.visited & (1u64 << port)) != 0
+        out[6 + i] = if seen { discovery(v.seed, port).to_u8() } else { 0u8 }
+    }
+    0u32
+}

@@ -115,6 +115,8 @@ function badRequest(test, code = 255) {
 }
 
 log.write("ow6l2")
+badRequest(() => engine.soundings(17, orders, 5, ptr, 9), 5 * 256 + 3)
+badRequest(() => engine.soundings(17, orders, 0, ptr, 8))
 badRequest(() => engine.debrief(17, orders, 5, ptr, 12), 5 * 256 + 3)
 badRequest(() => engine.debrief(17, orders, 4, ptr, 11))
 badRequest(() => engine.snapshot(17, orders, 5, ptr, 16), 5 * 256 + 3)
@@ -165,9 +167,20 @@ function crossSave(directory, seed, path) {
     }
 }
 
+for (const [path, expected] of [
+    ["", [0, 0, 0, 0, 2, 4, 0, 0, 0]],
+    ["s..1", [1, 0, 0, 0, 2, 4, 2, 0, 0]],
+    ["s..1od", [1, 1, 2, 0, 1, 6, 2, 0, 0]],
+    ["sg..1Doo2l3Dgg+4Gwl5Dw6l+0", [1, 7, 0, 1, 2, 4, 2, 4, 1]],
+]) {
+    log.write(path)
+    assert.equal(engine.soundings(17, orders, path.length, ptr, 9), 0)
+    assert.deepEqual(Array.from(raw.slice(0, 9)), expected)
+}
+
 const temp = mkdtempSync(join(tmpdir(), "cartograph-"))
 try {
-    for (const [seed, path] of [[0, ""], [17, "ow6l"], [17, "6161"], [17, "owg6l1o+2l3g4wl.....0"], [65535, ".".repeat(32)]]) {
+    for (const [seed, path] of [[0, ""], [17, "ow6l"], [17, "s..1odf"], [17, "6161"], [17, "owg6l1o+2l3g4wl.....0"], [65535, ".".repeat(32)]]) {
         crossSave(temp, seed, path)
     }
 } finally {
@@ -176,7 +189,7 @@ try {
 console.log("Save files and damage detection agree in both runtimes")
 
 let frames = 0
-for (const path of ["owg6l1o+2l3g4wl.....0", "6161", ".".repeat(32), "oOgGwWf"]) {
+for (const path of ["owg6l1o+2l3g4wl.....0", "6161", ".".repeat(32), "oOgGwWf", "s..1odf", "sg..1Doo2l3Dgg+4Gwl5Dw6l+0"]) {
     frames += compare(17, path)
 }
 for (const seed of [0, 1, 8, 17, 65535]) {

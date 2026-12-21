@@ -11,6 +11,11 @@ pub fn reason(error: u64) -> str {
     if error == NO_TOWER { return "no beacon here" }
     if error == BURNING { return "beacon already lit" }
     if error == MISSING { return "missing beacon supplies" }
+    if error == DEPARTED { return "choose your charter before the first order" }
+    if error == NO_SURVEY { return "a coastal survey charter is required" }
+    if error == NO_REEF { return "no reef to survey here" }
+    if error == SURVEYED { return "this reef is already surveyed" }
+    if error == NEED_CRATE { return "buy one crate of local produce first" }
     "unknown command"
 }
 
@@ -61,7 +66,7 @@ fn report(v: Voyage) -> str {
     let result = outcome(v)
     out.push("\n")
     if result == ADRIFT { out.push("Off ") }
-    out.push("${port_name(v.port)} (${v.port})   ${v.coins} crowns   ${v.food}/$STORES food   ${load(v)}/$HOLD cargo")
+    out.push("${port_name(v.port)} (${v.port})   ${v.coins} crowns   ${v.food}/${stores(v)} food   ${load(v)}/${capacity(v)} cargo")
     if result == UNDERWAY {
         for item in 0..3 {
             let name = item_name(item)
@@ -73,24 +78,27 @@ fn report(v: Voyage) -> str {
         let state = if lit(v, port) { "lit" } else { invoice(port) }
         out.push("\n  $port ${port_name(port)}  $state")
     }
+    if surveying(v) { out.push(survey_report(v)) }
     if result == SAFE { out.push("\nHOME SAFE. Three beams guide the mail fleet into Hearth.") }
     if result == FOG { out.push("\nFOGBOUND. The last bell sounds. The fleet turns back.") }
     if result == ADRIFT { out.push("\nADRIFT. The crew ran out of food at sea.") }
     if result == UNDERWAY {
-        if v.lights == 7 {
+        if home_ready(v) {
             out.push("\nAll lit. Sail home to Hearth.")
+        } else if surveying(v) {
+            out.push("\nSurvey all three reefs, light all beacons and return by watch $LIMIT.")
         } else {
             out.push("\nLight all three and return to Hearth by watch $LIMIT.")
         }
         out.push("\nCrossings (one food per watch at sea)")
         out.push(crossing_info(v))
-        out.push("\n${controls()}")
+        out.push("\n${controls(v)}")
     }
     out
 }
 
-fn controls() -> str {
+fn controls(v: Voyage) -> str {
     let text = "0-6 sail   . wait   l light (+8 crowns, 1 watch)   + buy 6 food (4 crowns)"
-    text.push("\no/g/w buy oil/glass/wick   O/G/W sell   f fish (+4 food, 2 watches)")
+    text.push("\no/g/w buy oil/glass/wick   O/G/W sell   f fish (+${catch_size(v)} food in ${fishing_time(v)})")
     text
 }

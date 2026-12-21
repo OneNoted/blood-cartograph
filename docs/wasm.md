@@ -24,6 +24,8 @@ Use `advise(seed, input, length, output, 3)` to read a first-mate hint. The thre
 
 Use `debrief(seed, input, length, output, 12)` for twelve 32-bit words. They count watches at sea, completed crossings, waits, crates bought, crates sold, crowns spent, crowns received, fishing trips, food purchases, harbors visited, points and a ribbon mask. A failed crossing counts time at sea. Only a safe return earns points or ribbons. Bit N of the mask corresponds to entry N of `awards` in the field guide.
 
+Use `soundings(seed, input, length, output, 9)` to read nine bytes. The first six give charter (0 mail or 1 survey), surveyed reef mask, installed fitting mask, readiness to return, watches per fishing trip and gross catch. The last three give the parts discovered at Tarn, Limekiln and Thimble in that order. Zero means unrevealed. Reef bits 1, 2 and 4 correspond to those same ports. Part bits 1, 2 and 4 mean rack, net and chest, as in `fittings` in the field guide. A completed reef with no matching installation was sold.
+
 ## Exchange save files
 
 `seal(seed, input, length, output, 544)` validates a replay and writes WICK1 bytes. Its positive return is the file size. `unseal(file, size, output, 514)` verifies the tally and the actual voyage before writing a little-endian 16-bit seed followed by compact ASCII orders. Its positive return includes both seed bytes. Both functions return zero and leave the destination untouched for a rejected request.

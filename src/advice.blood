@@ -9,6 +9,8 @@ const SHORT: u64 = 5
 const REFILL: u64 = 6
 const RETURN: u64 = 7
 const LATE: u64 = 8
+const FIND_REEF: u64 = 9
+const SOUND_HERE: u64 = 10
 
 copy struct Tip {
     kind: u64,
@@ -32,7 +34,7 @@ fn shopping(v: Voyage, dest: u64) -> Tip {
         let kind = if dest == v.port { READY } else { DELIVER }
         return Tip { kind: kind, port: dest }
     }
-    if count + load(v) > HOLD { return Tip { kind: MAKE_ROOM, port: dest } }
+    if count + load(v) > capacity(v) { return Tip { kind: MAKE_ROOM, port: dest } }
     if cost > v.coins { return Tip { kind: SHORT, port: dest, item: item } }
     let kind = if count == 1 { NEED_ITEM } else { NEED_PAIR }
     Tip { kind: kind, port: dest, item: item }
@@ -40,7 +42,7 @@ fn shopping(v: Voyage, dest: u64) -> Tip {
 
 pub fn suggestion(v: Voyage) -> Tip {
     let routes = plot(v)
-    if v.lights == 7 && course(routes, 0, false).found { return Tip { kind: RETURN } }
+    if home_ready(v) && course(routes, 0, false).found { return Tip { kind: RETURN } }
     let best = UNREACHED
     let target = 0u64
     for i in 0..3 {
@@ -57,16 +59,29 @@ pub fn suggestion(v: Voyage) -> Tip {
             target = dest
         }
     }
+    if surveying(v) {
+        for port in [1u64, 3u64, 5u64] {
+            if !unsounded(v, port) { continue }
+            let route = course(routes, port, false)
+            if !route.found || v.watch + route.elapsed + 1 >= LIMIT { continue }
+            if port == v.port { return Tip { kind: SOUND_HERE, port: port, item: port / 2 } }
+            if route.elapsed < best {
+                best = route.elapsed
+                target = port
+            }
+        }
+        if reef_bit(target) != 0 { return Tip { kind: FIND_REEF, port: target } }
+    }
     if target != 0 { return shopping(v, target) }
-    if v.food < STORES {
+    if v.food < stores(v) {
         let stocked = v
-        stocked.food = STORES
+        stocked.food = stores(v)
         let alternate = plot(stocked)
-        if v.lights == 7 && course(alternate, 0, false).found { return Tip { kind: REFILL } }
-        for i in 0..3 {
-            let dest = (i + 1) * 2
+        if home_ready(v) && course(alternate, 0, false).found { return Tip { kind: REFILL } }
+        for dest in 1..PORTS {
+            if !unsounded(v, dest) && !(tower(dest) && !lit(v, dest)) { continue }
             let candidate = course(alternate, dest, false)
-            if !lit(v, dest) && candidate.found && v.watch + candidate.elapsed + 1 < LIMIT {
+            if candidate.found && v.watch + candidate.elapsed + 1 < LIMIT {
                 return Tip { kind: REFILL }
             }
         }

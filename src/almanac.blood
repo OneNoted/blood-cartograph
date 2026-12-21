@@ -8,8 +8,8 @@ copy struct Deal {
 
 pub fn opportunity(v: Voyage, dest: u64, route: Route) -> Deal {
     let best = Deal {}
-    if !route.found || route.length == 0 || (v.lights == 7 && dest == 0) { return best }
-    let space = HOLD - load(v)
+    if !route.found || route.length == 0 || (home_ready(v) && dest == 0) { return best }
+    let space = capacity(v) - load(v)
     for i in 0..3 {
         let cost = ask(v.seed, v.watch, v.port, i)
         let price = bid(v.seed, v.watch + route.elapsed, dest, i)
@@ -62,7 +62,7 @@ pub fn almanac(v: Voyage) -> str fails { Invalid } {
         out.push("   $arrival")
         if route.food < 10 { out.push(" ") }
         out.push("     ${route.food}   ")
-        if dest == 0 && v.lights == 7 {
+        if dest == 0 && home_ready(v) {
             out.push("  home safe")
             continue
         }

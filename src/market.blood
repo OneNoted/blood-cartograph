@@ -17,7 +17,7 @@ pub fn bid(seed: u64, watch: u64, port: u64, item: u64) -> u64 {
 
 fn trade(mut v: Voyage, item: u64, buy: bool) -> u64 {
     if buy {
-        if load(v) == HOLD { return FULL }
+        if load(v) >= capacity(v) { return FULL }
         let price = ask(v.seed, v.watch, v.port, item)
         if price > v.coins { return POOR }
         v.coins -= price
@@ -31,15 +31,15 @@ fn trade(mut v: Voyage, item: u64, buy: bool) -> u64 {
 }
 
 fn provision(mut v: Voyage, pay: bool) -> u64 {
-    if v.food == STORES { return PROVISIONED }
+    if v.food >= stores(v) { return PROVISIONED }
     if pay {
         if v.coins < 4 { return POOR }
         v.coins -= 4
         v.food += 6
     } else {
-        v.watch += 2
-        v.food += 4
+        v.watch += fishing_time(v)
+        v.food += catch_size(v)
     }
-    if v.food > STORES { v.food = STORES }
+    if v.food > stores(v) { v.food = stores(v) }
     OK
 }

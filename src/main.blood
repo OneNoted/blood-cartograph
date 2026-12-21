@@ -10,6 +10,7 @@ fn number(text: str, high: u64) -> u64 fails { Invalid } {
 
 fn usage() -> str {
     let text = "Light the three beacons and return to Hearth by watch $LIMIT."
+    text.push("\nStart LOG with s for a coastal survey. Fit gear (d) or sell it (D) at the three reefs.")
     text.push("\n  cartograph guide [--json]        read the island directory")
     text.push("\n  cartograph recap SEED [LOG]      tally time, trade and ribbons")
     text.push("\n  cartograph hint SEED [LOG]       ask the first mate")
@@ -23,7 +24,7 @@ fn usage() -> str {
     text.push("\n  cartograph load FILE [LOG]       print a save with optional extra orders")
     text.push("\n  cartograph resume FILE           return to the helm")
     text.push("\nSEED and WATCH are integers from 0 to 65535. Example: play 17 ow6l")
-    text.push("\n${controls()}")
+    text.push("\n${controls(voyage(0))}")
     text
 }
 

@@ -61,6 +61,12 @@ mise run run -- resume examples/vesper.wick
 
 Ask for a `hint` at the helm or run `mise run run -- hint 17 ow`. The first mate considers the supplies aboard and which unlit beacons you could still reach. This is local advice, so check the return passage yourself. Type `guide` to meet the keepers and read about each harbor's trade. `mise run run -- guide --json` exposes the directory to other programs.
 
+## Take a coastal survey
+
+Use `mise run run -- helm 17 s` or type `survey` before any other order. This charter also requires a sounding at each of the three trading ports. Find a piece of ship's gear when you reach each reef. Choose `fit` (`d`) to spend a crate of local produce and one watch on installation, or `salvage` (`D`) to sell the find for six crowns over two watches. Either choice completes that survey.
+
+A cargo rack holds six crates. A drift net brings in six food in one watch. An ice chest fills your locker and takes its capacity to fourteen. Every chart has one of each fitting. Try `mise run run -- play 17 s..1od` to equip the drift net in Tarn.
+
 ## Ask the pilot
 
 At the helm, `route 4` previews travel to Rime. `go 4` takes the quickest safe route. `coast 4` uses the least food, then breaks ties by time. Both append ordinary orders to your log. To plan outside the helm use `mise run run -- plan 8 4` or `mise run run -- plan 17 2 6`. The last argument is an optional log.
