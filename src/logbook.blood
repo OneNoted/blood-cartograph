@@ -38,8 +38,8 @@ fn item_name(item: u64) -> str {
 }
 
 fn invoice(port: u64) -> str {
-    let first = port / 2 - 1
-    "${item_name(first)} + ${item_name((first + 1) % 3)}"
+    let bill = shipment(port)
+    "${item_name(bill.first)} + ${item_name(bill.second)}"
 }
 
 fn crossing_info(v: Voyage) -> str {

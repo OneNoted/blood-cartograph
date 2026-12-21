@@ -1,0 +1,54 @@
+namespace cartograph
+
+test "field guide agrees with each beacon and producer" {
+    let book = directory()
+    assert book.ports.len() == PORTS && book.goods.len() == 3
+    for i in 0..PORTS {
+        let p = book.ports[i]
+        assert p.name == port_name(i)
+        if tower(i) {
+            assert p.needs.len() == 2 && p.lamp > 0
+            let v = voyage(6)
+            v.port = i
+            for item in p.needs { v.cargo[item] = 1 }
+            assert act(mut v, 'l') == OK && v.lights == p.lamp
+        } else if i > 0 {
+            assert ask(17, 0, i, p.product) <= 3
+        }
+    }
+}
+
+test "first mate follows actual cargo to an unlit working beacon" {
+    let both = suggestion(voyage(17))
+    assert both.port == 6 && both.kind == NEED_PAIR
+    let one = suggestion(replay(17, "o")?)
+    assert one.kind == NEED_ITEM && one.item == 2 && one.port == 6
+    let carry = suggestion(replay(17, "ow")?)
+    assert carry.kind == DELIVER && carry.port == 6
+    assert suggestion(replay(17, "ow6")?).kind == READY
+    assert suggestion(replay(17, "ow6l")?).port != 6
+    let home = replay(17, "owg6l1o+2l3g4wl")?
+    assert suggestion(home).kind == RETURN
+    home.food = 0
+    assert suggestion(home).kind == REFILL
+}
+
+test "a full hold, an empty purse and a near deadline give distinct advice" {
+    let v = voyage(17)
+    v.cargo[1] = 4
+    assert suggestion(v).kind == MAKE_ROOM
+    v.cargo[1] = 0
+    v.coins = 0
+    assert suggestion(v).kind == SHORT
+    v.watch = LIMIT - 1
+    assert suggestion(v).kind == LATE
+}
+
+test "WASM hint carries the same structured suggestion as the terminal" {
+    let fields = [0u8; 3]
+    assert advise(17u32, b"o", mut fields) == 0u32
+    let tip = suggestion(replay(17, "o")?)
+    assert fields[0] == tip.kind.to_u8() && fields[1] == 6 && fields[2] == 2
+    assert advice(tip) == "Load wick for Vesper."
+    assert advise(17u32, b"6161", mut fields) == NO_PATH
+}

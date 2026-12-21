@@ -42,7 +42,7 @@ fn helm_help() -> str {
     let text = "sail N | wait | light | buy GOOD | sell GOOD | food | fish"
     text.push("\nGoods: oil, glass, wick. Compact orders also work, e.g. ow6l on chart 17.")
     text.push("\nroute N to plan | go N for fastest | coast N for least food")
-    text.push("\nchart | markets | undo | log | save FILE | help | quit")
+    text.push("\nchart | markets | guide | hint | undo | log | save FILE | help | quit")
     text
 }
 
@@ -53,6 +53,11 @@ fn enter(mut book: Journal, line: str) -> bool needs { std.sys.Stdio, std.sys.Fs
     } else if line.starts_with("route ") {
         let target = number(line[6..line.len()], PORTS - 1)?
         std.sys.Stdio.println(itinerary(book.now, target)?)
+    } else if line == "guide" {
+        std.sys.Stdio.println(guidebook())
+    } else if line == "hint" {
+        if outcome(book.now) != UNDERWAY { fail Invalid { why: reason(OVER) } }
+        std.sys.Stdio.println(advice(suggestion(book.now)))
     } else if line == "markets" {
         std.sys.Stdio.println(almanac(book.now)?)
     } else if line == "chart" {

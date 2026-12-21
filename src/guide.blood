@@ -1,0 +1,95 @@
+namespace cartograph
+
+struct Harbor {
+    name: str,
+    trade: str,
+    story: str,
+    product: u64 = 3,
+    lamp: u64 = 0,
+    needs: Vec<u64> = [],
+}
+
+struct Directory {
+    goods: Vec<str> = [],
+    ports: Vec<Harbor> = [],
+    errors: Vec<str> = [],
+    hints: Vec<str> = [],
+}
+
+fn quay_name(port: u64) -> str {
+    match port {
+        0 => "Fleet headquarters",
+        1 => "Oil press",
+        2 => "North light",
+        3 => "Glassworks",
+        4 => "Ice light",
+        5 => "Flax mill",
+        _ => "West light",
+    }
+}
+
+fn local_news(port: u64) -> str {
+    match port {
+        0 => "The bell rings once per watch. At the last stroke, the mail fleet must turn back.",
+        1 => "Nell presses oil from blue kelp. A single barrel can keep a lantern burning for a winter.",
+        2 => "A gull dropped a stone through the lens. Keeper Orla has been flashing a tin plate ever since.",
+        3 => "Three kilns fire day and night. Sooty fingerprints mark every pane of lens glass.",
+        4 => "Ice in the lantern room split the glass. Pimm saved the oil in a copper kettle.",
+        5 => "The spinners braid long wicks from flax. Skippers buy the offcuts to mend their sails.",
+        _ => "The last pilot out used up the oil. Vesper's keeper is watching for your red pennant.",
+    }
+}
+
+fn harbor(port: u64) -> Harbor {
+    let p = Harbor { name: port_name(port), trade: quay_name(port), story: local_news(port) }
+    if tower(port) {
+        let bill = shipment(port)
+        p.lamp = bill.lamp
+        p.needs.push(bill.first)
+        p.needs.push(bill.second)
+    } else if port > 0 {
+        p.product = (port - 1) / 2
+    }
+    p
+}
+
+fn tip_text(kind: u64) -> str {
+    if kind == NEED_PAIR { return "Load {pair} for {port}." }
+    if kind == NEED_ITEM { return "Load {item} for {port}." }
+    if kind == DELIVER { return "Supplies aboard. Plot a course to {port}." }
+    if kind == READY { return "Light the beacon at {port} to earn eight crowns." }
+    if kind == MAKE_ROOM { return "Sell spare crates to make room for the {port} delivery." }
+    if kind == SHORT { return "Short of crowns. Check the market at {source} for cheap {item}." }
+    if kind == REFILL { return "Top up food before sailing. Fish if you can spare two watches." }
+    if kind == RETURN { return "All three lights are burning. Take the cutter home to Hearth." }
+    "Too late for a safe delivery. Undo a turn or try another chart."
+}
+
+fn advice(tip: Tip) -> str {
+    let pair = if tower(tip.port) { invoice(tip.port) } else { "" }
+    let text = tip_text(tip.kind).replace("{port}", port_name(tip.port))
+    text = text.replace("{item}", item_name(tip.item))
+    text = text.replace("{source}", port_name(1 + 2 * tip.item))
+    text.replace("{pair}", pair)
+}
+
+pub fn directory() -> Directory {
+    let book = Directory {}
+    for item in 0..3 { book.goods.push(item_name(item)) }
+    for i in 0..PORTS { book.ports.push(harbor(i)) }
+    book.errors.push("")
+    for code in 1..(MISSING + 1) { book.errors.push(reason(code)) }
+    for i in 0..(LATE + 1) { book.hints.push(tip_text(i)) }
+    book
+}
+
+fn guidebook() -> str {
+    let text = "The Wick Isles"
+    for i in 0..PORTS {
+        let port = harbor(i)
+        text.push("\n\n$i ${port.name}   /   ${port.trade}")
+        if tower(i) { text.push("   /   needs ${invoice(i)}") }
+        text.push("\n${port.story}")
+    }
+    text
+}

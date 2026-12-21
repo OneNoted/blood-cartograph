@@ -1,0 +1,89 @@
+namespace cartograph
+
+const NEED_PAIR: u64 = 0
+const NEED_ITEM: u64 = 1
+const DELIVER: u64 = 2
+const READY: u64 = 3
+const MAKE_ROOM: u64 = 4
+const SHORT: u64 = 5
+const REFILL: u64 = 6
+const RETURN: u64 = 7
+const LATE: u64 = 8
+
+copy struct Tip {
+    kind: u64,
+    port: u64 = 0,
+    item: u64 = 0,
+}
+
+fn shopping(v: Voyage, dest: u64) -> Tip {
+    let bill = shipment(dest)
+    let cost = 0u64
+    let count = 0u64
+    let item = bill.first
+    for good in [bill.first, bill.second] {
+        if v.cargo[good] == 0 {
+            cost += ask(v.seed, v.watch, v.port, good)
+            count += 1
+            item = good
+        }
+    }
+    if count == 0 {
+        let kind = if dest == v.port { READY } else { DELIVER }
+        return Tip { kind: kind, port: dest }
+    }
+    if count + load(v) > HOLD { return Tip { kind: MAKE_ROOM, port: dest } }
+    if cost > v.coins { return Tip { kind: SHORT, port: dest, item: item } }
+    let kind = if count == 1 { NEED_ITEM } else { NEED_PAIR }
+    Tip { kind: kind, port: dest, item: item }
+}
+
+pub fn suggestion(v: Voyage) -> Tip {
+    let routes = plot(v)
+    if v.lights == 7 && course(routes, 0, false).found { return Tip { kind: RETURN } }
+    let best = UNREACHED
+    let target = 0u64
+    for i in 0..3 {
+        let dest = (i + 1) * 2
+        if lit(v, dest) { continue }
+        let route = course(routes, dest, false)
+        if !route.found || v.watch + route.elapsed + 1 >= LIMIT { continue }
+        let score = route.elapsed
+        let bill = shipment(dest)
+        if v.cargo[bill.first] == 0 { score += LIMIT }
+        if v.cargo[bill.second] == 0 { score += LIMIT }
+        if score < best {
+            best = score
+            target = dest
+        }
+    }
+    if target != 0 { return shopping(v, target) }
+    if v.food < STORES {
+        let stocked = v
+        stocked.food = STORES
+        let alternate = plot(stocked)
+        if v.lights == 7 && course(alternate, 0, false).found { return Tip { kind: REFILL } }
+        for i in 0..3 {
+            let dest = (i + 1) * 2
+            let candidate = course(alternate, dest, false)
+            if !lit(v, dest) && candidate.found && v.watch + candidate.elapsed + 1 < LIMIT {
+                return Tip { kind: REFILL }
+            }
+        }
+    }
+    Tip { kind: LATE }
+}
+
+@export
+pub fn advise(seed: u32, log: [u8], mut out: [u8]) -> u32 {
+    if out.len() < 3 { return BAD_REQUEST }
+    let v = voyage(seed.to_u64())
+    let code = simulate(mut v, log)
+    if code != 0u32 { return code }
+    if outcome(v) != UNDERWAY { return NO_PATH }
+    let tip = suggestion(v)
+    out[0] = tip.kind.to_u8()
+    out[1] = tip.port.to_u8()
+    out[2] = tip.item.to_u8()
+    0u32
+}

@@ -120,6 +120,18 @@ badRequest(() => engine.outlook(0, orders, 0, ptr, 125))
 for (const path of ["", ".....", "ow6l1", "owg6l1o+2l3g4wl", ".".repeat(31)]) {
     compareMarkets(17, path)
 }
+const book = JSON.parse(native("guide", "--json"))
+for (const path of ["", "o", "ow", "ow6", "ow6l", "ow6l1", "owg6l1o+2l3g4wl", ".".repeat(31)]) {
+    log.write(path)
+    assert.equal(engine.advise(17, orders, path.length, ptr, 3), 0)
+    const [kind, port, item] = raw
+    const hint = book.hints[kind].replace("{port}", book.ports[port].name)
+        .replace("{pair}", book.ports[port].needs.map(id => book.goods[id]).join(" + "))
+        .replace("{item}", book.goods[item])
+        .replace("{source}", book.ports.find(p => p.product === item).name)
+    assert.equal(hint, native("hint", 17, path))
+}
+
 function crossSave(directory, seed, path) {
     const file = join(directory, seed + "-" + path + ".wick")
     native("save", file, seed, path)

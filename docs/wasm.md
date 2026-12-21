@@ -20,6 +20,8 @@ This prints watch 3, port 6 and a lights mask of 4. The first 13 little-endian 3
 
 To evaluate one prospective action without editing the replay, call `preview(seed, input, length, ascii, output, 16)`. On success this writes the same row as appending the action and calling `snapshot`. A successful order can still end the voyage. Inspect the result column before confirming a risky crossing.
 
+Use `advise(seed, input, length, output, 3)` to read a first-mate hint. The three output bytes select a hint template, a port and a good in the directory from `cartograph guide --json`. Tokens in braces stand for the port name, its required pair of goods, the requested item, or the name of its source harbor. Finished voyages return 254.
+
 ## Exchange save files
 
 `seal(seed, input, length, output, 544)` validates a replay and writes WICK1 bytes. Its positive return is the file size. `unseal(file, size, output, 514)` verifies the tally and the actual voyage before writing a little-endian 16-bit seed followed by compact ASCII orders. Its positive return includes both seed bytes. Both functions return zero and leave the destination untouched for a rejected request.

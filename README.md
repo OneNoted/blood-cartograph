@@ -38,6 +38,8 @@ mise run run -- resume morning.wick
 mise run run -- resume examples/vesper.wick
 ```
 
+Ask for a `hint` at the helm or run `mise run run -- hint 17 ow`. The first mate considers the supplies aboard and which unlit beacons you could still reach. This is local advice, so check the return passage yourself. Type `guide` to meet the keepers and read about each harbor's trade. `mise run run -- guide --json` exposes the directory to other programs.
+
 ## Ask the pilot
 
 At the helm, `route 4` previews travel to Rime. `go 4` takes the quickest safe route. `coast 4` uses the least food, then breaks ties by time. Both append ordinary orders to your log. To plan outside the helm use `mise run run -- plan 8 4` or `mise run run -- plan 17 2 6`. The last argument is an optional log.

@@ -49,8 +49,20 @@ pub fn tower(port: u64) -> bool {
     port > 0 && port < PORTS && port % 2 == 0
 }
 
+copy struct Shipment {
+    first: u64,
+    second: u64,
+    lamp: u64,
+}
+
+fn shipment(port: u64) -> Shipment {
+    if !tower(port) { return Shipment { first: 0, second: 0, lamp: 0 } }
+    let i = port / 2 - 1
+    Shipment { first: i, second: (i + 1) % 3, lamp: 1u64 << i }
+}
+
 fn illuminated(lights: u64, port: u64) -> bool {
-    tower(port) && (lights & (1u64 << (port / 2 - 1))) != 0
+    (lights & shipment(port).lamp) != 0
 }
 
 pub fn lit(v: Voyage, port: u64) -> bool {
@@ -60,12 +72,13 @@ pub fn lit(v: Voyage, port: u64) -> bool {
 fn ignite(mut v: Voyage) -> u64 {
     if !tower(v.port) { return NO_TOWER }
     if lit(v, v.port) { return BURNING }
-    let a = v.port / 2 - 1
-    let b = (a + 1) % 3
+    let bill = shipment(v.port)
+    let a = bill.first
+    let b = bill.second
     if v.cargo[a] == 0 || v.cargo[b] == 0 { return MISSING }
     v.cargo[a] -= 1
     v.cargo[b] -= 1
-    v.lights = v.lights | (1u64 << a)
+    v.lights = v.lights | bill.lamp
     v.coins += 8
     v.watch += 1
     OK
