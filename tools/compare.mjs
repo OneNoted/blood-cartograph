@@ -84,11 +84,18 @@ function compareMarkets(seed, path) {
     const state = snapshot(seed, path)
     assert.equal(engine.outlook(seed, orders, path.length, ptr, 126), 0)
     const board = Buffer.from(raw.subarray(0, 126))
+    assert.equal(engine.harbor_board(seed, orders, path.length, ptr, 98), 0)
+    const here = row.slice(0, 98)
     for (let dest = 0; dest < 7; dest++) {
         const [canReach, elapsed, cost, ...values] = board.subarray(dest * 18, dest * 18 + 18)
         for (let dt = 0; dt < 6; dt++) {
             assert.equal(engine.forecast(seed, state[2] + dt, state[4], ptr, 98), 0)
             const lane = row.slice(14 * dest + 5, 14 * dest + 8)
+            if (path.startsWith("s") && !lane[0] && here[14 * dest + 5]) {
+                assert.equal(here[14 * dest + 5], 2)
+                assert.equal(values[9 + dt], 2)
+                continue
+            }
             const duration = state[2] + dt >= 32 ? 255 : !lane[0] ? 254 : lane[2] ? 0 : lane[0]
             assert.equal(values[9 + dt], duration)
         }
@@ -123,6 +130,8 @@ badRequest(() => engine.snapshot(17, orders, 5, ptr, 16), 5 * 256 + 3)
 badRequest(() => engine.snapshot(17, orders, 513, ptr, 16))
 badRequest(() => engine.snapshot(17, orders, 4, ptr, 15))
 badRequest(() => engine.snapshot(-1, orders, 4, ptr, 16))
+badRequest(() => engine.harbor_board(17, orders, 5, ptr, 98), 5 * 256 + 3)
+badRequest(() => engine.harbor_board(17, orders, 0, ptr, 97))
 badRequest(() => engine.forecast(0, 0, 7, ptr, 98))
 badRequest(() => engine.forecast(0, 65536, 0, ptr, 98))
 badRequest(() => engine.forecast(0, 0, 0, ptr, 97))
@@ -130,7 +139,7 @@ badRequest(() => engine.passage_plan(0, orders, 0, 7, false, ptr, 35))
 badRequest(() => engine.passage_plan(0, orders, 0, 4, false, ptr, 34))
 
 badRequest(() => engine.outlook(0, orders, 0, ptr, 125))
-for (const path of ["", ".....", "ow6l1", "owg6l1o+2l3g4wl", ".".repeat(31)]) {
+for (const path of ["", ".....", "s..1D", "s..1od3gd5wd", "ow6l1", "owg6l1o+2l3g4wl", ".".repeat(31)]) {
     compareMarkets(17, path)
 }
 const book = JSON.parse(native("guide", "--json"))
@@ -195,6 +204,8 @@ for (const path of ["owg6l1o+2l3g4wl.....0", "6161", ".".repeat(32), "oOgGwWf", 
 for (const seed of [0, 1, 8, 17, 65535]) {
     for (let dest = 0; dest < 7; dest++) comparePlan(seed, "", dest)
 }
-for (let dest = 0; dest < 7; dest++) comparePlan(17, "owg6l1o+2l3g4wl", dest)
+for (const path of ["owg6l1o+2l3g4wl", "s..1D", "s..1od3gd5wd"]) {
+    for (let dest = 0; dest < 7; dest++) comparePlan(17, path, dest)
+}
 for (let i = 0; i < 50; i++) frames += circuit(Math.floor(i * 65535 / 49))
-console.log(frames + " replay snapshots and 42 route pairs match native execution")
+console.log(frames + " replay snapshots and 56 route pairs match native execution")

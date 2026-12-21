@@ -67,7 +67,7 @@ fn enter(mut book: Journal, line: str) -> bool needs { std.sys.Stdio, std.sys.Fs
     } else if line == "markets" {
         std.sys.Stdio.println(almanac(book.now)?)
     } else if line == "chart" {
-        std.sys.Stdio.println(chart(book.now.seed, book.now.watch))
+        std.sys.Stdio.println(voyage_chart(book.now))
     } else if line == "log" {
         std.sys.Stdio.println("play ${book.now.seed} ${book.log}")
     } else if line.starts_with("save ") {

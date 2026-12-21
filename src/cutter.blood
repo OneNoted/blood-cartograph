@@ -79,7 +79,7 @@ fn underway(mut pixels: [u32], plan: Motion, phase: u64, tick: u64) {
         cutter(mut pixels, mooring(b), pier_side(b), tick, false)
         return
     }
-    let lane = curve(a, b)
+    let lane = ship_course(plan.now, plan.from, plan.to)
     let time = travel_time(plan, phase)
     let p = transit(lane, time)
     for i in 1..16 {

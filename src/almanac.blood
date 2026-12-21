@@ -24,7 +24,7 @@ pub fn opportunity(v: Voyage, dest: u64, route: Route) -> Deal {
 
 pub fn window(v: Voyage, dest: u64, offset: u64) -> u64 {
     if v.watch >= LIMIT || offset >= LIMIT - v.watch { return 255 }
-    let leg = passage(v.seed, v.watch + offset, v.port, dest)
+    let leg = crossing(v, v.watch + offset, v.port, dest)
     if leg.duration == 0 { return 254 }
     if leg.wait > 0 { return 0 }
     leg.duration

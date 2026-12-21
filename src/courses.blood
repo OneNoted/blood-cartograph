@@ -6,6 +6,8 @@ copy struct Arc {
     heading: u64,
     start: Point,
     end: Point,
+    bend_x: i64 = 0i64,
+    bend_y: i64 = 0i64,
 }
 
 fn bearing(a: Point, b: Point) -> u64 {
@@ -40,10 +42,23 @@ fn mooring(c: Point) -> Point { around(c, berth_angle(c) * 64) }
 fn curve(a: Point, b: Point) -> Arc {
     let theta = bearing(a, b)
     if a.x > b.x || (a.x == b.x && a.y > b.y) { theta = (bearing(b, a) + 16) % 32 }
+    let start = around(a, theta * 64)
+    let end = around(b, (theta + 16) * 64)
     Arc {
-        a: a, b: b, heading: theta,
-        start: around(a, theta * 64), end: around(b, (theta + 16) * 64),
+        a: a, b: b, heading: theta, start: start, end: end,
+        bend_x: abs_i(start.y - end.y), bend_y: -abs_i(start.x - end.x),
     }
+}
+
+fn ship_course(v: Voyage, from: u64, to: u64) -> Arc {
+    let path = curve(anchor(island(v.seed, from)), anchor(island(v.seed, to)))
+    if !channel(v, from, to) { return path }
+    let headland = if channel_to(from) == to { from + 1 } else { to + 1 }
+    let light = anchor(island(v.seed, headland))
+    let town = anchor(island(v.seed, 0))
+    path.bend_x = (light.x + town.x - path.start.x - path.end.x) * 5
+    path.bend_y = (light.y + town.y - path.start.y - path.end.y) * 5
+    path
 }
 
 fn clear_shore(c: Point, heading: u64, progress: u64) -> Point {
@@ -58,11 +73,11 @@ fn transit(lane: Arc, progress: u64) -> Point {
     if progress >= 192 { return clear_shore(lane.b, lane.heading + 16, 256 - progress) }
     let f = progress.to_i64() - 64
     let g = 128 - f
-    let bow_x = abs_i(lane.start.y - lane.end.y) * f * g / 40960
-    let bow_y = abs_i(lane.start.x - lane.end.x) * f * g / 40960
+    let bow_x = lane.bend_x * f * g / 40960
+    let bow_y = lane.bend_y * f * g / 40960
     Point {
         x: (lane.start.x * g + lane.end.x * f) / 128 + bow_x,
-        y: (lane.start.y * g + lane.end.y * f) / 128 - bow_y,
+        y: (lane.start.y * g + lane.end.y * f) / 128 + bow_y,
     }
 }
 
@@ -88,20 +103,19 @@ fn lane_marks(mut pixels: [u32], lane: Arc, selected: bool, open: bool, tick: u6
 }
 
 fn lanes(mut pixels: [u32], v: Voyage, focus: u64, tick: u64) {
-    let here = anchor(island(v.seed, v.port))
     for dest in 0..PORTS {
-        let lane = passage(v.seed, v.watch, v.port, dest)
+        let lane = crossing(v, v.watch, v.port, dest)
         if lane.duration == 0 { continue }
-        let there = anchor(island(v.seed, dest))
-        lane_marks(mut pixels, curve(here, there), false, lane.wait == 0, tick)
+        lane_marks(mut pixels, ship_course(v, v.port, dest), false, lane.wait == 0, tick)
     }
     if focus % PORTS == v.port { return }
     let chosen = course(plot(v), focus % PORTS, focus >= PORTS)
+    let here = v.port
     for i in 0..chosen.length {
         let key = chosen.keys[i]
         if key == '.' { continue }
-        let there = anchor(island(v.seed, key.to_u64() - 48))
-        lane_marks(mut pixels, curve(here, there), true, true, tick)
+        let there = key.to_u64() - 48
+        lane_marks(mut pixels, ship_course(v, here, there), true, true, tick)
         here = there
     }
 }

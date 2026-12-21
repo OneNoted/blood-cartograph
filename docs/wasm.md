@@ -34,6 +34,8 @@ Use `soundings(seed, input, length, output, 9)` to read nine bytes. The first si
 
 `forecast(seed, watch, from, output, 98)` writes seven rows of fourteen 32-bit words, one per destination including the departure port. Each row gives the island x, y, radius, spur x and y, then the sailing duration, sill and wait. A zero duration means there is no direct lane. Prices follow as three asks and three bids in oil, glass, wick order. Prices apply at the supplied watch.
 
+`harbor_board(seed, input, length, output, 98)` uses the same layout as `forecast`, starting at the current port and watch with all discovered channels. Use `forecast` for the base chart only. In native code, `crossing(voyage, watch, from, to)` includes discoveries and `passage(seed, watch, from, to)` uses the original lanes.
+
 `passage_plan(seed, input, length, destination, frugal, output, 35)` uses a byte buffer. Pass 0 for fastest and 1 for least food. The first three bytes contain the order count, elapsed watches and food consumed. The next count bytes are ASCII orders. Zero orders with a successful return means you have already arrived.
 
 `outlook(seed, input, length, output, 126)` writes seven rows of eighteen bytes. Each row gives the fastest route's reachability, elapsed watches, food cost, three asks, three bids, most profitable single good (0 oil, 1 glass, 2 wick), number of crates, total cargo margin and six consecutive direct departure windows. Window values are sailing times, 0 closed, 254 no lane or 255 past the final bell. Ignore the prices for unreachable ports and the item code for zero crates. Finished voyages return 254.

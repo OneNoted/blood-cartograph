@@ -41,7 +41,7 @@ pub fn plot(v: Voyage) -> Plot {
                 relax(mut routes, at + PORTS, spent, at)
             }
             for dest in 0..PORTS {
-                let leg = passage(v.seed, v.watch + elapsed, port, dest)
+                let leg = crossing(v, v.watch + elapsed, port, dest)
                 if leg.duration == 0 || leg.wait > 0 { continue }
                 let arrival = elapsed + leg.duration
                 if spent + leg.duration > v.food || arrival > routes.horizon { continue }

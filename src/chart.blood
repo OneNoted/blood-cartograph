@@ -10,6 +10,14 @@ fn contour(height: u64, water: u64) -> str {
 }
 
 pub fn chart(seed: u64, watch: u64) -> str {
+    let v = voyage(seed)
+    v.watch = watch
+    voyage_chart(v)
+}
+
+fn voyage_chart(v: Voyage) -> str {
+    let seed = v.seed
+    let watch = v.watch
     let water = tide(watch)
     let out = "THE WICK ISLES   /   Chart $seed   /   Watch $watch   /   Tide $water of 3\n"
     let sites: Vec<Island> = []
@@ -39,7 +47,7 @@ pub fn chart(seed: u64, watch: u64) -> str {
         out.push("$port $name")
         for pad in name.len()..10 { out.push(" ") }
         for other in 0..PORTS {
-            let leg = passage(seed, watch, port, other)
+            let leg = crossing(v, watch, port, other)
             if leg.duration == 0 { continue }
             out.push(" $other:${leg.duration}")
             if leg.wait > 0 { out.push("+${leg.wait}") }

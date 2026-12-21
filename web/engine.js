@@ -34,7 +34,7 @@ function readVoyage(seed, log) {
     const state = decodeRow()
     engine.island_centers(seed, buffer, 14)
     const centers = ports.map((_, i) => words.slice(i * 2, i * 2 + 2))
-    engine.forecast(seed, state.watch, state.port, buffer, 98)
+    engine.harbor_board(seed, input, log.length, buffer, 98)
     const markets = ports.map((_, i) => words.slice(i * 14, i * 14 + 14))
     const advice = !engine.advise(seed, input, log.length, buffer, 3) ? cells.slice(0, 3) : null
     const outlook = !engine.outlook(seed, input, log.length, buffer, 126)

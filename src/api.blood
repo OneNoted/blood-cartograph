@@ -57,12 +57,30 @@ pub fn forecast(seed: u32, watch: u32, from: u32, mut out: [u32]) -> u32 {
     if out.len() < 98 || seed > 65535u32 || watch > 65535u32 || from.to_u64() >= PORTS {
         return BAD_REQUEST
     }
-    let s = seed.to_u64()
-    let w = watch.to_u64()
+    let v = voyage(seed.to_u64())
+    v.watch = watch.to_u64()
+    v.port = from.to_u64()
+    board(v, mut out)
+    0u32
+}
+
+@export
+pub fn harbor_board(seed: u32, log: [u8], mut out: [u32]) -> u32 {
+    if out.len() < 98 { return BAD_REQUEST }
+    let v = voyage(seed.to_u64())
+    let code = simulate(mut v, log)
+    if code != 0u32 { return code }
+    board(v, mut out)
+    0u32
+}
+
+fn board(v: Voyage, mut out: [u32]) {
+    let s = v.seed
+    let w = v.watch
     for dest in 0..PORTS {
         let offset = dest * 14
         let land = island(s, dest)
-        let lane = passage(s, w, from.to_u64(), dest)
+        let lane = crossing(v, w, v.port, dest)
         out[offset] = land.x.to_u32()
         out[offset + 1] = land.y.to_u32()
         out[offset + 2] = land.radius.to_u32()
@@ -76,7 +94,6 @@ pub fn forecast(seed: u32, watch: u32, from: u32, mut out: [u32]) -> u32 {
             out[offset + 11 + item] = bid(s, w, dest, item).to_u32()
         }
     }
-    0u32
 }
 
 @export

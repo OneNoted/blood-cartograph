@@ -22,10 +22,11 @@ fn describe_route(v: Voyage, route: Route) -> str {
             time += 1
         } else {
             let dest = key.to_u64() - 48
-            let leg = passage(v.seed, time, port, dest)
+            let leg = crossing(v, time, port, dest)
             out.push("\n  ${port_name(port)}")
             if wait > 0 { out.push("  wait $wait") }
             out.push("  leave $time  >  ${port_name(dest)} ${time + leg.duration}")
+            if channel(v, port, dest) { out.push("   survey channel") }
             time += leg.duration
             port = dest
             wait = 0

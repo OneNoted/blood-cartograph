@@ -89,7 +89,7 @@ fn ignite(mut v: Voyage) -> u64 {
 }
 
 fn sail(mut v: Voyage, to: u64) -> u64 {
-    let leg = passage(v.seed, v.watch, v.port, to)
+    let leg = crossing(v, v.watch, v.port, to)
     if leg.duration == 0 { return NO_LANE }
     if leg.wait != 0 { return SHALLOW }
     if leg.duration > v.food {

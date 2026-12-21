@@ -26,16 +26,17 @@ fn survey_report(v: Voyage) -> str {
         }
         let part = fitting(discovery(v.seed, port))
         out.push(part.name)
+        let destination = port_name(channel_to(port))
         if unsounded(v, port) {
-            out.push("  /  open")
+            out.push("  /  opens $destination channel")
             if port == v.port && outcome(v) == UNDERWAY {
                 out.push("\n    d fit for 1 ${item_name(port / 2)} and 1 watch. ${part.benefit}")
                 out.push("\n    D sell for 6 crowns in 2 watches. No crate needed.")
             }
         } else if (v.gear & part.bit) != 0 {
-            out.push("  /  fitted")
+            out.push("  /  fitted, $destination channel open")
         } else {
-            out.push("  /  sold")
+            out.push("  /  sold, $destination channel open")
         }
     }
     out

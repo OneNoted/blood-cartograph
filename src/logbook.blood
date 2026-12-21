@@ -50,11 +50,12 @@ fn invoice(port: u64) -> str {
 fn crossing_info(v: Voyage) -> str {
     let out = ""
     for dest in 0..PORTS {
-        let leg = passage(v.seed, v.watch, v.port, dest)
+        let leg = crossing(v, v.watch, v.port, dest)
         if leg.duration == 0 { continue }
         out.push("\n  $dest ${port_name(dest)}  ")
         if leg.wait > 0 { out.push("wait ${leg.wait}, then ") }
         out.push("sail ${leg.duration}")
+        if channel(v, v.port, dest) { out.push("  survey channel") }
         if v.food < leg.duration { out.push("  ! short of food") }
         if v.watch + leg.wait + leg.duration > LIMIT { out.push("  ! too late") }
     }

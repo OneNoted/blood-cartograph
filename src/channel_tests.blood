@@ -1,0 +1,93 @@
+namespace cartograph
+
+test "each sounding opens exactly one two way outer passage for every tide" {
+    let v = replay(8, "s")?
+    for i in 0..3 {
+        let start = 2 * i + 1
+        let end = 2 * ((i + 1) % 3) + 1
+        assert channel_to(start) == end
+        v.sites = reef_bit(start)
+        for t in 0..6 {
+            for a in 0..PORTS {
+                for b in 0..PORTS {
+                    let leg = crossing(v, t, a, b)
+                    if (a == start && b == end) || (a == end && b == start) {
+                        assert leg.duration == 2 && leg.sill == 0 && leg.wait == 0
+                    } else {
+                        let same = passage(v.seed, t, a, b)
+                        assert leg.duration == same.duration && leg.wait == same.wait && leg.sill == same.sill
+                    }
+                }
+            }
+        }
+    }
+    assert crossing(v, 0, 7, 5).duration == 0
+    assert crossing(v, 0, 1, 1).duration == 0
+}
+
+test "both recoveries enable the same channel without unlocking it early" {
+    for start in ["s..1D", "s..1od"] {
+        let v = replay(17, start)?
+        assert act(mut v, '5') == NO_LANE
+        let time = v.watch
+        let food = v.food
+        assert act(mut v, '3') == OK
+        assert v.watch == time + 2 && v.food == food - 2
+        assert act(mut v, '1') == OK && v.port == 1
+        assert v.watch == time + 4
+    }
+    let before = replay(17, "s..1")?
+    assert act(mut before, '3') == NO_LANE
+    let classic = replay(17, "..1")?
+    assert act(mut classic, '3') == NO_LANE
+}
+
+test "pilot and market use the sounded route within the remaining budget" {
+    let v = replay(17, "s..1D")?
+    v.food = 2
+    let fast = course(plot(v), 3, false)
+    assert fast.found && fast.elapsed == 2 && fast.food == 2
+    assert directions(fast) == "3" && window(v, 3, 5) == 2
+    assert revise(journal(17, "s..1D")?, "go 3")?.log == "s..1D3"
+    v.watch = LIMIT - 2
+    assert !course(plot(v), 3, false).found
+}
+
+test "living forecast exposes the shortcut with no change to the original chart" {
+    let rows = [98u32; 98]
+    let base = [0u32; 98]
+    assert harbor_board(17u32, b"s..1D", mut rows) == 0u32
+    assert forecast(17u32, 5u32, 1u32, mut base) == 0u32
+    assert rows[47] == 2 && base[47] == 0
+    for i in 0..98 { if i != 47 { assert rows[i] == base[i] } }
+    assert harbor_board(17u32, b"s..1d", mut rows) != 0u32
+    assert rows[47] == 2
+    let outlooks = [0u8; 126]
+    assert outlook(17u32, b"s..1D", mut outlooks) == 0u32
+    for i in 66..72 { assert outlooks[i] == 2 }
+}
+
+test "the sounded course skirts the outer light and the central town in both directions" {
+    for seed in [0u64, 1u64, 17u64, 42u64, 65535u64] {
+        let v = voyage(seed)
+        v.charter = SURVEY
+        v.sites = 7
+        for start in [1u64, 3u64, 5u64] {
+            let end = channel_to(start)
+            let outward = ship_course(v, start, end)
+            let back = ship_course(v, end, start)
+            for i in 0..17 {
+                let t = i * 8 + 64
+                let p = transit(outward, t)
+                let q = transit(back, 256 - t)
+                assert p.x == q.x && p.y == q.y
+                for port in [0u64, start + 1] {
+                    let center = anchor(island(seed, port))
+                    let dx = p.x - center.x
+                    let dy = p.y - center.y
+                    assert dx * dx + dy * dy * 2 >= 2500
+                }
+            }
+        }
+    }
+}

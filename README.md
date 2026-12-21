@@ -67,6 +67,8 @@ Use `mise run run -- helm 17 s` or type `survey` before any other order. This ch
 
 A cargo rack holds six crates. A drift net brings in six food in one watch. An ice chest fills your locker and takes its capacity to fourteen. Every chart has one of each fitting. Try `mise run run -- play 17 s..1od` to equip the drift net in Tarn.
 
+Every survey opens a two-watch channel in both directions. Tarn opens the cut to Limekiln, Limekiln to Thimble and Thimble back to Tarn. These routes bypass the rocky headlands at every tide. Try `mise run run -- plan 17 3 s..1D` and compare the result with `mise run run -- plan 17 3 s..1`.
+
 ## Ask the pilot
 
 At the helm, `route 4` previews travel to Rime. `go 4` takes the quickest safe route. `coast 4` uses the least food, then breaks ties by time. Both append ordinary orders to your log. To plan outside the helm use `mise run run -- plan 8 4` or `mise run run -- plan 17 2 6`. The last argument is an optional log.

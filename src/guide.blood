@@ -6,6 +6,7 @@ struct Harbor {
     story: str,
     product: u64 = 3,
     lamp: u64 = 0,
+    channel: u64 = 0,
     needs: Vec<u64> = [],
 }
 
@@ -51,6 +52,7 @@ fn harbor(port: u64) -> Harbor {
         p.needs.push(bill.second)
     } else if port > 0 {
         p.product = (port - 1) / 2
+        p.channel = channel_to(port)
     }
     p
 }

@@ -4,7 +4,7 @@ from re import findall
 from voyages import draw, run, tide
 
 
-def shortest(seed, start, watch, budget, last_bell, complete, destination):
+def shortest(seed, start, watch, budget, last_bell, complete, destination, shortcuts):
     queue = [(watch, 0, start)]
     arrivals = {}
     seen = set()
@@ -20,6 +20,10 @@ def shortest(seed, start, watch, budget, last_bell, complete, destination):
             continue
         for to in range(7):
             if port == to:
+                continue
+            if {port, to} in shortcuts:
+                if food + 2 <= budget and t + 2 < last_bell:
+                    heappush(queue, (t + 2, food + 2, to))
                 continue
             if min(port, to) == 0:
                 inlet = max(port, to)
@@ -48,12 +52,22 @@ def main():
     checks = 0
     starts = [(seed, "") for seed in (0, 8, 41, 813, 65535)]
     starts.extend((17, path) for path in ["6", "ow6l1", "owg6l1o+2l3g4wl", "." * 31])
+    tracks = {
+        "s..1": [],
+        "s..1D": [{1, 3}],
+        "s..1od3gd": [{1, 3}, {3, 5}],
+        "s..1od3gd5wd": [{1, 3}, {3, 5}, {5, 1}],
+        "sowg6l1o+2l3g4wl.....0+": [],
+    }
+    starts.extend((17, path) for path in tracks)
     for seed, path in starts:
         state = run("trace", seed, path).stdout.splitlines()[-1]
         _, _, watch, _, start, _, budget, _, _, _, lights, _, _ = map(int, state.split(","))
         for dest in range(7):
             text = run("plan", seed, dest, path).stdout
-            expected = shortest(seed, start, watch, budget, 32, lights == 7, dest)
+            links = tracks.get(path, [])
+            complete = lights == 7 and (path not in tracks or len(links) == 3)
+            expected = shortest(seed, start, watch, budget, 32, complete, dest, links)
             actual = set()
             if "Already in port" in text:
                 actual.add((watch, 0))
