@@ -1,0 +1,31 @@
+# Embedding the engine
+
+Run `mise run wasm` to build `build/cartograph.wasm`. The module needs no imports. Each call replays its own input, so independent boats can share the same instance and scratch space between turns. Use non-overlapping input and output buffers allocated with `blood_alloc(byteCount, 8)`. Pointers are byte addresses in the module's exported memory. Lengths count elements. Pass aligned, allocated ranges only.
+
+## Read the current boat
+
+```js
+const engine = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports
+const input = engine.blood_alloc(512, 8)
+const output = engine.blood_alloc(16 * 4, 8)
+const log = new TextEncoder().encode("ow6l")
+new Uint8Array(engine.memory.buffer, input, 512).set(log)
+const result = engine.snapshot(17, input, log.length, output, 16)
+if (result) throw new Error("Rejected replay " + result)
+const row = new Uint32Array(engine.memory.buffer, output, 16)
+console.log(row[2], row[4], row[10])
+```
+
+This prints watch 3, port 6 and a lights mask of 4. The first 13 little-endian 32-bit words follow the CSV ledger. In order they hold the number of completed orders, last ASCII code, watch, tide, port, crowns, food, oil, glass, wick, lights, visited and result. The last three words give the watch limit, crate capacity and food capacity.
+
+## Look ahead
+
+`forecast(seed, watch, from, output, 98)` writes seven rows of fourteen 32-bit words, one per destination including the departure port. Each row gives the island x, y, radius, spur x and y, then the sailing duration, sill and wait. A zero duration means there is no direct lane. Prices follow as three asks and three bids in oil, glass, wick order. Prices apply at the supplied watch.
+
+`passage_plan(seed, input, length, destination, frugal, output, 35)` uses a byte buffer. Pass 0 for fastest and 1 for least food. The first three bytes contain the order count, elapsed watches and food consumed. The next count bytes are ASCII orders. Zero orders with a successful return means you have already arrived.
+
+## Return codes
+
+All three functions return zero on success and preserve the output buffer on rejection. A code of 254 means no safe route and 255 means invalid bounds. Otherwise divide by 256 and round down to get the one-based index of the first rejected order. The remainder is the order error defined in [voyage.blood](../src/voyage.blood).
+
+The seed and forecast watch must be in 0 through 65535, port numbers in 0 through 6 and logs at most 512 bytes. Reuse buffers or discard the module instance when finished. `mise run differential` uses Node.js to compare the exported functions with the terminal interface.

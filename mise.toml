@@ -18,3 +18,10 @@ run = "transfusion run --"
 
 [tasks.oracle]
 run = ["python3 tools/voyages.py", "python3 tools/pilot.py"]
+
+[tasks.wasm]
+run = ["mkdir -p build", "transfusion build cartograph.main --target wasm32-unknown-unknown -o build/cartograph.wasm"]
+
+[tasks.differential]
+depends = ["wasm"]
+run = "node tools/compare.mjs"

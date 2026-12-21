@@ -72,6 +72,8 @@ Run `mise run oracle` with Python 3 to compare complete ledgers against an indep
 
 ## Engine
 
+Run `mise run wasm` to build an import-free WebAssembly library. The [embedding guide](docs/wasm.md) describes replay, forecasts and routing. Run `mise run differential` with Node.js to compare it with native Blood.
+
 Use `island(seed, port)` and `relief(seed, island, x, y)` on the 80 by 48 survey grid. The terminal chart samples every other row. `passage(seed, watch, from, to)` returns the travel duration, minimum tide and wait before departure. A zero duration means no lane. Ports run from 0 through 6. All functions use integers and need no clock, files or randomness from the host.
 
 `voyage(seed)` creates a fresh state. `act(mut state, key)` applies one ASCII command and returns zero on success. Rejections leave state alone. Use `outcome(state)` after each move or `replay(seed, log)` to run a whole sequence.

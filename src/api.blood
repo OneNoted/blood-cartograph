@@ -1,0 +1,78 @@
+namespace cartograph
+
+const BAD_REQUEST: u32 = 255u32
+const NO_PATH: u32 = 254u32
+
+fn simulate(mut v: Voyage, log: [u8]) -> u32 {
+    if v.seed > 65535 || log.len() > MAX_ORDERS { return BAD_REQUEST }
+    for i in 0..log.len() {
+        let code = act(mut v, log[i])
+        if code != OK { return ((i + 1) * 256 + code).to_u32() }
+    }
+    0u32
+}
+
+@export
+pub fn snapshot(seed: u32, log: [u8], mut out: [u32]) -> u32 {
+    if out.len() < 16 { return BAD_REQUEST }
+    let v = voyage(seed.to_u64())
+    let code = simulate(mut v, log)
+    if code != 0u32 { return code }
+    out[0] = log.len().to_u32()
+    out[1] = if log.len() > 0 { log[log.len() - 1].to_u32() } else { 0u32 }
+    out[2] = v.watch.to_u32()
+    out[3] = tide(v.watch).to_u32()
+    out[4] = v.port.to_u32()
+    out[5] = v.coins.to_u32()
+    out[6] = v.food.to_u32()
+    for i in 0..3 { out[7 + i] = v.cargo[i].to_u32() }
+    out[10] = v.lights.to_u32()
+    out[11] = v.visited.to_u32()
+    out[12] = outcome(v).to_u32()
+    out[13] = LIMIT.to_u32()
+    out[14] = HOLD.to_u32()
+    out[15] = STORES.to_u32()
+    0u32
+}
+
+@export
+pub fn forecast(seed: u32, watch: u32, from: u32, mut out: [u32]) -> u32 {
+    if out.len() < 98 || seed > 65535u32 || watch > 65535u32 || from.to_u64() >= PORTS {
+        return BAD_REQUEST
+    }
+    let s = seed.to_u64()
+    let w = watch.to_u64()
+    for dest in 0..PORTS {
+        let offset = dest * 14
+        let land = island(s, dest)
+        let lane = passage(s, w, from.to_u64(), dest)
+        out[offset] = land.x.to_u32()
+        out[offset + 1] = land.y.to_u32()
+        out[offset + 2] = land.radius.to_u32()
+        out[offset + 3] = land.spur_x.to_u32()
+        out[offset + 4] = land.spur_y.to_u32()
+        out[offset + 5] = lane.duration.to_u32()
+        out[offset + 6] = lane.sill.to_u32()
+        out[offset + 7] = lane.wait.to_u32()
+        for item in 0..3 {
+            out[offset + 8 + item] = ask(s, w, dest, item).to_u32()
+            out[offset + 11 + item] = bid(s, w, dest, item).to_u32()
+        }
+    }
+    0u32
+}
+
+@export
+pub fn passage_plan(seed: u32, log: [u8], dest: u32, frugal: bool, mut out: [u8]) -> u32 {
+    if out.len() < 35 || dest.to_u64() >= PORTS { return BAD_REQUEST }
+    let v = voyage(seed.to_u64())
+    let code = simulate(mut v, log)
+    if code != 0u32 { return code }
+    let route = course(plot(v), dest.to_u64(), frugal)
+    if !route.found { return NO_PATH }
+    out[0] = route.length.to_u8()
+    out[1] = route.elapsed.to_u8()
+    out[2] = route.food.to_u8()
+    for i in 0..route.length { out[i + 3] = route.keys[i] }
+    0u32
+}
