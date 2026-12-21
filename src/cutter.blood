@@ -5,6 +5,7 @@ copy struct Motion {
     from: u64 = 0,
     to: u64 = 0,
     error: u32 = 0u32,
+    landfall: bool = false,
 }
 
 fn motion(seed: u64, log: [u8]) -> Motion {
@@ -18,11 +19,13 @@ fn motion(seed: u64, log: [u8]) -> Motion {
     m.error = simulate(mut m.now, log[0..last])
     if m.error != 0u32 { return m }
     m.from = m.now.port
+    let visited = m.now.visited
     let code = act(mut m.now, log[last])
     if code != 0 {
         m.error = (log.len() * 256 + code).to_u32()
         return m
     }
+    m.landfall = m.now.visited != visited
     m.to = if m.now.adrift { log[last].to_u64() - 48 } else { m.now.port }
     m
 }

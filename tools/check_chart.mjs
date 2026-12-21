@@ -114,6 +114,42 @@ for (const path of ["owg6l1o+2l3g4wl.....0", "6161", ".".repeat(32)]) {
     const last = render(path)
     assert(last.every(n => n >>> 24 === 255))
 }
+const hidden = render("s", 0, 0)
+const cloud = (path, travel, port) => {
+    const current = render(path, 0, 0, travel)
+    const [x, y] = sites.subarray(2 * port, 2 * port + 2)
+    let count = 0
+    for (let dy = -26; dy <= 10; dy++) {
+        for (let dx = -21; dx <= 21; dx++) {
+            const i = (y + dy) * width + x + dx
+            if (current[i] !== hidden[i]) count++
+        }
+    }
+    return count
+}
+assert.equal(cloud("s..1", 0, 1), 0)
+assert(cloud("s..1", 230, 1) > 1250)
+assert.equal(cloud("s..1", 230, 3), 0)
+assert(cloud("s..1D31", 0, 1) > 1250)
+assert.deepEqual(render("s..1", 1, 49, 160), render("s..1", 1, 49, 160))
+const wreck = render("s..1", 1)
+const buoys = render("s..1D", 1)
+const regionDiff = (cx, cy) => {
+    let count = 0
+    for (let dx = -18; dx <= 18; dx++) {
+        for (let dy = -25; dy <= 5; dy++) {
+            const i = (cy + dy) * width + cx + dx
+            if (wreck[i] !== buoys[i]) count++
+        }
+    }
+    return count
+}
+assert(regionDiff(sites[2] - 63, sites[3] + 22) > 100)
+assert(regionDiff(317, 118) > 50)
+const surveyStart = performance.now()
+for (let i = 0; i < 32; i++) render("s", 0, i)
+console.log("Fog, discoveries and passage markers passed. Mean survey time " +
+    ((performance.now() - surveyStart) / 32).toFixed(2) + " ms")
 const start = performance.now()
 for (let i = 0; i < 96; i++) {
     bytes.write("ow6l1")
