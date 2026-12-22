@@ -1,0 +1,61 @@
+namespace cartograph
+
+test "terminal outcomes take priority over the last order sound" {
+    assert cue(17, b"ow6").kind == CAST_OFF
+    let bell = cue(17, b"ow6l")
+    assert bell.kind == BEACON && bell.count >= 2 && bell.frames > 8000
+    assert cue(17, b"owg6l1o+2l3g4wl.....0").kind == RETURN_BELL
+    assert cue(17, b"6161").kind == LOST_HORN
+    assert cue(17, b"................................").kind == FOG_HORN
+    let last = cue(17, b"cowg6l1po+2pl3g4wl.....0Cg..1Doo2l3pDgg+4Gwl5Dw6pl+0Kgw..1oo2l..a3gg+4Gwl5pawo+4p56l0L..1pod3gdga5wdwww6Wol.1o3gg4pl.f.32l.0")
+    assert last.kind == CLOCK_STRIKES && last.count == 4 && last.frames > 24000
+    assert cue(17, b"bgw..1oo2l..a").kind == RESCUE_CHORD
+    assert cue(17, b"cowg6l1p").kind == PARCEL_SOUND
+}
+
+test "tone oscillators and envelopes cross zero without a click" {
+    assert oscillate(4000, 0) == 0 && oscillate(4000, 10) == 32767
+    assert oscillate(4000, 20) == 0 && oscillate(4000, 30) == -32767
+    for i in 0..40 { assert oscillate(4000, i) == oscillate(4000, i + 40) }
+    for text in ["", "w", "oO", "f", ".", "s..1D", "6161", "ow6l", "owg6l1o+2l3g4wl.....0"] {
+        let c = cue(17, text.view_of())
+        assert c.error == 0 && c.count > 0 && c.frames > 0
+        assert cue_sample(c, 0) == 0 && cue_sample(c, c.frames - 1) == 0
+        assert cue_sample(c, 127) != 0 || cue_sample(c, 250) != 0
+    }
+}
+
+test "wave slices are little endian and independent of chunk size" {
+    let c = cue(17, b"ow6l")
+    let all = [0u8; 160]
+    let next = [0u8; 64]
+    assert event_wave(17u32, b"ow6l", 17u32, mut all) == 0u32
+    assert event_wave(17u32, b"ow6l", 65u32, mut next) == 0u32
+    for i in 0..64 { assert all[96 + i] == next[i] }
+    for i in 0..80 {
+        let packed = all[2 * i].to_u64() + 256 * all[2 * i + 1].to_u64()
+        let signed = if packed < 32768 { packed.to_i64() } else { packed.to_i64() - 65536 }
+        assert signed == cue_sample(c, i + 17)
+    }
+}
+
+test "audio requests preserve output when the order or frame range is invalid" {
+    let meta = [88u32; 4]
+    assert event_info(17u32, b"ow1", mut meta) == 772u32 && meta[0] == 88u32
+    assert event_info(17u32, b"ow6l", mut meta) == 0u32 && meta[0] == 16000u32
+    assert meta[1] == BEACON.to_u32() && meta[2] == cue(17, b"ow6l").frames.to_u32()
+    let small = [77u8; 6]
+    let odd = [99u8; 3]
+    assert event_wave(17u32, b"ow6l", meta[2] - 2u32, mut small) == BAD_REQUEST
+    assert event_wave(17u32, b"ow6l", 0u32, mut odd) == BAD_REQUEST
+    assert event_wave(17u32, b"ow1", 0u32, mut small) == 772u32
+    assert small[0] == 77u8 && small[5] == 77u8 && odd[0] == 99u8
+}
+
+test "audition accepts the last full block and refuses a partial block" {
+    let c = cue(17, b"ow6l")
+    let a = audition(17, "ow6l", c.frames - 16)?
+    assert a.rate == 16000 && a.samples[15] == 0
+    let bad = try { audition(17, "ow6l", c.frames - 15)?; false } catch { Invalid { .. } => true }
+    assert bad
+}

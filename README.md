@@ -167,6 +167,10 @@ Run `mise run run -- recap 17 owg6l1o+2l3g4wl.....0` or type `recap` at the helm
 
 Run `mise run oracle` with Python 3 to compare complete ledgers against an independent circuit planner, exercise save files in a temporary directory and verify routes, distress calls and campaign accounts. See the [first release notes](docs/releases/v0.1.0.md) for a guided trip.
 
+## Sound cues
+
+`mise run sound -- 17 ow6l` writes Vesper’s bell to `build/event-17-6.wav`. Use another replay to hear the last accepted order or the voyage ending. `mise run run -- cue 17 ow6l 1320` prints a 16-sample window at frame 1320 as JSON. The cue generator runs entirely in Blood. `mise run test-sound` compares native and WebAssembly output and checks the bell pitch.
+
 ## Engine
 
 Run `mise run wasm` to build an import-free WebAssembly library. The [embedding guide](docs/wasm.md) describes replay, forecasts and routing. Run `mise run differential` with Node.js to compare it with native Blood.

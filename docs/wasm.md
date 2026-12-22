@@ -46,6 +46,12 @@ Use `soundings(seed, input, length, output, 9)` to read nine bytes. The first si
 
 `relief_plan(seed, input, length, cheap, output, 41)` plans a complete rescue. Pass zero to minimize arrival time, then price, or one for price first, then time. Each uses food as the final tiebreaker. The first eight bytes give order count, target, requested item, elapsed watches, food including one meal, crowns spent, supply port and purchase watch. A carried crate sets both purchase fields to 255. Up to 33 ordinary ASCII orders follow, including a final `a` to hand over aid. The eight-crown rescue reward comes after any purchase. A result of 254 means no feasible response.
 
+## Render event audio
+
+Use `event_info(seed, input, length, output, 4)` for four 32-bit words. They give sample rate, cue number, frame count and number of voices. The last order selects the cue, with endings taking priority. An empty log plays the opening chord. The synth emits 16,000 Hz, signed 16-bit mono PCM.
+
+`event_wave(seed, input, length, firstFrame, output, byteCount)` writes little-endian PCM for the requested interval. Provide two bytes per frame. Odd lengths or windows beyond the end of the cue return 255. Any chunking gives the same samples. The host chooses how to play or save them.
+
 ## Return codes
 
 The simulation functions return zero on success and preserve the output buffer on rejection. A code of 254 means no safe route and 255 means invalid bounds. Otherwise divide by 256 and round down to get the one-based index of the first rejected order. The remainder is the order error defined in [voyage.blood](../src/voyage.blood).

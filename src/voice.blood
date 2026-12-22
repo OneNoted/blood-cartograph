@@ -1,0 +1,81 @@
+namespace cartograph
+
+const AUDIO_RATE: u64 = 16000
+const BELL: u64 = 0
+const PLUCK: u64 = 1
+const HORN: u64 = 2
+const SURF: u64 = 3
+const PIPE: u64 = 4
+
+copy struct Note {
+    start: u64 = 0,
+    length: u64 = 0,
+    frequency: u64 = 0,
+    gain: i64 = 0i64,
+    voice: u64 = 0,
+}
+
+fn pitch(step: u64) -> u64 {
+    let tones: [u64; 7] = [1468, 1648, 1746, 1960, 2200, 2469, 2616]
+    tones[step % 7] << (step / 7)
+}
+
+fn oscillate(tenths: u64, frame: u64) -> i64 {
+    let phase = frame * tenths % 160000
+    let x = phase % 80000
+    let arc = x * (80000 - x) * 32767 / 1600000000
+    let rounded = (arc * (25395 + arc * 7372 / 32767) / 32767).to_i64()
+    if phase < 80000 { rounded } else { 0i64 - rounded }
+}
+
+fn froth(seed: u64, n: u64, stride: u64) -> i64 {
+    let f = n / stride
+    let t = n % stride
+    let a = sample(seed, f)
+    let b = sample(seed, f + 1)
+    ((a * (stride - t) + b * t) / stride).to_i64() - 32768
+}
+
+fn waveform(voice: u64, freq: u64, age: u64) -> i64 {
+    if voice == SURF {
+        return froth(freq, age, 11) / 2 + froth(freq + 7, age, 3) / 4 + froth(freq, age, 1) / 8
+    }
+    let base = oscillate(freq, age)
+    if voice == BELL {
+        return (base * 6 + oscillate(freq * 201 / 100, age) * 2 + oscillate(freq * 409 / 100, age)) / 9
+    }
+    if voice == PLUCK {
+        return (base * 4 + oscillate(freq * 2, age) * 2 + oscillate(freq * 3, age)) / 7
+    }
+    if voice == HORN {
+        return (base * 4 + oscillate(freq + 23, age) * 3 + oscillate(freq * 3, age)) / 8
+    }
+    (base * 7 + oscillate(freq * 2, age)) / 8
+}
+
+fn note_level(voice: u64, age: u64, length: u64) -> i64 {
+    if age >= length { return 0 }
+    let slow = voice == SURF || voice == HORN || voice == PIPE
+    let rise = if slow { length / 6 } else { 72u64 }
+    if age < rise { return (age * 32767 / rise).to_i64() }
+    let tail = length - age - 1
+    let fade = if slow { (length - rise) / 2 } else { length - rise }
+    if tail >= fade { return 32767 }
+    let n = tail * 32767 / fade
+    if slow { n.to_i64() } else { (n * n / 32767).to_i64() }
+}
+
+fn play_note(note: Note, frame: u64) -> i64 {
+    if frame < note.start || frame >= note.start + note.length { return 0 }
+    let age = frame - note.start
+    let wave = waveform(note.voice, note.frequency, age)
+    let level = note_level(note.voice, age, note.length)
+    wave * level * note.gain / 1073676289
+}
+
+fn write_sample(mut bytes: [u8], index: u64, value: i64) {
+    let sample = if value > 32767 { 32767i64 } else if value < -32768 { -32768i64 } else { value }
+    let n = if sample < 0 { (65536 + sample).to_u64() } else { sample.to_u64() }
+    bytes[index * 2] = (n % 256).to_u8()
+    bytes[index * 2 + 1] = (n / 256).to_u8()
+}
