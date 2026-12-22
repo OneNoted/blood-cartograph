@@ -1,7 +1,9 @@
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
-import { event, wave } from "./wave.mjs"
+import { audioTrack, engine, wave } from "./wave.mjs"
+
+const event = (seed, log, stride) => audioTrack(seed, log, false, stride)
 
 const clock = readFileSync("examples/clockmaker.wick", "utf8").split("/")[2] + "0"
 const paths = ["", "o", "ow6", ".", "f", "ow6l", "s..1D", "bgw..1oo2l..a", "cowg6l1p",
@@ -73,3 +75,21 @@ for (let freq = 200; freq < 1200; freq++) {
 assert(Math.abs(strongest - 587.33) < 1)
 assert.throws(() => event(17, "6l"), /Invalid order/)
 console.log("14 cues agree across native and WebAssembly, with clean bounds. Vesper bell " + strongest + " Hz.")
+
+const start = performance.now()
+const harbor = audioTrack(17, "", true)
+const elapsed = performance.now() - start
+probe(harbor)
+assert.equal(harbor.frames, 16 * engine.bar_frames())
+assert.equal(harbor.frames / harbor.rate, 24)
+assert(harbor.pcm.equals(audioTrack(17, "", true, 5161).pcm))
+for (let i = 0; i < harbor.frames; i += engine.bar_frames()) {
+    assert.equal(samples(harbor)[i], 0)
+    assert.equal(samples(harbor)[i + engine.bar_frames() - 1], 0)
+}
+for (const [seed, log] of [[18, ""], [17, "ow6l"], [17, "r"], [17, "s..1D"], [17, clock]]) {
+    const next = audioTrack(seed, log, true)
+    probe(next)
+    assert(!next.pcm.equals(harbor.pcm))
+}
+console.log("Sixteen score bars, seam checks and adaptive variations passed. Mean " + (elapsed / 16).toFixed(2) + " ms per bar.")

@@ -19,7 +19,7 @@ copy struct Cue {
     kind: u64 = 0,
     frames: u64 = 0,
     count: u64 = 0,
-    notes: [Note; 5] = [Note {}; 5],
+    notes: [Note; 16] = [Note {}; 16],
     error: u32 = 0u32,
 }
 

@@ -52,6 +52,8 @@ Use `event_info(seed, input, length, output, 4)` for four 32-bit words. They giv
 
 `event_wave(seed, input, length, firstFrame, output, byteCount)` writes little-endian PCM for the requested interval. Provide two bytes per frame. Odd lengths or windows beyond the end of the cue return 255. Any chunking gives the same samples. The host chooses how to play or save them.
 
+`music_wave(seed, input, length, firstFrame, output, byteCount)` uses the same format as `event_wave`. Read `music_rate()`, `music_frames()` and `bar_frames()` for the sample rate, loop size and bar size. The 24-second score gives each bar 24,000 frames. A read may cross bars but cannot run past the loop boundary. The browser requests one bar at a time with the current replay, so the accompaniment follows the boat without resetting the melody.
+
 ## Return codes
 
 The simulation functions return zero on success and preserve the output buffer on rejection. A code of 254 means no safe route and 255 means invalid bounds. Otherwise divide by 256 and round down to get the one-based index of the first rejected order. The remainder is the order error defined in [voyage.blood](../src/voyage.blood).

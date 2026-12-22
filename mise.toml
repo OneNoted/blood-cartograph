@@ -50,6 +50,10 @@ run = "node tools/postcard.mjs --year"
 depends = ["wasm"]
 run = "node tools/sound.mjs"
 
+[tasks.music]
+depends = ["wasm"]
+run = "node tools/sound.mjs --music"
+
 [tasks.test-sound]
 depends = ["wasm"]
 run = "node tools/sound_checks.mjs"

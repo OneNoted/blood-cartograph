@@ -1,0 +1,92 @@
+namespace cartograph
+
+const EIGHTH: u64 = 4000
+const BAR_FRAMES: u64 = 24000
+const SONG_FRAMES: u64 = 384000
+
+fn bass_root(bar: u64) -> u64 {
+    let roots: [u64; 16] = [0, 6, 3, 0, 2, 6, 4, 0, 0, 3, 6, 4, 2, 3, 6, 0]
+    roots[bar % 16]
+}
+
+fn whistle(mut bar: Cue, index: u64, night: bool) {
+    let tune: [u64; 48] = [
+        11, 10, 7,   8, 6, 0,   7, 10, 12,  11, 7, 0,
+        9, 11, 14,   13, 0, 8,  8, 7, 6,    7, 0, 0,
+        0, 4, 7,     10, 9, 7,  6, 8, 10,   11, 0, 8,
+        9, 11, 14,   10, 7, 5,  6, 8, 13,   14, 0, 0,
+    ]
+    let onsets: [u64; 3] = [0, 2, 3]
+    let spans: [u64; 3] = [2, 1, 3]
+    for i in 0..3 {
+        let degree = tune[index % 16 * 3 + i]
+        if degree == 0 { continue }
+        let length = spans[i] * EIGHTH
+        if i == 0 && index % 8 == 7 { length = 5 * EIGHTH }
+        let tone = if night { pitch(degree) / 2 } else { pitch(degree) }
+        let gain = if i == 1 { 1700i64 } else { 2200i64 }
+        add_note(mut bar, PIPE, tone, onsets[i] * EIGHTH, length - 160, gain)
+    }
+}
+
+fn strings(mut bar: Cue, seed: u64, index: u64, root: u64) {
+    let first: [u64; 6] = [0, 4, 7, 2, 4, 7]
+    let reply: [u64; 6] = [0, 2, 4, 7, 4, 2]
+    let pattern = sample(seed, 1140 + index / 2) % 2
+    for i in 0..6 {
+        if i == 5 && index % 4 == 3 { continue }
+        let step = if pattern == 0 { first[i] } else { reply[i] }
+        let note = pitch(root + step)
+        let gain = if i % 3 == 0 { 2040i64 } else { 1280i64 }
+        let length = if i < 5 { EIGHTH + 2180 } else { EIGHTH }
+        add_note(mut bar, PLUCK, note, i * EIGHTH, length, gain)
+    }
+}
+
+fn measure(v: Voyage, index: u64) -> Cue {
+    let bar = Cue {}
+    let root = bass_root(index)
+    let wet = stormy(v) && squall(v, v.watch).distress
+    let dark = stormy(v) && sky(v.watch).dark > 120
+    let wind = if wet { 1940i64 } else { 720i64 }
+    add_note(mut bar, SURF, sample(v.seed, 1100 + index), 0, BAR_FRAMES, wind)
+    add_note(mut bar, PIPE, pitch(root) / 2, 0, BAR_FRAMES, 1780)
+    if wet { add_note(mut bar, HORN, pitch(root), EIGHTH, 4 * EIGHTH, 1280) }
+    strings(mut bar, v.seed, index, root)
+    whistle(mut bar, index, dark)
+    let lamp = 1u64 << (index % 3)
+    if (v.lights & lamp) != 0 { add_note(mut bar, BELL, pitch(root + 11), 0, 4 * EIGHTH, 1980) }
+    if (v.sites & lamp) != 0 { add_note(mut bar, PLUCK, pitch(root + 9), EIGHTH * 3, 3 * EIGHTH, 2160) }
+    if assembled(v) { add_note(mut bar, BELL, pitch(root + 7), 3 * EIGHTH, 3 * EIGHTH, 1950) }
+    bar
+}
+
+@export
+pub fn music_rate() -> u32 { AUDIO_RATE.to_u32() }
+
+@export
+pub fn bar_frames() -> u32 { BAR_FRAMES.to_u32() }
+
+@export
+pub fn music_frames() -> u32 { SONG_FRAMES.to_u32() }
+
+@export
+pub fn music_wave(seed: u32, log: [u8], start: u32, mut out: [u8]) -> u32 {
+    let v = voyage(seed.to_u64())
+    let code = simulate(mut v, log)
+    if code != 0u32 { return code }
+    let count = out.len() / 2
+    let first = start.to_u64()
+    if out.len() % 2 != 0 || first + count > SONG_FRAMES { return BAD_REQUEST }
+    let cursor = 0u64
+    while cursor < count {
+        let at = first + cursor
+        let music = measure(v, at / BAR_FRAMES)
+        let offset = at % BAR_FRAMES
+        let block = BAR_FRAMES - offset
+        if count - cursor < block { block = count - cursor }
+        for i in 0..block { write_sample(mut out, cursor + i, cue_sample(music, offset + i)) }
+        cursor += block
+    }
+    0u32
+}

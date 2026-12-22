@@ -37,6 +37,7 @@ function draw(now) {
 }
 
 function animate(now) {
+    nextBar()
     if (playback?.play && now - playback.now >= 900) seek(playback.step.log.length + 1, true)
     if (!quiet && !dialog.open && now - last >= (animation ? 25 : state.result === 2 ? 300 : 55)) {
         tick = Math.floor(now / 55)
@@ -116,6 +117,7 @@ function act(moves, confirmed = false) {
     }
     if (!note && legs.length && !next.result) note = "Docked at " + crew(next.port) + ". "
     update(next, note ? note + hint(next) : "", legs)
+    playOrder(next)
     if (!quiet) {
         const stats = ["watch", "tide", "crowns", "food"]
         stats.forEach((field, i) => {
@@ -144,6 +146,7 @@ function logbook() {
         <p id="file-status" role="status"></p>
         ${voyageForm()}
         ${backup ? '<button class="order" data-do="previous">Return to previous voyage</button>' : ""}
+        ${audioControls()}
         <label class="motion"><input type="checkbox" id="quiet" ${quiet ? "checked" : ""}> Reduce motion</label>`)
 }
 
@@ -179,7 +182,7 @@ const actions = {
     close() { dialog.close() },
     book: logbook, help, save: download, review, live, auto: automatic, field, weather,
     choose() { modal("Choose a voyage", voyageForm()) },
-    year: yearbook, hire: nextCrew,
+    year: yearbook, hire: nextCrew, sound: toggleSound,
     answer() { answerCall(false) },
     economize() { answerCall(true) },
     fit() { recover(true) },
@@ -238,6 +241,11 @@ el("import-file").addEventListener("change", async event => {
 document.addEventListener("keydown", event => {
     if (dialog.open || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return
     const k = event.key
+    if (k === "m") {
+        event.preventDefault()
+        toggleSound()
+        return
+    }
     if (playback) {
         if (k === "Escape") live()
         return

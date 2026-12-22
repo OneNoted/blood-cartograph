@@ -73,6 +73,11 @@ nav { gap: 7px }
 }
 .tool:last-child { padding: 0 12px }
 .tool:disabled { opacity: .43 }
+.tool[aria-pressed=true] { border-color: #9edac4; background: #165c5a }
+.volume { display: flex; margin-top: 15px; gap: 12px }
+.volume input { flex: 1; accent-color: #16635f }
+#listen { margin-top: 0 }
+#new-chart + h3 { margin-top: 20px }
 .tool:hover:not(:disabled) { background: #23596a; border-color: #729f9f }
 .tool svg { width: 22px; height: 22px }
 main { display: grid; grid-template-columns: minmax(0, 1fr) var(--aside); gap: var(--gap) }
@@ -481,11 +486,20 @@ dialog:has(.field) h2 { margin-right: 28px }
     .chart-id { font-size: 12px }
     dialog { padding: 18px; font-size: 14px }
 }
+@media (max-width: 415px) {
+    .mast { column-gap: 8px }
+    h1 { font-size: 23px; gap: 6px }
+    h1 svg { width: 31px; height: 31px }
+    .tool { min-width: 34px; height: 36px }
+    nav { gap: 4px }
+}
 @media (max-width: 370px) {
     .objective { flex-direction: column; gap: 0 }
     .gauges svg { width: 17px; height: 17px }
-    .tool { min-width: 34px; height: 34px }
-    nav { gap: 4px }
+    .tool { min-width: 30px; height: 34px }
+    h1 { font-size: 21px; gap: 5px }
+    h1 svg { width: 29px; height: 29px }
+    h1 small { font-size: 10px }
     .mast { column-gap: 6px }
     .ledger { padding: 11px }
     .trade { grid-template-columns: 1fr 22px 24% 24% }

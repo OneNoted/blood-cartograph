@@ -1,5 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
 <defs>
+<symbol id="speaker" viewBox="0 0 32 32">
+  <path d="M3 11h6l9-7v24l-9-7H3z" fill="#ffc65d" stroke="#ffe8b0" stroke-width="1.5" stroke-linejoin="round"/>
+</symbol>
+<symbol id="muted" viewBox="0 0 32 32">
+  <use href="#speaker"/>
+  <path d="m22 12 7 8m-7 0 7-8" fill="none" stroke="#f1dbc0" stroke-width="2.6" stroke-linecap="round"/>
+</symbol>
+<symbol id="speaking" viewBox="0 0 32 32">
+  <use href="#speaker"/>
+  <path d="M22 11q5 5 0 10m4-14q8 9 0 18" fill="none" stroke="#bcead3" stroke-width="2.5" stroke-linecap="round"/>
+</symbol>
 <symbol id="sloop" viewBox="0 0 48 48">
   <path fill="#f3c05b" d="M22 1h2v35h-2z"/>
   <path fill="#ff7751" d="M22 3 8 6l14 3z"/>

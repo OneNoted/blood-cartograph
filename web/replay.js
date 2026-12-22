@@ -39,6 +39,7 @@ function reviewNote(v) {
 function seek(index, play = false) {
     const step = readVoyage(state.seed, state.log.slice(0, index))
     const now = performance.now()
+    if (playback?.play && index === playback.step.log.length + 1) playOrder(step)
     const sailing = playback && index === playback.step.log.length + 1 && playback.step.port !== step.port
     animation = !quiet && sailing ? { start: now, legs: [step] } : null
     playback = { step, now, play: play && index < state.log.length }

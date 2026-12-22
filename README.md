@@ -167,7 +167,11 @@ Run `mise run run -- recap 17 owg6l1o+2l3g4wl.....0` or type `recap` at the helm
 
 Run `mise run oracle` with Python 3 to compare complete ledgers against an independent circuit planner, exercise save files in a temporary directory and verify routes, distress calls and campaign accounts. See the [first release notes](docs/releases/v0.1.0.md) for a guided trip.
 
-## Sound cues
+## Sound
+
+Click the speaker or press M to turn on sound. The logbook offers a volume slider and an option to play effects alone. Audio starts off on each page load and pauses while the tab is hidden.
+
+The harbor tune is in 6/8. A 16-bar whistle melody runs above plucked strings, bass and surf. Each chart changes the picking pattern. Storms bring a low horn, night drops the melody an octave and beacons answer with bells. `mise run music -- 17 b` writes a full storm loop to `build/harbor-17.wav`.
 
 `mise run sound -- 17 ow6l` writes Vesper’s bell to `build/event-17-6.wav`. Use another replay to hear the last accepted order or the voyage ending. `mise run run -- cue 17 ow6l 1320` prints a 16-sample window at frame 1320 as JSON. The cue generator runs entirely in Blood. `mise run test-sound` compares native and WebAssembly output and checks the bell pitch.
 
