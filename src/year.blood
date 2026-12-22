@@ -29,7 +29,8 @@ fn quay_count(v: Voyage) -> u64 {
 
 fn season_points(v: Voyage, quays: u64) -> u64 {
     if outcome(v) != SAFE { return 0 }
-    100 + (deadline(v) - v.watch) * 10 + v.coins * 2 + quays * 5 + rescues(v) * 20
+    let bonus = if season_delivered(v) { 25u64 } else { 0u64 }
+    100 + (deadline(v) - v.watch) * 10 + v.coins * 2 + quays * 5 + rescues(v) * 20 + bonus
 }
 
 pub fn campaign_points(v: Voyage) -> u64 {
@@ -66,6 +67,7 @@ fn handover(mut v: Voyage, role: u64) -> u64 {
     }
     next.crew = v.crew | role
     next.banked = campaign_points(v)
+    next.parts = v.parts
     next.coins += if reserve < 8 { reserve } else { 8 }
     if aboard(next, COOK) { next.food = stores(next) }
     v = next

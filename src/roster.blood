@@ -43,6 +43,7 @@ fn roster(v: Voyage) -> str {
     for s in specialists() {
         if aboard(v, s.role) { text.push("\n  ${s.name} the ${s.trade}   ${s.effect}") }
     }
+    text.push(manifest(v))
     if shore_leave(v) {
         text.push("\nBefore ${season_name(v.season + 1)}, hire one specialist or skip with X.")
         text.push("\nCarry half of your spare crowns into next season, up to eight.")

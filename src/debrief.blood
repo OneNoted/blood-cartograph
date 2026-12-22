@@ -27,6 +27,7 @@ copy struct Record {
 fn award(mut r: Record, v: Voyage) {
     if outcome(v) != SAFE { return }
     r.score = season_points(v, r.quays)
+    if assembled(v) { r.ribbons += 256 }
     if r.helped >= 2 { r.ribbons += 128 }
     if v.watch <= 22 { r.ribbons += 1 }
     if r.quays == PORTS { r.ribbons += 2 }
@@ -105,6 +106,7 @@ fn ribbons() -> Vec<Ribbon> {
         Ribbon { name: "Shipwright", goal: "fit all three parts on a survey" },
         Ribbon { name: "Auctioneer", goal: "sell all three finds on a survey" },
         Ribbon { name: "Lifeline", goal: "rescue at least two crews" },
+        Ribbon { name: "Clockmaker", goal: "deliver all four cases and finish winter" },
     ]
 }
 

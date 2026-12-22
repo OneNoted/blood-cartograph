@@ -11,6 +11,7 @@ fn compact(line: str) -> str {
         "storm" => "b",
         "winter" => "r",
         "campaign" => "c",
+        "parcel" => "p",
         "hire carpenter" => "C",
         "hire cook" => "K",
         "hire keeper" => "L",
@@ -63,6 +64,7 @@ pub fn revise(book: Journal, line: str) -> Journal fails { Invalid } {
 fn helm_help() -> str {
     let text = "sail N | wait | light | buy GOOD | sell GOOD | food | fish"
     text.push("\nGoods: oil, glass, wick. Compact orders also work, e.g. ow6l on chart 17.")
+    text.push("\nparcel or p to collect and deliver a tide clock case")
     text.push("\ncampaign at departure | hire carpenter, hire cook, hire keeper or next season after a safe return")
     text.push("\nsurvey at departure | field for your notes | fit or salvage at a reef | outfit to buy and fit")
     text.push("\nstorm or winter at departure | weather | aid to help a stranded crew")

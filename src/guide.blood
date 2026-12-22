@@ -101,7 +101,7 @@ pub fn directory() -> Directory {
     for item in 0..3 { book.goods.push(item_name(item)) }
     for i in 0..PORTS { book.ports.push(harbor(i)) }
     book.errors.push("")
-    for code in 1..(ENLISTED + 1) { book.errors.push(reason(code)) }
+    for code in 1..(RECEIVED + 1) { book.errors.push(reason(code)) }
     for i in 0..(INTERCEPT + 1) { book.hints.push(tip_text(i)) }
     book
 }

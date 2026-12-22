@@ -107,6 +107,12 @@ Before the next voyage, hire one specialist or type `next season`. Pay wages onc
 
 Try `mise run run -- helm 17 cowg6l1o+2l3g4wl.....0` to start with spring safely behind you. Type `hire cook`, check the provisions, then `undo` to compare another hire. Save the whole year with `save year.wick`. The 512-order limit applies to the whole campaign.
 
+### Restore the tide clock
+
+Every season brings a different sealed case. The manifest lists its workshop and lighthouse. Collect the case with `parcel` or `p` at the workshop. It takes up one crate space until you deliver with `p` at the lighthouse. The keeper pays six crowns, and a safe return earns another 25 points. This work is optional. Complete all four shipments and get home in winter to hear the clock strike and earn the Clockmaker ribbon.
+
+On chart 17, type `owg6l1po+2pl3g4wl.....0` after starting a campaign. The first `p` picks up the brass hands at Tarn and the second delivers them at Gannet. Spring ends with 289 points and 17 crowns.
+
 ## Ask the pilot
 
 At the helm, `route 4` previews travel to Rime. `go 4` takes the quickest safe route. `coast 4` uses the least food, then breaks ties by time. Both append ordinary orders to your log. To plan outside the helm use `mise run run -- plan 8 4` or `mise run run -- plan 17 2 6`. The last argument is an optional log.

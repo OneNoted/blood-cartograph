@@ -1,0 +1,83 @@
+namespace cartograph
+
+test "workshops and lamps each receive a visit before the last clock job" {
+    for seed in [0u64, 17u64, 83u64, 65535u64] {
+        let v = voyage(seed)
+        let from = 0u64
+        let to = 0u64
+        for season in 1..5 {
+            v.season = season
+            let job = freight(v)
+            assert job.pickup % 2 == 1 && job.pickup < PORTS && tower(job.drop)
+            if season < 4 {
+                from = from | (1u64 << job.pickup)
+                to = to | (1u64 << job.drop)
+            }
+            for prior in 1..season {
+                let old = v
+                old.season = prior
+                let other = freight(old)
+                assert job.pickup != other.pickup || job.drop != other.drop
+            }
+        }
+        assert from == 42 && to == 84
+    }
+    let job = freight(replay(17, "c")?)
+    assert job.pickup == 1 && job.drop == 2
+}
+
+test "a sealed case takes one real slot in trading and market forecasts" {
+    let v = replay(17, "c..1oooo")?
+    assert act(mut v, 'p') == FULL && !v.packed && v.parts == 0
+    assert act(mut v, 'O') == OK && act(mut v, 'p') == OK
+    assert v.packed && capacity(v) == 3 && load(v) == 3
+    assert act(mut v, 'o') == FULL && act(mut v, 'p') == WRONG_QUAY
+    assert opportunity(v, 2, course(plot(v), 2, false)).crates == 0
+    assert act(mut v, 'O') == OK
+    assert opportunity(v, 2, course(plot(v), 2, false)).crates == 1
+    assert act(mut v, '2') == OK
+    let before = v.coins
+    assert act(mut v, 'p') == OK && !v.packed && v.parts == 1 && v.coins == before + 6
+    assert act(mut v, 'p') == RECEIVED && capacity(v) == 4 && v.coins == before + 6
+}
+
+test "a completed shipment pays once, even after undo and a seasonal handover" {
+    let first = journal(17, "cowg6l1")?
+    let packed = revise(first, "parcel")?
+    assert restore(serialize(packed))?.now.packed
+    assert !revise(packed, "undo")?.now.packed
+    let spring = replay(17, "cowg6l1po+2pl3g4wl.....0")?
+    assert season_delivered(spring) && campaign_points(spring) == 289
+    let next = replay(17, "cowg6l1po+2pl3g4wl.....0C")?
+    assert next.parts == 1 && next.banked == 289 && !season_delivered(next)
+    assert !next.packed && capacity(next) == 6
+    let skipped = replay(17, "cowg6l1po+2l3g4wl.....0X")?
+    assert skipped.banked == 252 && skipped.parts == 0 && !skipped.packed
+    assert capacity(skipped) == 4
+}
+
+test "pieces only complete the clock when the winter fleet returns" {
+    let v = replay(17, "cowg6l1po+2pl3g4wl.....0Cg..1Doo2l3pDgg+4Gwl5Dw6pl+0Kgw..1oo2l..a3gg+4Gwl5pawo+4p56l0L..1pod3gdga5wdwww6Wol.1o3gg4pl.f.32l.0")?
+    assert v.parts == 15 && outcome(v) == SAFE && assembled(v)
+    assert campaign_points(v) == 1149
+    let out = [0u32; 12]
+    assert debrief(17u32, b"cowg6l1po+2pl3g4wl.....0Cg..1Doo2l3pDgg+4Gwl5Dw6pl+0Kgw..1oo2l..a3gg+4Gwl5pawo+4p56l0L..1pod3gdga5wdwww6Wol.1o3gg4pl.f.32l.0", mut out) == 0u32
+    assert out[10] == 294u32 && (out[11] & 256u32) != 0u32
+    let short = replay(17, "cowg6l1po+2pl3g4wl.....0Cg..1Doo2l3pDgg+4Gwl5Dw6pl+0Kgw..1oo2l..a3gg+4Gwl5pawo+4p56l0L..1pod3gdga5wdwww6Wol.1o3gg4pl.f.32l.")?
+    assert short.parts == 15 && !assembled(short)
+    assert act(mut short, '0') == OK && assembled(short)
+    let report = recap(17, "cowg6l1po+2pl3g4wl.....0Cg..1Doo2l3pDgg+4Gwl5Dw6pl+0Kgw..1oo2l..a3gg+4Gwl5pawo+4p56l0L..1pod3gdga5wdwww6Wol.1o3gg4pl.f.32l.0")?
+    assert report.replace("The clock strikes", "") != report
+    let plain = replay(17, "cowg6l1o+2l3g4wl.....0Cg..1Doo2l3Dgg+4Gwl5Dw6l+0Kgw..1oo2l..a3gg+4Gwl5awo+6l0L..1od3gdga5wdwww6Wol.1o3gg4l.f.32l.0")?
+    assert campaign_points(plain) == 1053 && !assembled(plain)
+    let overdue = replay(17, "cowg6l1po+2pl3g4wl.....0Cg..1Doo2l3pDgg+4Gwl5Dw6pl+0Kgw..1oo2l..a3gg+4Gwl5pawo+4p56l0L................................")?
+    assert overdue.parts == 7 && !assembled(overdue)
+}
+
+test "the clock never appears on ordinary manifests" {
+    let v = voyage(17)
+    assert act(mut v, 'p') == NO_CAMPAIGN && !v.started
+    assert act(mut v, 'c') == OK && act(mut v, 'p') == WRONG_QUAY
+    assert v.watch == 0 && !v.packed
+    assert freight(voyage(17)).pickup == 0
+}

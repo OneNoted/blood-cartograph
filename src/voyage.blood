@@ -40,6 +40,8 @@ copy struct Voyage {
     season: u64 = 0,
     crew: u64 = 0,
     banked: u64 = 0,
+    parts: u64 = 0,
+    packed: bool = false,
 }
 
 pub fn voyage(seed: u64) -> Voyage {
@@ -133,6 +135,7 @@ fn order(mut v: Voyage, key: u8) -> u64 {
         v.charter = if key == 'b' { RELIEF } else if key == 'r' { WINTER } else { SURVEY }
         return OK
     }
+    if key == 'p' { return transfer(mut v) }
     if key == 'a' { return aid(mut v) }
     if key == 'd' || key == 'D' { return sound(mut v, key == 'd') }
     if key >= '0' && key <= '6' { return sail(mut v, key.to_u64() - 48) }

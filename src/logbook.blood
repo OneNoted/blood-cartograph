@@ -23,6 +23,9 @@ pub fn reason(error: u64) -> str {
     if error == NEED_MEAL { return "the stranded crew needs one food" }
     if error == NOT_ASHORE { return "hire between seasons after returning home safe" }
     if error == ENLISTED { return "specialist already aboard" }
+    if error == NO_CAMPAIGN { return "start a four-season campaign first" }
+    if error == WRONG_QUAY { return "take the case to the port in your manifest" }
+    if error == RECEIVED { return "this season’s clock case has arrived" }
     "unknown command"
 }
 

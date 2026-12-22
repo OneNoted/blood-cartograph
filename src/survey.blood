@@ -38,7 +38,9 @@ pub fn unsounded(v: Voyage, port: u64) -> bool {
 
 pub fn capacity(v: Voyage) -> u64 {
     let space = if aboard(v, CARPENTER) { HOLD + 2 } else { HOLD }
-    if (v.gear & RACK) != 0 { space + 2 } else { space }
+    if (v.gear & RACK) != 0 { space += 2 }
+    if v.packed { space -= 1 }
+    space
 }
 
 pub fn stores(v: Voyage) -> u64 {
