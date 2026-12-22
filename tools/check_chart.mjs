@@ -150,6 +150,30 @@ const surveyStart = performance.now()
 for (let i = 0; i < 32; i++) render("s", 0, i)
 console.log("Fog, discoveries and passage markers passed. Mean survey time " +
     ((performance.now() - surveyStart) / 32).toFixed(2) + " ms")
+function stamps(log, expected = 0, length = 640 * 112) {
+    bytes.write(log)
+    frame.fill(1234)
+    assert.equal(engine.field_plate(17, input, log.length, ptr, length), expected)
+    assert(frame.subarray(expected ? 0 : length).every(n => n === 1234))
+    return [96, 320, 544].map(x => {
+        let print = []
+        for (let y = 0; y < 112; y++) print.push(...frame.slice(y * width + x - 76, y * width + x + 76))
+        return print
+    })
+}
+stamps("s", 255, 640 * 112 - 1)
+stamps("", 254)
+stamps("s1", 516)
+const [blank, second, third] = stamps("s")
+assert.deepEqual(blank, second)
+assert.deepEqual(blank, third)
+const [net, waiting] = stamps("s..1")
+assert.deepEqual(waiting, blank)
+const [seen, chest, rack] = stamps("s..1od3gd5wd")
+assert.deepEqual(seen, net)
+function unlike(a, b) { return a.filter((v, i) => v !== b[i]).length > 500 }
+assert(unlike(net, blank) && unlike(net, chest) && unlike(chest, rack) && unlike(rack, net))
+console.log("Field plates reveal only recovered evidence")
 const start = performance.now()
 for (let i = 0; i < 96; i++) {
     bytes.write("ow6l1")

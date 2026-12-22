@@ -87,8 +87,7 @@ pub fn soundings(seed: u32, log: [u8], mut out: [u8]) -> u32 {
     out[5] = catch_size(v).to_u8()
     for i in 0..3 {
         let port = 1 + i * 2
-        let seen = surveying(v) && (v.visited & (1u64 << port)) != 0
-        out[6 + i] = if seen { discovery(v.seed, port).to_u8() } else { 0u8 }
+        out[6 + i] = entry(v, port).part.to_u8()
     }
     0u32
 }

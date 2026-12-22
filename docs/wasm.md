@@ -46,6 +46,10 @@ The simulation functions return zero on success and preserve the output buffer o
 
 The seed and forecast watch must be in 0 through 65535, port numbers in 0 through 6 and logs at most 512 bytes. Reuse buffers or discard the module instance when finished. `mise run differential` uses Node.js to compare the exported functions with the terminal interface.
 
+## Illustrate the field notebook
+
+`field_plate(seed, input, length, output, pixels)` needs 71,680 words. The transparent RGBA result spans 640 × 112 pixels. Crop 160 × 112 stamps starting at horizontal offsets 16, 240 and 464 for the three survey ports. An undiscovered site shows a question mark. The call returns 254 outside a survey and leaves the surface untouched on errors.
+
 ## Draw a map
 
 Allocate `chart_width() * chart_height()` words for the landscape. Call `raster(seed, watch, ptr, pixels)` to draw opaque RGBA pixels in row order. The top left corner is the origin. Keep a copy of the clean field for each water level in use. `decorate(seed, lights, tick, ptr, pixels)` adds all seven settlements, including the state of each lantern. Restore the clean field before painting another frame to avoid leaving old sails and smoke behind. Use `island_centers(seed, ptr, 14)` to get seven x and y pairs in 32-bit words. A caller can use the pixel bytes directly as a canvas ImageData buffer.

@@ -198,7 +198,7 @@ try {
 console.log("Save files and damage detection agree in both runtimes")
 
 let frames = 0
-for (const path of ["owg6l1o+2l3g4wl.....0", "6161", ".".repeat(32), "oOgGwWf", "s..1odf", "sg..1Doo2l3Dgg+4Gwl5Dw6l+0"]) {
+for (const path of ["owg6l1o+2l3g4wl.....0", "6161", ".".repeat(32), "oOgGwWf", "s..1odf", "s..1od3gd5wdwww6Wol1o3gg4lf02l.0", "sg..1Doo2l3Dgg+4Gwl5Dw6l+0"]) {
     frames += compare(17, path)
 }
 for (const seed of [0, 1, 8, 17, 65535]) {

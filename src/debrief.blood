@@ -24,6 +24,8 @@ fn award(mut r: Record, v: Voyage) {
     if r.resupplied == 0 { r.ribbons += 4 }
     if v.coins >= 24 && r.sold > 0 { r.ribbons += 8 }
     if r.waiting == 0 { r.ribbons += 16 }
+    if surveying(v) && v.gear == 7 { r.ribbons += 32 }
+    if surveying(v) && v.gear == 0 { r.ribbons += 64 }
 }
 
 fn audit(mut v: Voyage, log: [u8]) -> Record {
@@ -84,6 +86,8 @@ fn ribbons() -> Vec<Ribbon> {
         Ribbon { name: "Hand line", goal: "finish without buying food" },
         Ribbon { name: "Chandler", goal: "sell a crate and finish with 24 crowns" },
         Ribbon { name: "Fair wind", goal: "never use the wait order" },
+        Ribbon { name: "Shipwright", goal: "fit all three parts on a survey" },
+        Ribbon { name: "Auctioneer", goal: "sell all three finds on a survey" },
     ]
 }
 

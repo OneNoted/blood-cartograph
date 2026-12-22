@@ -17,6 +17,8 @@ struct Directory {
     hints: Vec<str> = [],
     awards: Vec<Ribbon>,
     fittings: Vec<Fitting>,
+    opening: str,
+    epilogue: str,
 }
 
 fn quay_name(port: u64) -> str {
@@ -80,7 +82,12 @@ fn advice(tip: Tip) -> str {
 }
 
 pub fn directory() -> Directory {
-    let book = Directory { awards: ribbons(), fittings: [fitting(RACK), fitting(NET), fitting(PANTRY)] }
+    let book = Directory {
+        awards: ribbons(),
+        fittings: [fitting(RACK), fitting(NET), fitting(PANTRY)],
+        opening: opening(),
+        epilogue: epilogue(),
+    }
     for item in 0..3 { book.goods.push(item_name(item)) }
     for i in 0..PORTS { book.ports.push(harbor(i)) }
     book.errors.push("")

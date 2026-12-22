@@ -1,13 +1,14 @@
 import { readFileSync, writeFileSync } from "node:fs"
 import { crc32, deflateSync } from "node:zlib"
 
-const voyage = process.argv[2] === "--voyage"
+const plate = process.argv[2] === "--field"
+const voyage = plate || process.argv[2] === "--voyage"
 const [seed = "17", input = voyage ? "" : "0", focus, ...extra] = process.argv.slice(voyage ? 3 : 2)
 const number = (value, limit) => /^\d+$/.test(value) && Number(value) <= limit
 if (!number(seed, 65535) || extra.length || (voyage
-    ? input.length > 512 || (focus && !number(focus, 6))
+    ? input.length > 512 || (focus && (plate || !number(focus, 6)))
     : focus !== undefined || !number(input, 65535))) {
-    throw Error("Use postcard SEED WATCH or voyage-card SEED LOG [DEST]")
+    throw Error("Use postcard SEED WATCH or voyage-card SEED LOG [DEST] or field-card SEED LOG")
 }
 
 function word(n) {
@@ -23,7 +24,7 @@ function chunk(name, data) {
 
 const wasm = new WebAssembly.Module(readFileSync("build/cartograph.wasm"))
 const engine = new WebAssembly.Instance(wasm).exports
-const width = engine.chart_width(), height = engine.chart_height()
+const width = engine.chart_width(), height = plate ? 112 : engine.chart_height()
 const size = width * height
 const base = engine.blood_alloc(size * 4, 8)
 let watch = Number(input)
@@ -37,9 +38,13 @@ if (voyage) {
     const row = new Uint32Array(engine.memory.buffer, base, 16)
     watch = row[2]
     const destination = focus ? Number(focus) : row[4]
-    if (engine.raster(Number(seed), watch, base, size)) throw Error("Could not draw the chart")
-    if (engine.scene(Number(seed), log, bytes.length, destination, 8, 256, base, size)) {
-        throw Error("Could not draw the cutter")
+    if (plate) {
+        if (engine.field_plate(+seed, log, bytes.length, base, size)) throw Error("Choose a coastal survey")
+    } else {
+        if (engine.raster(+seed, watch, base, size)) throw Error("Could not draw the chart")
+        if (engine.scene(+seed, log, bytes.length, destination, 8, 256, base, size)) {
+            throw Error("Could not draw the cutter")
+        }
     }
 } else {
     if (engine.raster(Number(seed), watch, base, size)) throw Error("Could not draw the chart")
@@ -52,7 +57,7 @@ for (let y = 0; y < height; y++) {
     rgba.copy(filtered, y * (stride + 1) + 1, y * stride, (y + 1) * stride)
 }
 
-const output = (voyage ? "build/voyage-" : "build/chart-") + Number(seed) + "-" + Number(watch) + ".png"
+const output = (plate ? "build/field-" : voyage ? "build/voyage-" : "build/chart-") + Number(seed) + "-" + Number(watch) + ".png"
 const header = Buffer.concat([word(width), word(height), Buffer.from([8, 6, 0, 0, 0])])
 writeFileSync(output, Buffer.concat([
     Buffer.from("89504e470d0a1a0a", "hex"),

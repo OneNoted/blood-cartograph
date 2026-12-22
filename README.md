@@ -69,6 +69,8 @@ A cargo rack holds six crates. A drift net brings in six food in one watch. An i
 
 Every survey opens a two-watch channel in both directions. Tarn opens the cut to Limekiln, Limekiln to Thimble and Thimble back to Tarn. These routes bypass the rocky headlands at every tide. Try `mise run run -- plan 17 3 s..1D` and compare the result with `mise run run -- plan 17 3 s..1`.
 
+Open `field` at the helm or run `mise run run -- field 17 s..1od3gd5wd` to read the recovered notes. Use `mise run field-card -- 17 s..1od3gd5wd` for a transparent PNG of the finds. Two new ribbons reward fitting or selling all three parts before you bring the cutter home.
+
 ## Ask the pilot
 
 At the helm, `route 4` previews travel to Rime. `go 4` takes the quickest safe route. `coast 4` uses the least food, then breaks ties by time. Both append ordinary orders to your log. To plan outside the helm use `mise run run -- plan 8 4` or `mise run run -- plan 17 2 6`. The last argument is an optional log.
@@ -107,7 +109,7 @@ Use `mise run run -- save new.wick 17 ow6l` to write a log directly. The command
 
 In the logbook, select **Replay voyage**. Drag the slider or play back every order in sequence. Escape returns to the live voyage. The replay shows the holds, prices paid, trading activity, sailing time and visited harbors through the selected order. A replay leaves the saved log intact.
 
-Run `mise run run -- recap 17 owg6l1o+2l3g4wl.....0` or type `recap` at the helm to see the totals. That run returns on watch 22 with 252 points and the Flying start ribbon. A safe return earns 100 points, plus ten per unused watch, two per crown and five per visited harbor. See **How to play** in the game for all five ribbons.
+Run `mise run run -- recap 17 owg6l1o+2l3g4wl.....0` or type `recap` at the helm to see the totals. That run returns on watch 22 with 252 points and the Flying start ribbon. A safe return earns 100 points, plus ten per unused watch, two per crown and five per visited harbor. See **How to play** in the game for the ribbons.
 
 ## Inspect a run
 

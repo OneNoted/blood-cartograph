@@ -4,36 +4,39 @@ struct Fitting {
     bit: u64,
     name: str,
     benefit: str,
+    note: str,
 }
 
 fn fitting(part: u64) -> Fitting {
+    let note = passage_note(part)
     if part == RACK {
-        return Fitting { bit: RACK, name: "Cargo rack", benefit: "Carry six crates in the hold." }
+        return Fitting { bit: RACK, note: note, name: "Cargo rack", benefit: "Carry six crates in the hold." }
     }
     if part == NET {
-        return Fitting { bit: NET, name: "Drift net", benefit: "Catch six food in one watch." }
+        return Fitting { bit: NET, note: note, name: "Drift net", benefit: "Catch six food in one watch." }
     }
-    Fitting { bit: PANTRY, name: "Ice chest", benefit: "Fill the locker and raise its limit to fourteen." }
+    Fitting { bit: PANTRY, note: note, name: "Ice chest", benefit: "Fill the locker and raise its limit to fourteen." }
 }
 
 fn survey_report(v: Voyage) -> str {
     let out = "\nCoastal survey"
     for port in [1u64, 3u64, 5u64] {
         out.push("\n  $port ${port_name(port)}  ")
-        if (v.visited & (1u64 << port)) == 0 {
+        let find = entry(v, port)
+        if find.state == UNSEEN {
             out.push("unexplored")
             continue
         }
-        let part = fitting(discovery(v.seed, port))
+        let part = fitting(find.part)
         out.push(part.name)
         let destination = port_name(channel_to(port))
-        if unsounded(v, port) {
+        if find.state == FOUND {
             out.push("  /  opens $destination channel")
             if port == v.port && outcome(v) == UNDERWAY {
                 out.push("\n    d fit for 1 ${item_name(port / 2)} and 1 watch. ${part.benefit}")
                 out.push("\n    D sell for 6 crowns in 2 watches. No crate needed.")
             }
-        } else if (v.gear & part.bit) != 0 {
+        } else if find.state == FITTED {
             out.push("  /  fitted, $destination channel open")
         } else {
             out.push("  /  sold, $destination channel open")

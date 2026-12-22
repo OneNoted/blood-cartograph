@@ -12,6 +12,7 @@ fn usage() -> str {
     let text = "Light the three beacons and return to Hearth by watch $LIMIT."
     text.push("\nStart LOG with s for a coastal survey. Fit gear (d) or sell it (D) at the three reefs.")
     text.push("\n  cartograph guide [--json]        read the island directory")
+    text.push("\n  cartograph field SEED LOG        open a survey field notebook")
     text.push("\n  cartograph recap SEED [LOG]      tally time, trade and ribbons")
     text.push("\n  cartograph hint SEED [LOG]       ask the first mate")
     text.push("\n  cartograph chart SEED [WATCH]    print the sailing chart")
@@ -44,7 +45,7 @@ fn dispatch() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { Inv
             return 0u8
         }
     }
-    if (cmd == "hint" || cmd == "recap") && std.sys.Env.arg(3) is .None {
+    if (cmd == "hint" || cmd == "recap" || cmd == "field") && std.sys.Env.arg(3) is .None {
         let seed = number(std.sys.Env.arg(1) ?? "", 65535)?
         let log = std.sys.Env.arg(2) ?? ""
         if cmd == "recap" {
@@ -52,6 +53,10 @@ fn dispatch() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { Inv
             return 0u8
         }
         let v = replay(seed, log)?
+        if cmd == "field" {
+            std.sys.Stdio.println(field_book(v)?)
+            return 0u8
+        }
         if outcome(v) != UNDERWAY { fail Invalid { why: reason(OVER) } }
         std.sys.Stdio.println(advice(suggestion(v)))
         return 0u8

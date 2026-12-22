@@ -38,6 +38,10 @@ run = "node tools/check_chart.mjs"
 depends = ["wasm"]
 run = "node tools/postcard.mjs --voyage"
 
+[tasks.field-card]
+depends = ["wasm"]
+run = "node tools/postcard.mjs --field"
+
 [tasks.game]
 depends = ["wasm"]
 run = "node tools/game.mjs"
