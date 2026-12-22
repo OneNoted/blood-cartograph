@@ -92,6 +92,21 @@ Try `mise run run -- resume examples/gannet.wick` followed by `aid` and `recap`.
 
 The storm charts change light with the watch. The first light you restore casts a beam over the water. A green marker stays behind where the rescue boat used to be. See [Signals in the rain](docs/releases/v0.5.0.md) for a guided rescue.
 
+## Sail a full year
+
+Start `mise run run -- helm 17 c` for four linked seasons. Sail the spring mail, summer coastal survey, autumn relief and winter survey on one chart. Each safe return banks that season’s score. Complete all four to finish the year.
+
+Before the next voyage, hire one specialist or type `next season`. Pay wages once. Half the remaining crowns, rounded down and capped at eight, go on top of the next season’s 18 crowns. The specialists stay aboard. The cargo, discoveries, beacons and shelters reset.
+
+| Helm order | Key | Crowns | Effect |
+| --- | --- | ---: | --- |
+| hire carpenter | C | 6 | Ada adds two crate spaces, even with a rack |
+| hire cook | K | 8 | Pimm brings twelve food and adds two locker spaces |
+| hire keeper | L | 11 | Orla lights beacons instantly with the same supplies |
+| next season | X | 0 | Keep more of your earnings |
+
+Try `mise run run -- helm 17 cowg6l1o+2l3g4wl.....0` to start with spring safely behind you. Type `hire cook`, check the provisions, then `undo` to compare another hire. Save the whole year with `save year.wick`. The 512-order limit applies to the whole campaign.
+
 ## Ask the pilot
 
 At the helm, `route 4` previews travel to Rime. `go 4` takes the quickest safe route. `coast 4` uses the least food, then breaks ties by time. Both append ordinary orders to your log. To plan outside the helm use `mise run run -- plan 8 4` or `mise run run -- plan 17 2 6`. The last argument is an optional log.

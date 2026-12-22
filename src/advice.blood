@@ -67,7 +67,7 @@ pub fn suggestion(v: Voyage) -> Tip {
         let dest = (i + 1) * 2
         if lit(v, dest) { continue }
         let route = course(routes, dest, false)
-        if !route.found || v.watch + route.elapsed + 1 >= deadline(v) { continue }
+        if !route.found || v.watch + route.elapsed + service_time(v) >= deadline(v) { continue }
         let score = route.elapsed
         let bill = shipment(dest)
         if v.cargo[bill.first] == 0 { score += LIMIT }
@@ -99,7 +99,8 @@ pub fn suggestion(v: Voyage) -> Tip {
         for dest in 1..PORTS {
             if !unsounded(v, dest) && !(tower(dest) && !lit(v, dest)) { continue }
             let candidate = course(alternate, dest, false)
-            if candidate.found && v.watch + candidate.elapsed + 1 < deadline(v) {
+            let time = if tower(dest) { service_time(v) } else { 1u64 }
+            if candidate.found && v.watch + candidate.elapsed + time < deadline(v) {
                 return Tip { kind: REFILL }
             }
         }

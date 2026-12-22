@@ -26,7 +26,7 @@ copy struct Record {
 
 fn award(mut r: Record, v: Voyage) {
     if outcome(v) != SAFE { return }
-    r.score = 100 + (deadline(v) - v.watch) * 10 + v.coins * 2 + r.quays * 5 + rescues(v) * 20
+    r.score = season_points(v, r.quays)
     if r.helped >= 2 { r.ribbons += 128 }
     if v.watch <= 22 { r.ribbons += 1 }
     if r.quays == PORTS { r.ribbons += 2 }
@@ -41,11 +41,16 @@ fn audit(mut v: Voyage, log: [u8]) -> Record {
     let r = Record {}
     if v.seed > 65535 || log.len() > MAX_ORDERS { return Record { error: BAD_REQUEST } }
     for i in 0..log.len() {
+        let season = v.season
         let funds = v.coins
         let watch = v.watch
         let key = log[i]
         let code = act(mut v, key)
         if code != OK { return Record { error: ((i + 1) * 256 + code).to_u32() } }
+        if v.season != season {
+            r = Record {}
+            continue
+        }
         if funds > v.coins { r.spent += funds - v.coins }
         else { r.received += v.coins - funds }
         if key >= '0' && key <= '6' {
@@ -62,9 +67,7 @@ fn audit(mut v: Voyage, log: [u8]) -> Record {
         if key == '+' { r.resupplied += 1 }
         if key == '.' { r.waiting += 1 }
     }
-    for port in 0..PORTS {
-        if (v.visited & (1u64 << port)) != 0 { r.quays += 1 }
-    }
+    r.quays = quay_count(v)
     award(mut r, v)
     r
 }
@@ -114,6 +117,10 @@ pub fn recap(seed: u64, log: str) -> str fails { Invalid } {
         fail Invalid { why: "order $index: $why" }
     }
     let text = "Chart $seed   /   Watch ${v.watch}   /   ${log.len()} orders"
+    if v.season != 0 {
+        text.push(roster(v))
+        text.push("\nThis season’s accounts")
+    }
     text.push("\nCrossings ${r.crossings}, harbors ${r.quays}, watches at sea ${r.sailing}, waiting ${r.waiting}")
     text.push("\nCrates bought ${r.bought}, sold ${r.sold}. Fishing trips ${r.fished}, food purchases ${r.resupplied}.")
     text.push("\nCrowns received ${r.received}, spent ${r.spent}, remaining ${v.coins}.")

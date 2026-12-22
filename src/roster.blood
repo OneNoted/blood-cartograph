@@ -1,0 +1,62 @@
+namespace cartograph
+
+struct Specialist {
+    role: u64,
+    name: str,
+    trade: str,
+    effect: str,
+    key: str,
+    fee: u64,
+}
+
+fn specialists() -> Vec<Specialist> {
+    [
+        Specialist {
+            role: CARPENTER, name: "Ada", trade: "carpenter", key: "C", fee: wages(CARPENTER),
+            effect: "Carry two extra crates, even with a cargo rack.",
+        },
+        Specialist {
+            role: COOK, name: "Pimm", trade: "cook", key: "K", fee: wages(COOK),
+            effect: "Start each season with twelve food. Store two extra meals.",
+        },
+        Specialist {
+            role: KEEPER, name: "Orla", trade: "keeper", key: "L", fee: wages(KEEPER),
+            effect: "Light beacons without spending a watch.",
+        },
+    ]
+}
+
+fn season_name(season: u64) -> str {
+    match season {
+        1 => "Spring",
+        2 => "Summer",
+        3 => "Autumn",
+        4 => "Winter",
+        _ => "",
+    }
+}
+
+fn roster(v: Voyage) -> str {
+    let text = ""
+    if v.season == 0 { return text }
+    text.push("\n${season_name(v.season)}   /   Season ${v.season} of 4   /   ${campaign_points(v)} points this year")
+    for s in specialists() {
+        if aboard(v, s.role) { text.push("\n  ${s.name} the ${s.trade}   ${s.effect}") }
+    }
+    if shore_leave(v) {
+        text.push("\nBefore ${season_name(v.season + 1)}, hire one specialist or skip with X.")
+        text.push("\nCarry half of your spare crowns into next season, up to eight.")
+        for s in specialists() {
+            if aboard(v, s.role) { continue }
+            let next = v
+            let code = handover(mut next, s.role)
+            let status = if code == OK { "start with ${next.coins}" } else { reason(code) }
+            text.push("\n  ${s.key} hire ${s.trade}   ${s.fee} crowns, $status. ${s.effect}")
+        }
+        let keep = v
+        let _ = handover(mut keep, 0)
+        text.push("\n  X next season   start with ${keep.coins} crowns")
+    }
+    if outcome(v) == SAFE && v.season == 4 { text.push("\nFOUR SEASONS HOME. The last mail boat is in port.") }
+    text
+}

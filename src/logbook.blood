@@ -21,6 +21,8 @@ pub fn reason(error: u64) -> str {
     if error == SECURED { return "this crew is already safe" }
     if error == NEED_AID { return "missing the requested relief supplies" }
     if error == NEED_MEAL { return "the stranded crew needs one food" }
+    if error == NOT_ASHORE { return "hire between seasons after returning home safe" }
+    if error == ENLISTED { return "specialist already aboard" }
     "unknown command"
 }
 
@@ -89,6 +91,7 @@ fn report(v: Voyage) -> str {
     if surveying(v) { out.push(survey_report(v)) }
     if stormy(v) { out.push(storm_report(v)) }
     if result == SAFE { out.push("\nHOME SAFE. Three beams guide the mail fleet into Hearth.") }
+    if v.season > 0 { out.push(roster(v)) }
     if result == FOG { out.push("\nFOGBOUND. The last bell sounds. The fleet turns back.") }
     if result == ADRIFT { out.push("\nADRIFT. The crew ran out of food at sea.") }
     if result == UNDERWAY {
@@ -106,7 +109,8 @@ fn report(v: Voyage) -> str {
 }
 
 fn controls(v: Voyage) -> str {
-    let text = "0-6 sail   . wait   l light (+8 crowns, 1 watch)   + buy 6 food (4 crowns)"
+    let cost = if service_time(v) == 0 { "instant" } else { "1 watch" }
+    let text = "0-6 sail   . wait   l light (+8 crowns, $cost)   + buy 6 food (4 crowns)"
     text.push("\no/g/w buy oil/glass/wick   O/G/W sell   f fish (+${catch_size(v)} food in ${fishing_time(v)})")
     text
 }

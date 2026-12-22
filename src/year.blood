@@ -1,0 +1,73 @@
+namespace cartograph
+
+const NOT_ASHORE: u64 = 22
+const ENLISTED: u64 = 23
+
+const CARPENTER: u64 = 1
+const COOK: u64 = 2
+const KEEPER: u64 = 4
+
+pub fn shore_leave(v: Voyage) -> bool {
+    v.season > 0 && v.season < 4 && outcome(v) == SAFE
+}
+
+pub fn aboard(v: Voyage, role: u64) -> bool {
+    (v.crew & role) != 0
+}
+
+fn service_time(v: Voyage) -> u64 {
+    if aboard(v, KEEPER) { 0 } else { 1 }
+}
+
+fn quay_count(v: Voyage) -> u64 {
+    let count = 0u64
+    for port in 0..PORTS {
+        if (v.visited & (1u64 << port)) != 0 { count += 1 }
+    }
+    count
+}
+
+fn season_points(v: Voyage, quays: u64) -> u64 {
+    if outcome(v) != SAFE { return 0 }
+    100 + (deadline(v) - v.watch) * 10 + v.coins * 2 + quays * 5 + rescues(v) * 20
+}
+
+pub fn campaign_points(v: Voyage) -> u64 {
+    v.banked + season_points(v, quay_count(v))
+}
+
+fn appointment(key: u8) -> u64 {
+    if key == 'C' { return CARPENTER }
+    if key == 'K' { return COOK }
+    if key == 'L' { return KEEPER }
+    0
+}
+
+fn wages(role: u64) -> u64 {
+    if role == CARPENTER { return 6 }
+    if role == COOK { return 8 }
+    if role == KEEPER { return 11 }
+    0
+}
+
+fn handover(mut v: Voyage, role: u64) -> u64 {
+    if !shore_leave(v) { return NOT_ASHORE }
+    if aboard(v, role) { return ENLISTED }
+    let fee = wages(role)
+    if v.coins < fee { return POOR }
+    let reserve = (v.coins - fee) / 2
+    let next = voyage(v.seed)
+    next.started = true
+    next.season = v.season + 1
+    next.charter = match next.season {
+        2 => SURVEY,
+        3 => RELIEF,
+        _ => WINTER,
+    }
+    next.crew = v.crew | role
+    next.banked = campaign_points(v)
+    next.coins += if reserve < 8 { reserve } else { 8 }
+    if aboard(next, COOK) { next.food = stores(next) }
+    v = next
+    OK
+}

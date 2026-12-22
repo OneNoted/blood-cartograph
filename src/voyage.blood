@@ -37,6 +37,9 @@ copy struct Voyage {
     sites: u64 = 0,
     gear: u64 = 0,
     shelters: u64 = 0,
+    season: u64 = 0,
+    crew: u64 = 0,
+    banked: u64 = 0,
 }
 
 pub fn voyage(seed: u64) -> Voyage {
@@ -85,7 +88,7 @@ fn ignite(mut v: Voyage) -> u64 {
     v.cargo[b] -= 1
     v.lights = v.lights | bill.lamp
     v.coins += 8
-    v.watch += 1
+    v.watch += service_time(v)
     OK
 }
 
@@ -108,13 +111,23 @@ fn sail(mut v: Voyage, to: u64) -> u64 {
 }
 
 pub fn act(mut v: Voyage, key: u8) -> u64 {
-    if outcome(v) != UNDERWAY { return OVER }
+    if outcome(v) != UNDERWAY {
+        let role = appointment(key)
+        if (key == 'X' || role != 0) && shore_leave(v) { return handover(mut v, role) }
+        return OVER
+    }
     let result = order(mut v, key)
     if result == OK { v.started = true }
     result
 }
 
 fn order(mut v: Voyage, key: u8) -> u64 {
+    if key == 'c' {
+        if v.started { return DEPARTED }
+        v.season = 1
+        return OK
+    }
+    if key == 'X' || appointment(key) != 0 { return NOT_ASHORE }
     if key == 's' || key == 'b' || key == 'r' {
         if v.started { return DEPARTED }
         v.charter = if key == 'b' { RELIEF } else if key == 'r' { WINTER } else { SURVEY }

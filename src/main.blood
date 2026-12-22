@@ -12,6 +12,7 @@ fn usage() -> str {
     let text = "Light the three beacons and return to Hearth by watch $LIMIT."
     text.push("\nStart LOG with s for a coastal survey. Fit gear (d) or sell it (D) at the three reefs.")
     text.push("\nStart with b for storm relief or r for a winter survey. Give aid with a.")
+    text.push("\nStart with c for all four seasons. Hire one specialist after each safe return.")
     text.push("\n  cartograph rescue SEED LOG       plan a full response to a distress call")
     text.push("\n  cartograph weather SEED LOG      read the forecast and relief calls")
     text.push("\n  cartograph guide [--json]        read the island directory")
