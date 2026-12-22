@@ -22,6 +22,7 @@ struct Directory {
     opening: str,
     epilogue: str,
     charters: Vec<Charter>,
+    campaign: Charter,
     specialists: Vec<Specialist>,
     letters: Vec<Letter>,
 }
@@ -99,6 +100,7 @@ pub fn directory() -> Directory {
         opening: opening(),
         epilogue: epilogue(),
         charters: charters(),
+        campaign: campaign(),
         specialists: specialists(),
         letters: [letter(1), letter(2), letter(3), letter(4)],
     }

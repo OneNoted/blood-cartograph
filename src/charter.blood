@@ -28,3 +28,10 @@ pub fn charters() -> Vec<Charter> {
         },
     ]
 }
+
+fn campaign() -> Charter {
+    Charter {
+        name: "Four seasons", orders: "c",
+        brief: "Link all four voyages. Hire a crew and restore Hearth’s tide clock along the way.",
+    }
+}

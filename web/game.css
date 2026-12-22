@@ -268,6 +268,70 @@ dialog p { margin: 12px 0 }
 .signal b { font-size: .88em; color: #355747 }
 .signal p { margin: 6px 0 0; font: italic 1.07em/1.35 var(--serif) }
 
+.year-open {
+    position: absolute;
+    left: 2%;
+    bottom: 3%;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: .45em;
+    border-radius: 6px;
+    background: #103445f0;
+    border: 1px solid #d5bd85;
+    color: #ffe8ac;
+    font: bold clamp(10px, 1.65cqw, 17px) var(--sans);
+    padding: .5em .76em;
+}
+.year-open svg { width: 1.35em; height: 1.35em }
+.year-open:hover { border-color: white; background: #184a5d }
+@container (max-width: 535px) {
+    .year-open { width: 32px; height: 32px; justify-content: center; padding: 0 }
+    .year-open svg { width: 19px; height: 19px }
+    .year-open span { display: none }
+}
+.order.dispatch { background: #ffe6aa; border-color: #b88642; color: #74411f }
+dialog:has(.offers, .annual) { width: min(558px, 95vw) }
+.offers p, .offers h3, .annual h3 { margin: 8px 0 }
+.offers h3, .annual h3 { flex-wrap: wrap }
+.offers .order, .annual .order { white-space: normal }
+.member { display: flex; align-items: center; gap: 16px; text-align: left; width: 100% }
+.member canvas, .letter canvas { width: min(21%, 82px); height: auto; flex-shrink: 0 }
+.offer {
+    padding: 10px 12px;
+    margin: 10px 0;
+    border-radius: 9px;
+    border: 1px solid #bba06a;
+    box-shadow: 0 2px #cbb482;
+    background: #fff5d9;
+    font-size: .94em;
+}
+.offer:hover:not(:disabled) { background: #fff9ec; border-color: #106457 }
+.offer:disabled { filter: grayscale(.85); opacity: .76; box-shadow: none }
+.offer > span { flex-grow: 1 }
+.offer b { font: bold 1.3em var(--serif) }
+.offer strong { display: inline-flex; align-items: center; float: right; gap: .25em }
+.offer svg { width: 1.4em; height: 1.4em }
+.offer span span { display: block; font-weight: normal; margin: .25em 0 }
+.offer small { color: #14615b; font-size: .92em }
+.clock-shelf { display: flex; align-items: start; text-align: center; margin: 9px 0 }
+.clock-shelf div { flex: 1; min-width: 0; color: #4a6061; font-weight: bold; font-size: .83em }
+.clock-shelf .fitted { color: #14615b }
+.clock-shelf canvas { width: min(95%, 85px); height: auto; margin: auto }
+.year-entry { padding: 12px 0; border-top: 1px solid var(--rule) }
+.year-entry:first-of-type { margin-top: 15px }
+.year-entry summary { cursor: pointer; font: bold 1.18em var(--serif); color: #13434a }
+.year-entry summary span { color: #106457; font: bold .8em var(--sans); float: right }
+.year-entry .letter { display: flex; gap: 12px; align-items: center; margin: 12px 0 }
+.letter p { margin: 0; font: italic 1.1em/1.35 var(--serif) }
+.letter b { display: block; margin-top: 5px; font-size: .92em }
+.year-entry .order { margin: 0 }
+.year-end { gap: 9px; width: 100% }
+.year-end canvas { width: min(58%, 190px); height: auto; margin: 0 auto }
+.year-end h2 { font-size: 2.2em; margin: 0 }
+.replay-year { display: flex; align-items: center; gap: 10px }
+.replay-year canvas { width: 78px; height: auto }
+
 .weather-open {
     position: absolute;
     top: 2.3%;
@@ -325,6 +389,26 @@ dialog:has(.field) h2 { margin-right: 28px }
     .gauges { gap: 23px }
     .mast { margin-bottom: 12px }
 }
+@media (min-width: 841px) {
+    .ledger:has(> .order + .order) .supplies {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+    }
+    .ledger:has(> .order + .order) .supplies h3 { grid-column: 1 / -1; margin-bottom: 2px }
+    .ledger:has(> .order + .order) .supplies .order {
+        flex-direction: column;
+        font-size: .89em;
+        white-space: normal;
+        gap: 4px;
+        padding: 6px 2px;
+    }
+    .ledger:has(> .order + .order) .place p { min-height: 0 }
+}
+@media (min-width: 841px) and (max-height: 810px) {
+    .ledger:has(> .order + .order) { gap: 9px }
+    .ledger:has(> .order + .order) .order { padding-block: 6px }
+}
 @media (max-width: 1030px) {
     .gauges { gap: 16px }
     .gauges svg { width: 24px; height: 24px }
@@ -369,6 +453,12 @@ dialog:has(.field) h2 { margin-right: 28px }
     footer { font-size: 13px; align-items: start; margin-top: 12px }
 }
 @media (max-width: 590px) {
+    .offer { gap: 9px; padding: 8px }
+    .offer b { font-size: 1.18em }
+    .year-entry summary span { display: block; float: none; margin: 5px 0 }
+    .annual .letter { gap: 8px; align-items: start }
+    .year-end canvas { width: 125px }
+    .clock-shelf div { font-size: .81em }
     .port { width: 23%; font-size: clamp(10px, 2.85cqw, 13px) }
     .port span { border-radius: 4px; padding: 1px 4px; gap: 3px; bottom: -7%; line-height: 1.2 }
     .port kbd { display: none }

@@ -17,11 +17,16 @@ function amount(n, label) {
 }
 
 function reviewNote(v) {
-    if (v.log === v.charter.orders) return "Departure from Hearth"
+    if (v.log === v.journey.orders) return "Departure from Hearth"
     const key = v.log.at(-1)
     if (v.result === 3) return "Lost at sea"
     if (/[0-6]/.test(key)) return "Sailed to " + crew(v.port)
     if (key === "d" || key === "D") return reefNews(visit(v, v.port))
+    if (key === "p") return (v.year.parcel === 1 ? "Collected " : "Delivered ") + v.year.letter.case_name
+    if (v.year && v.log.length === v.start) {
+        const name = directory.specialists.find(s => s.key === key)?.name
+        return name ? "Hired " + name : "Kept the crew"
+    }
     if (key === "a") return "Helped " + ports[v.port].launch + " at " + crew(v.port)
     if (key === "l") return "Lit " + crew(v.port)
     if (key === "f") return "Fished for food"
@@ -43,6 +48,7 @@ function seek(index, play = false) {
     el("ports").innerHTML = harborLabels(step, step.port)
     el("mission").innerHTML = commission(step)
     el("gauges").innerHTML = gauges(step)
+    el("charter").textContent = seasonTitle(step) + " ▾"
     el("scrub").value = index
     el("order-index").textContent = `Order ${index} of ${state.log.length}`
     el("step-note").textContent = reviewNote(step)
@@ -51,29 +57,31 @@ function seek(index, play = false) {
         <p>${amount(f.crossings, "crossing")} · ${watchText(f.sea)} at sea</p>
         <p>${amount(f.visited, "harbor")} · ${amount(f.bought, "purchase")} · ${amount(f.sold, "sale")}</p>
         <p>${amount(f.earned, "crown")} earned · ${f.spend} spent</p>
+        ${step.year ? `<div class="replay-year">${yearArt("clock")}<b>${step.year.total} points this year</b></div>` : ""}
         ${f.score ? honor(step) : ""}`
-    document.querySelector("[data-do=prev]").disabled = index === state.charter.orders.length
+    illustrate(el("readout"), step)
+    document.querySelector("[data-do=prev]").disabled = index === state.journey.orders.length
     document.querySelector("[data-do=next]").disabled = index === state.log.length
     document.querySelector("[data-do=auto]").textContent = playback.play ? "Pause" : "Play"
     announce("Replay only. Your voyage stays at watch " + state.watch + ".")
     draw(now)
 }
 
-function review() {
+function review(position = state.journey.orders.length) {
     dialog.close()
     for (const part of document.querySelectorAll("header,.atlas,.chart-id")) part.inert = true
     el("ledger").innerHTML = `<div class="place"><div class="minor">Voyage replay</div>
         <h2>Chart ${state.seed}</h2><p id="step-note" aria-live="polite"></p></div>
         <div class="transport">
             <label id="order-index" for="scrub"></label>
-            <input id="scrub" type="range" min="${state.charter.orders.length}" max="${state.log.length}" step="1">
+            <input id="scrub" type="range" min="${state.journey.orders.length}" max="${state.log.length}" step="1">
             <div><button class="order" data-do="prev">Previous</button>
                 <button class="order" data-do="auto">Play</button>
                 <button class="order" data-do="next">Next</button></div>
         </div><div id="readout"></div>
         <button class="order primary" data-do="live">Back to voyage</button>`
     el("scrub").addEventListener("input", e => seek(Number(e.target.value)))
-    seek(state.charter.orders.length)
+    seek(position)
     el("scrub").focus({ preventScroll: true })
 }
 
@@ -87,6 +95,6 @@ function live() {
 
 function automatic() {
     const length = playback.step.log.length
-    const position = length === state.log.length ? state.charter.orders.length : length
+    const position = length === state.log.length ? state.journey.orders.length : length
     seek(position, !playback.play)
 }

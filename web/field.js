@@ -9,14 +9,14 @@ function expedition(v) {
         return [{ id, part, done, installed: Boolean(part && gear & part.bit) }]
     }) : []
     const weather = charter.storm ? forecast(v) : {}
-    return { charter, ready, fishTime, catchSize, finds, ...weather }
+    return { charter, ready, fishTime, catchSize, finds, ...weather, ...seasonData(v, charter) }
 }
 
 function voyageForm() {
     return `<form id="new-chart">
         <fieldset><legend>New voyage</legend>
-        ${directory.charters.map((c, i) => `<label class="charter-choice">
-            <input id="charter-${i}" type="radio" name="charter" value="${c.orders}" ${state.charter === c ? "checked" : ""}>
+        ${[...directory.charters, directory.campaign].map((c, i) => `<label class="charter-choice">
+            <input id="charter-${i}" type="radio" name="charter" value="${c.orders}" ${state.journey === c ? "checked" : ""}>
             <span><b>${c.name}</b>${c.brief}</span></label>`).join("")}</fieldset>
         <label for="seed">Chart number from 0 to 65535</label>
         <div class="pair"><input id="seed" name="seed" type="number" min="0" max="65535" step="1" value="${state.seed}" required>

@@ -31,7 +31,7 @@ function harborLabels(v, focus) {
             style="left:${100 * x / canvas.width}%;top:${100 * y / canvas.height}%"
             aria-label="${i} ${port.name}${docked ? ", docked" : ""}" aria-pressed="${i === focus}" ${v.result ? "disabled" : ""}>
             <span>${docked ? icon("anchor") : `<kbd>${i}</kbd>`}${port.name}${lit ? " ✓" : ""}</span></button>`
-    }).join("") + weatherButton(v)
+    }).join("") + weatherButton(v) + yearButton(v)
 }
 
 function commission(v) {
@@ -78,15 +78,16 @@ function atQuay(v) {
     const p = ports[v.port]
     const unlit = p.lamp && !(v.lights & p.lamp)
     const find = visit(v, v.port)
-    const top = find ? reefNews(find) : unlit ? `Needs <b>${pair(p)}</b>. Earn 8 crowns in one watch.` :
+    const timing = v.year?.lighting === 0 ? "instantly" : "in one watch"
+    const top = find ? reefNews(find) : unlit ? `Needs <b>${pair(p)}</b>. Earn 8 crowns ${timing}.` :
         p.lamp ? "The lamp is burning. Its beam points the fleet home." : p.story
     const supply = peek(v, "+"), fish = peek(v, "f")
     const introduction = v.charter.storm ? hint(v) : hint(v).replace("Load ", "Buy ") + " Select the island to plot a route."
-    return harborHeader(v, v.port, v.log !== v.charter.orders ? top : introduction) +
-        rescueAction(v) +
+    return harborHeader(v, v.port, v.log.length !== v.start ? top : introduction) +
+        parcelAction(v) + rescueAction(v) +
         (find ? fieldAction(find) : "") +
         (unlit ? command("l", icon("tower") + "Light beacon", "Light beacon", "primary") : "") +
-        `<div class="market"><h3>Harbor market <span>${icon("crate")} ${quantity(v)}/${v.hold} aboard</span></h3>
+        `<div class="market"><h3>Harbor market <span>${icon("crate")} ${quantity(v)}/${v.hold}${v.year?.parcel === 1 ? " + case" : " aboard"}</span></h3>
         ${goods.map((_, i) => goodsRow(v, i)).join("")}</div>
         <div class="supplies">
             <h3>Crew supplies</h3>
@@ -138,6 +139,7 @@ function routeCard(v, dest) {
 }
 
 function finished(v) {
+    if (v.year) return seasonEnd(v)
     const title = ["", "Home safe", "Fogbound", "Adrift"][v.result]
     const story = ["", "The three beams sweep the sound. One by one the mail boats answer your bell.",
         "The last bell fades in thick fog. The mail fleet has turned back.",

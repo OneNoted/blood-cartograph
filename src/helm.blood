@@ -54,6 +54,14 @@ pub fn revise(book: Journal, line: str) -> Journal fails { Invalid } {
         if choice.code != OK { fail Invalid { why: reason(choice.code) } }
         return journal(book.now.seed, "$log${recovery_keys(choice)}")?
     }
+    if line == "retry" {
+        let start = charters()[book.now.charter].orders.len()
+        if book.now.season > 0 {
+            let a = read_year(book.now.seed, log)?
+            start = a.legs[a.season - 1].start
+        }
+        return journal(book.now.seed, log[0..start])?
+    }
     if line == "undo" {
         if log.len() == 0 { fail Invalid { why: "no orders to undo" } }
         return journal(book.now.seed, log[0..log.len() - 1])?
@@ -64,7 +72,7 @@ pub fn revise(book: Journal, line: str) -> Journal fails { Invalid } {
 fn helm_help() -> str {
     let text = "sail N | wait | light | buy GOOD | sell GOOD | food | fish"
     text.push("\nGoods: oil, glass, wick. Compact orders also work, e.g. ow6l on chart 17.")
-    text.push("\nparcel or p to handle a clock case | year to read the yearbook")
+    text.push("\nparcel or p to handle a clock case | year to read the yearbook | retry to restart this voyage")
     text.push("\ncampaign at departure | hire carpenter, hire cook, hire keeper or next season after a safe return")
     text.push("\nsurvey at departure | field for your notes | fit or salvage at a reef | outfit to buy and fit")
     text.push("\nstorm or winter at departure | weather | aid to help a stranded crew")

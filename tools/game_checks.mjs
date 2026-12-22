@@ -4,6 +4,7 @@ import { resolve } from "node:path"
 import { inGame } from "./browser.mjs"
 import { checkSurvey } from "./survey_checks.mjs"
 import { checkStorm } from "./storm_checks.mjs"
+import { checkCampaign } from "./campaign_checks.mjs"
 
 await inGame(async ({ command, size, evaluate, click, key, shot, navigate, folder }) => {
     const capture = name => process.argv.includes("--shots") && shot(name)
@@ -176,6 +177,7 @@ await inGame(async ({ command, size, evaluate, click, key, shot, navigate, folde
     const kit = { click, key, button, direct, order, evaluate, agree, fit, widths, size, capture, navigate }
     await checkSurvey(kit)
     await checkStorm(kit)
+    await checkCampaign({ ...kit, seek, upload })
     await button("book")
     await click("#quiet")
     await button("close")

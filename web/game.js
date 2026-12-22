@@ -15,7 +15,10 @@ function remember() {
 }
 
 function announce(text = "") {
-    el("news").textContent = text || (state.log === state.charter.orders ? "Trade in crowns. Each watch at sea costs one food." : hint(state)) || "Voyage complete. Open the logbook to keep a copy."
+    const intro = state.year ? "Mara sent a letter. Open the yearbook (Y) to see this season’s delivery." :
+        "Trade in crowns. Each watch at sea costs one food."
+    el("news").textContent = text || (state.log.length === state.start ? intro : hint(state)) ||
+        "Voyage complete. Open the logbook to keep a copy."
 }
 
 function draw(now) {
@@ -50,8 +53,9 @@ function display(message) {
     el("ports").innerHTML = harborLabels(state, target)
     el("mission").innerHTML = commission(state)
     el("ledger").innerHTML = state.result ? finished(state) : target === state.port ? atQuay(state) : routeCard(state, target)
-    document.querySelector("nav [data-do=undo]").disabled = state.log === state.charter.orders
-    el("charter").textContent = state.charter.name + " ▾"
+    document.querySelector("nav [data-do=undo]").disabled = state.log === state.journey.orders
+    el("charter").textContent = seasonTitle(state) + " ▾"
+    illustrate(el("ledger"), state)
     document.querySelector(".chart-id").textContent = "Chart " + state.seed + "  ›"
     announce(message)
     draw(performance.now())
@@ -101,6 +105,8 @@ function act(moves, confirmed = false) {
     const old = state
     let note = ""
     if (moves.endsWith("d") || moves === "D") note = reefNews(visit(next, next.port)) + " "
+    if (moves === "p") note = next.year.parcel === 1 ? "Case stowed. Deliver to " + crew(next.year.drop) + ". " :
+        "Case delivered. Earned 6 crowns. "
     if (moves.endsWith("a")) note = ports[next.port].launch + " is safe. Earned 8 crowns. "
     if (moves === "l") note = crew(state.port) + " is lit. "
     if (moves.length === 1 && /[ogwOGW]/.test(moves)) {
@@ -122,14 +128,15 @@ function modal(title, body) {
     animation = null
     draw(performance.now())
     el("details").innerHTML = `<h2 id="dialog-title">${title}</h2>${body}`
-    dialog.showModal()
+    if (!dialog.open) dialog.showModal()
     dialog.scrollTop = 0
 }
 
 function logbook() {
     modal("Logbook", `<p>Chart ${state.seed} · ${crew(state.port)} · Watch ${state.watch} of ${state.limit}</p>
         <div class="history">${state.log || "No orders yet"}</div>
-        ${state.log !== state.charter.orders ? '<button data-do="review" class="order">Replay voyage</button>' : ""}
+        ${state.year ? '<button data-do="year" class="order">Read yearbook</button>' : ""}
+        ${state.log !== state.journey.orders ? '<button data-do="review" class="order">Replay voyage</button>' : ""}
         ${register(state)}
         <p>${canStore ? "Progress saves in this browser when storage is available." : "Browser storage is off. Save a file before closing."}</p>
         <div class="pair"><button data-do="save" class="order primary">Save file</button>
@@ -144,6 +151,7 @@ function help() {
     modal("How to play", `<p>${state.charter.brief} Each light uses two crates and pays eight crowns.</p>
         <p>Buy its supplies in port. Choose an island or a beacon below the map to plot a route, then press <b>Sail</b>. The pilot includes waits and indirect legs. Each watch at sea costs one food. Fish or buy more before you leave.</p>
         <p>The tide repeats every six watches. The ring of islands stays open. Use the tide to cross the shallows around Hearth. Trade at the sources below to keep your purse full.</p>
+        ${state.year ? "<p>Open the yearbook with Y. Pick up and deliver optional clock cases with P. Each uses one cargo slot and pays six crowns. After a successful season, hire a specialist or keep more of your money.</p>" : ""}
         ${state.charter.storm ? "<p>Use B for the weather forecast. Bring a matching crate and one food to a distressed harbor and press A to help its crew. One rescue is required.</p>" : ""}
         ${state.charter.survey ? "<p>Sail to each misty island, then inspect the wreck. Fit the part using a crate of local produce, or sell it. Both choices open a two-way channel. Press N for field notes.</p>" : ""}
         <h3>Ports of call</h3>
@@ -171,6 +179,7 @@ const actions = {
     close() { dialog.close() },
     book: logbook, help, save: download, review, live, auto: automatic, field, weather,
     choose() { modal("Choose a voyage", voyageForm()) },
+    year: yearbook, hire: nextCrew,
     answer() { answerCall(false) },
     economize() { answerCall(true) },
     fit() { recover(true) },
@@ -179,8 +188,8 @@ const actions = {
     next() { seek(playback.step.log.length + 1) },
     load() { el("import-file").click() },
     previous() { begin(restored(encoder.encode(backup))) },
-    again() { begin(readVoyage(state.seed, state.charter.orders)) },
-    undo() { if (state.log !== state.charter.orders) update(readVoyage(state.seed, state.log.slice(0, -1))) },
+    again() { begin(readVoyage(state.seed, state.log.slice(0, state.start))) },
+    undo() { if (state.log !== state.journey.orders) update(readVoyage(state.seed, state.log.slice(0, -1))) },
     confirm() { dialog.close(); act(pending, true) },
     random() { el("seed").value = crypto.getRandomValues(new Uint16Array(1))[0] },
 }
@@ -189,7 +198,9 @@ document.addEventListener("click", event => {
     const button = event.target.closest("button")
     if (!button || button.disabled) return
     const { port, key, do: action } = button.dataset
-    if (port !== undefined) {
+    if (button.dataset.hire) hire(button.dataset.hire)
+    else if (button.dataset.jump) review(Number(button.dataset.jump))
+    else if (port !== undefined) {
         if (dialog.open) dialog.close()
         select(Number(port))
     } else if (key) act(key)
@@ -233,10 +244,13 @@ document.addEventListener("keydown", event => {
     }
     if (k === "?" || k === "h") help()
     else if (k === "j") logbook()
+    else if (k === "y" && state.year) yearbook()
     else if (k === "n" && state.charter.survey) field()
     else if (k === "b" && state.charter.storm && !state.result) weather()
     else if (k === "u") actions.undo()
+    else if (state.year?.ashore && k === "Enter" && event.target === document.body) nextCrew()
     else if (state.result) return
+    else if (k === "p" && state.year) act(k)
     else if (k === "a" && state.charter.storm) act(k)
     else if (k === "Escape") select(state.port)
     else if (/^[0-6]$/.test(k)) {

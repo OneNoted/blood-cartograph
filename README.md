@@ -17,7 +17,7 @@ Open **build/cartograph.html** directly in a modern browser. All the art, game l
 
 Start by buying oil and wick in Hearth. Select Vesper on the map and follow the gold route. Light the beacon when you arrive. Use the same approach for Gannet and Rime, or sell goods on the way to pay for provisions. Check the arrival prices before you sail.
 
-* Choose **Mail run** under the title to switch charters or try another chart.
+* Choose **Mail run** under the title to switch charters, play a four-season campaign or try another chart.
 * Select an island or press its number. Enter takes the planned route. Escape returns to the current dock.
 * Press O, G or W to buy oil, glass or wick. Hold Shift to sell. Press L to light a beacon, F to fish, + to buy food or period to wait.
 * Press U to undo one order or J for the logbook. The logbook offers new charts, local save files, the previous voyage and reduced motion.
@@ -94,7 +94,7 @@ The storm charts change light with the watch. The first light you restore casts 
 
 ## Sail a full year
 
-Start `mise run run -- helm 17 c` for four linked seasons. Sail the spring mail, summer coastal survey, autumn relief and winter survey on one chart. Each safe return banks that season’s score. Complete all four to finish the year.
+Choose **Four seasons** under the title or start `mise run run -- helm 17 c` for four linked seasons. Sail the spring mail, summer coastal survey, autumn relief and winter survey on one chart. Each safe return banks that season’s score. Complete all four to finish the year.
 
 Before the next voyage, hire one specialist or type `next season`. Pay wages once. Half the remaining crowns, rounded down and capped at eight, go on top of the next season’s 18 crowns. The specialists stay aboard. The cargo, discoveries, beacons and shelters reset.
 
@@ -107,7 +107,9 @@ Before the next voyage, hire one specialist or type `next season`. Pay wages onc
 
 Try `mise run run -- helm 17 cowg6l1o+2l3g4wl.....0` to start with spring safely behind you. Type `hire cook`, check the provisions, then `undo` to compare another hire. Save the whole year with `save year.wick`. The 512-order limit applies to the whole campaign.
 
-Type `year` at the helm to read Mara’s letters, compare the season accounts and see which cases arrived. For structured results, use `mise run run -- year 17 cowg6l1po+2pl3g4wl.....0 --json`. The four leg records give order boundaries and the rewards earned in each season. The ordinary `recap` command focuses on the current leg.
+Open **Yearbook** with Y or type `year` at the helm to read Mara’s letters, compare the season accounts and see which cases arrived. For structured results, use `mise run run -- year 17 cowg6l1po+2pl3g4wl.....0 --json`. The four leg records give order boundaries and the rewards earned in each season. The ordinary `recap` command focuses on the current leg.
+
+Choose **Retry** after a loss or type `retry` at the helm to restart the current season. Earlier scores, supplies for the new season and the current hire survive. Use `undo` at the start of a new season to revisit the hire. [The tide clock](docs/releases/v0.6.0.md) covers the four-season ending.
 
 ### Restore the tide clock
 
@@ -163,7 +165,7 @@ Run `mise run run -- recap 17 owg6l1o+2l3g4wl.....0` or type `recap` at the helm
 
 `mise run run -- trace 17 ow6l` prints CSV. Row zero is the departure state. Later rows include the order's ASCII number. In the lights column, bits 0, 1 and 2 mark Gannet, Rime and Vesper. In visited, bit N marks port N. Results are 0 underway, 1 home safe, 2 fogbound and 3 adrift. Bad logs exit with status 2 and no partial table.
 
-Run `mise run oracle` with Python 3 to compare complete ledgers against an independent circuit planner and exercise save files in a temporary directory. See the [first release notes](docs/releases/v0.1.0.md) for a guided trip.
+Run `mise run oracle` with Python 3 to compare complete ledgers against an independent circuit planner, exercise save files in a temporary directory and verify routes, distress calls and campaign accounts. See the [first release notes](docs/releases/v0.1.0.md) for a guided trip.
 
 ## Engine
 
