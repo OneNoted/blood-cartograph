@@ -11,6 +11,7 @@ fn compact(line: str) -> str {
         "storm" => "b",
         "winter" => "r",
         "campaign" => "c",
+        "first voyage" => "t",
         "parcel" => "p",
         "hire carpenter" => "C",
         "hire cook" => "K",
@@ -54,7 +55,15 @@ pub fn revise(book: Journal, line: str) -> Journal fails { Invalid } {
         if choice.code != OK { fail Invalid { why: reason(choice.code) } }
         return journal(book.now.seed, "$log${recovery_keys(choice)}")?
     }
+    if line == "leave lesson" || line == "rejoin" {
+        if !book.now.lesson { fail Invalid { why: "choose the first voyage on chart 17" } }
+        if line == "leave lesson" { return journal(book.now.seed, log[1..log.len()])? }
+        let c = coach(book.now.seed, log.view_of())
+        if !c.detour { fail Invalid { why: "already on the lesson route" } }
+        return journal(book.now.seed, log[0..c.checkpoint])?
+    }
     if line == "retry" {
+        if book.now.lesson { return journal(book.now.seed, "t")? }
         let start = charters()[book.now.charter].orders.len()
         if book.now.season > 0 {
             let a = read_year(book.now.seed, log)?
@@ -71,6 +80,7 @@ pub fn revise(book: Journal, line: str) -> Journal fails { Invalid } {
 
 fn helm_help() -> str {
     let text = "sail N | wait | light | buy GOOD | sell GOOD | food | fish"
+    text.push("\nfirst voyage on chart 17 | lesson for instructions | rejoin after a detour | leave lesson")
     text.push("\nGoods: oil, glass, wick. Compact orders also work, e.g. ow6l on chart 17.")
     text.push("\nparcel or p to handle a clock case | year to read the yearbook | retry to restart this voyage")
     text.push("\ncampaign at departure | hire carpenter, hire cook, hire keeper or next season after a safe return")
@@ -95,6 +105,8 @@ fn enter(mut book: Journal, line: str) -> bool needs { std.sys.Stdio, std.sys.Fs
         std.sys.Stdio.println(bulletin(book.now)?)
     } else if line == "field" {
         std.sys.Stdio.println(field_book(book.now)?)
+    } else if line == "lesson" {
+        std.sys.Stdio.println(lesson_text(book)?)
     } else if line == "year" {
         std.sys.Stdio.println(annual_report(book.now.seed, book.log)?)
     } else if line == "recap" {
@@ -116,7 +128,7 @@ fn enter(mut book: Journal, line: str) -> bool needs { std.sys.Stdio, std.sys.Fs
         std.sys.Stdio.println("Saved $path")
     } else {
         book = revise(book, line)?
-        std.sys.Stdio.println(report(book.now))
+        std.sys.Stdio.println(helm_report(book))
     }
     true
 }
@@ -133,7 +145,7 @@ fn handle_line(mut book: Journal, bytes: [u8]) -> bool needs { std.sys.Stdio, st
 }
 
 fn helm(mut book: Journal) -> u8 needs { std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError } {
-    std.sys.Stdio.println(report(book.now))
+    std.sys.Stdio.println(helm_report(book))
     std.sys.Stdio.println(helm_help())
     let pending: Vec<u8> = []
     let prompt = "> "

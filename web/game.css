@@ -511,3 +511,28 @@ dialog:has(.field) h2 { margin-right: 28px }
     .trade .order { font-size: 12px; gap: 3px }
     .supplies .order { font-size: 12px }
 }
+
+.learn { text-decoration: underline; text-underline-offset: .15em; color: #155e58 }
+.learn-choice { margin-bottom: 12px }
+.lesson { display: flex; align-items: center; gap: 14px; width: 100% }
+.lesson b { color: #ffda84; text-align: center; font: bold 26px/1 var(--serif); min-width: 39px }
+.lesson small { display: block; font: 12px/1.2 var(--sans) }
+.lesson strong { color: #fff0c8; font: bold clamp(18px, 1.5vw, 23px) var(--serif) }
+.lesson p { font-size: 14px; line-height: 1.28; color: #c1e0db; margin: 3px 0 0 }
+.lesson-actions { display: flex; flex-direction: column; gap: 5px; margin-left: auto }
+.lesson-actions button { min-height: 34px; padding: 6px 9px; white-space: nowrap; border: 1px solid #73a6a1; border-radius: 6px; color: #ffebba; font-size: 13px }
+.lesson-actions button:hover { background: #185363 }
+.order.next-step, .back.next-step { outline: 3px solid #027164; outline-offset: 2px }
+.port.next-step span, .lesson-actions .next-step { outline: 3px solid #ffe083; outline-offset: 3px; background: #166352 }
+.next-step:focus-visible { box-shadow: 0 0 0 6px #ca6f1a }
+@media (max-width: 650px) {
+    .lesson { gap: 9px; padding: 4px }
+    .lesson b { min-width: 30px; font-size: 22px }
+    .lesson p { font-size: 13px }
+    .lesson strong { font-size: 16px }
+}
+@media (max-width: 460px) {
+    .lesson { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 7px }
+    .lesson-actions { grid-column: 2; flex-direction: row; margin-left: 0; gap: 12px }
+    .lesson-actions button { min-height: 30px }
+}

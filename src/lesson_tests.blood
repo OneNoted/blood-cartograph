@@ -1,0 +1,72 @@
+namespace cartograph
+
+test "the highlighted actions follow real pilot routes and win without free supplies" {
+    let v = voyage(17)
+    assert act(mut v, 't') == OK && v.lesson && v.coins == 18 && v.food == 8
+    let log = "t"
+    let pages = directory().lessons
+    assert pages.len() == 16 && directory().training.orders == "t"
+    for index in 0..pages.len() {
+        let prompt = coach(17, log.view_of())
+        assert prompt.error == 0 && prompt.step == index && !prompt.detour && !prompt.complete
+        assert prompt.checkpoint == log.len() && pages[index].detail.len() > 0
+        if prompt.key >= '0' && prompt.key <= '6' {
+            let route = course(plot(v), prompt.key.to_u64() - 48, false)
+            assert route.found && route.length == prompt.waits + 1
+            for i in 0..route.length { assert act(mut v, route.keys[i]) == OK }
+            log.push(directions(route))
+        } else {
+            assert prompt.waits == 0 && act(mut v, prompt.key) == OK
+            log.push(std.text.from_utf8_lossy([prompt.key].view_of()))
+        }
+    }
+    assert log == "towg.6l.1o+.2l.3g4wl.....0"
+    assert coach(17, log.view_of()).complete && v.watch == 22 && v.food == 3 && outcome(v) == SAFE
+    let ordinary = replay(17, log[1..log.len()])?
+    assert ordinary.coins == v.coins && ordinary.food == v.food && ordinary.lights == v.lights
+    assert campaign_points(v) == 252
+}
+
+test "partial tide waits resume inside the same lesson" {
+    let p = coach(17, b"towg")
+    assert p.step == 3 && p.waits == 1 && p.key == '6'
+    let next = coach(17, b"towg.")
+    assert next.step == 3 && next.waits == 0 && next.key == '6'
+    let home = coach(17, b"towg.6l.1o+.2l.3g4wl..")
+    assert home.step == 15 && home.key == '0' && home.waits == 3
+}
+
+test "a detour permits real trades, a checkpoint takes them back and a matching state rejoins" {
+    let b = journal(17, "towg.")?
+    let detour = revise(b, "sell oil")?
+    let point = coach(17, detour.log.view_of())
+    assert point.detour && point.checkpoint == b.log.len() && point.step == 3
+    assert detour.now.coins == 6 && detour.now.cargo[0] == 0
+    assert revise(detour, "rejoin")?.log == b.log
+    let swapped = coach(17, b"twog")
+    assert swapped.step == 3 && !swapped.detour
+    let free = revise(detour, "leave lesson")?
+    assert !free.now.lesson && free.now.coins == 6 && free.log == "owg.O"
+    assert restore(serialize(b))?.now.lesson && revise(b, "retry")?.log == "t"
+}
+
+test "the lesson can recover a loss or accept an alternate victory" {
+    let loss = journal(17, "t6161")?
+    assert outcome(loss.now) == ADRIFT && revise(loss, "rejoin")?.log == "t"
+    assert coach(17, b"towg6l1o+2l3g4wl.....0").complete
+    let guide = lesson_text(journal(17, "towg")?)?
+    assert guide.replace("Vesper", "") != guide && guide.replace("go 6", "") != guide
+}
+
+test "the lesson refuses unrelated charts and invalid logs atomically" {
+    let out = [74u32; 6]
+    assert lesson_status(17u32, b"ow6l", mut out) == NO_PATH
+    assert lesson_status(18u32, b"t", mut out) == 256u32 + LESSON_CHART.to_u32()
+    assert lesson_status(17u32, b"to1", mut out) == 772u32
+    assert out[0] == 74u32 && out[5] == 74u32
+    assert lesson_status(17u32, b"towg", mut out) == 0u32
+    assert out[0] == 3u32 && out[1] == 54u32 && out[2] == 1u32 && out[3] == 4u32
+    let v = voyage(18)
+    assert act(mut v, 't') == LESSON_CHART && !v.started
+    assert act(mut v, 's') == OK && act(mut v, 't') == DEPARTED
+}

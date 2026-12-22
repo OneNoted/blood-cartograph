@@ -83,7 +83,8 @@ function atQuay(v) {
         p.lamp ? "The lamp is burning. Its beam points the fleet home." : p.story
     const supply = peek(v, "+"), fish = peek(v, "f")
     const introduction = v.charter.storm ? hint(v) : hint(v).replace("Load ", "Buy ") + " Select the island to plot a route."
-    return harborHeader(v, v.port, v.log.length !== v.start ? top : introduction) +
+    const first = !v.log ? ' <button class="learn" data-do="learn">Take the first voyage ›</button>' : ""
+    return harborHeader(v, v.port, (v.log.length !== v.start || v.lesson ? top : introduction) + first) +
         parcelAction(v) + rescueAction(v) +
         (find ? fieldAction(find) : "") +
         (unlit ? command("l", icon("tower") + "Light beacon", "Light beacon", "primary") : "") +

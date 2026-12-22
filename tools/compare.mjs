@@ -292,7 +292,7 @@ assert(raw.every(b => b === 71))
 const temp = mkdtempSync(join(tmpdir(), "cartograph-"))
 try {
     for (const path of [ordinaryYear, restoredClock, restoredClock.slice(0, 52)]) crossSave(temp, 17, path)
-    for (const [seed, path] of [[0, ""], [17, "ow6l"], [17, "s..1odf"], [17, "bgw..1oo2l..a"], [17, "r..1od3gdga5wd"], [17, "6161"], [17, "owg6l1o+2l3g4wl.....0"], [65535, ".".repeat(32)]]) {
+    for (const [seed, path] of [[0, ""], [17, "towg.6l.1o+"], [17, "ow6l"], [17, "s..1odf"], [17, "bgw..1oo2l..a"], [17, "r..1od3gdga5wd"], [17, "6161"], [17, "owg6l1o+2l3g4wl.....0"], [65535, ".".repeat(32)]]) {
         crossSave(temp, seed, path)
     }
 } finally {
@@ -307,7 +307,7 @@ for (const path of ["bgw..1oo2l..a3gg+4Gwl5awo+6l0", "rg..1Doo2l3Dgg+4Gwlga+5Dw6
     "r..1od3gdga5wdwww6Wol1o3gg4lf.32l0", "b..6161", "b" + ".".repeat(26)]) {
     frames += compare(17, path)
 }
-for (const path of ["owg6l1o+2l3g4wl.....0", "6161", ".".repeat(32), "oOgGwWf", "s..1odf", "s..1od3gd5wdwww6Wol1o3gg4lf02l.0", "sg..1Doo2l3Dgg+4Gwl5Dw6l+0"]) {
+for (const path of ["towg.6l.1o+.2l.3g4wl.....0", "towg.O", "t6161", "owg6l1o+2l3g4wl.....0", "6161", ".".repeat(32), "oOgGwWf", "s..1odf", "s..1od3gd5wdwww6Wol1o3gg4lf02l.0", "sg..1Doo2l3Dgg+4Gwl5Dw6l+0"]) {
     frames += compare(17, path)
 }
 for (const seed of [0, 1, 8, 17, 65535]) {

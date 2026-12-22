@@ -76,6 +76,10 @@ Four 12-word rows follow. Unreached seasons are all zero. Each row gives the sta
 
 `annual_plate(seed, input, length, output, pixels)` paints a 640 × 160 RGBA sheet in 102,400 words. Four 80 × 80 portraits start at x offsets 0, 96, 192 and 288 on the top row. They show Ada, Pimm, Orla and Mara. The same offsets at y = 80 contain the four case illustrations, highlighted on delivery. Crop 224 × 160 pixels at x = 400 for the clock cabinet. On a Clockmaker finish, the long hand points to the final tide. Ordinary voyages return 254.
 
+## Give sailing lessons
+
+Start the guided mail run with `t` on chart 17. Call `lesson_status(seed, input, length, output, 6)` with room for six 32-bit words. They are the zero-based index into `guide --json`'s lessons, the next ASCII order, the remaining waits before that order, the number of replay bytes at the last checkpoint, a detour flag and a completion flag. On completion the index equals the number of lessons. Do not index the list then. On detour, truncate the log to the checkpoint to rejoin. Drop just the leading `t` to play freely. Return code 254 means that a valid log is outside training. A training order on another chart fails with order code 27.
+
 ## Illustrate the field notebook
 
 `field_plate(seed, input, length, output, pixels)` needs 71,680 words. The transparent RGBA result spans 640 × 112 pixels. Crop 160 × 112 stamps starting at horizontal offsets 16, 240 and 464 for the three survey ports. An undiscovered site shows a question mark. The call returns 254 outside a survey and leaves the surface untouched on errors.

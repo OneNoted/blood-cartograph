@@ -2,6 +2,7 @@ import { strict as assert } from "node:assert"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { inGame } from "./browser.mjs"
+import { checkLesson } from "./lesson_checks.mjs"
 import { checkSurvey } from "./survey_checks.mjs"
 import { checkStorm } from "./storm_checks.mjs"
 import { checkCampaign } from "./campaign_checks.mjs"
@@ -196,6 +197,7 @@ await inGame(async ({ command, size, evaluate, click, key, shot, navigate, folde
     await key("Escape")
     assert.equal(await evaluate("dialog.open"), false)
     const kit = { click, key, button, direct, order, evaluate, agree, fit, widths, size, capture, navigate }
+    await checkLesson(kit)
     await checkSurvey(kit)
     await checkStorm(kit)
     await checkCampaign({ ...kit, seek, upload })

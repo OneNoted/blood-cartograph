@@ -15,6 +15,8 @@ mise run game
 
 Open **build/cartograph.html** directly in a modern browser. All the art, game logic and controls are inside the file. It runs offline with no server or downloads.
 
+Choose **Take the first voyage** at the opening market for a guided trip on chart 17. Follow the outlined controls through sixteen steps. Rejoin rolls back a detour. Leave lesson keeps your trades and crossings. From a terminal, use `mise run run -- helm 17 t` and type `lesson`, `rejoin` or `leave lesson`.
+
 Start by buying oil and wick in Hearth. Select Vesper on the map and follow the gold route. Light the beacon when you arrive. Use the same approach for Gannet and Rime, or sell goods on the way to pay for provisions. Check the arrival prices before you sail.
 
 * Choose **Mail run** under the title to switch charters, play a four-season campaign or try another chart.

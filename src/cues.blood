@@ -43,7 +43,7 @@ fn sound_kind(v: Voyage, key: u8) -> u64 {
     if key == '.' { return TIDE_TICK }
     if key == 'X' || appointment(key) != 0 { return SIGN_ON }
     if key >= '0' && key <= '6' { return CAST_OFF }
-    if key == 0u8 || key == 's' || key == 'r' || key == 'b' || key == 'c' { return OPENING_CHORD }
+    if key == 0u8 || key == 's' || key == 'r' || key == 'b' || key == 'c' || key == 't' { return OPENING_CHORD }
     COINS
 }
 

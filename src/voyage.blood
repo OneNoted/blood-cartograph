@@ -33,6 +33,7 @@ copy struct Voyage {
     visited: u64 = 1,
     adrift: bool = false,
     started: bool = false,
+    lesson: bool = false,
     charter: u64 = MAIL,
     sites: u64 = 0,
     gear: u64 = 0,
@@ -124,6 +125,12 @@ pub fn act(mut v: Voyage, key: u8) -> u64 {
 }
 
 fn order(mut v: Voyage, key: u8) -> u64 {
+    if key == 't' {
+        if v.started { return DEPARTED }
+        if v.seed != TRAINING_SEED { return LESSON_CHART }
+        v.lesson = true
+        return OK
+    }
     if key == 'c' {
         if v.started { return DEPARTED }
         v.season = 1

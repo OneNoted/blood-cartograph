@@ -1,4 +1,5 @@
 function seasonData(v, charter) {
+    if (v.log.startsWith(directory.training.orders)) return firstVoyage(v)
     if (!v.log.startsWith(directory.campaign.orders)) {
         return { journey: charter, start: charter.orders.length }
     }
@@ -33,7 +34,7 @@ function illustrate(scope, v) {
 }
 
 function seasonTitle(v) {
-    if (!v.year) return v.charter.name
+    if (!v.year) return v.journey.name
     if (v.charter.name.startsWith(v.year.letter.title)) return v.charter.name + " · " + v.year.season + "/4"
     return v.year.letter.title + " · " + v.charter.name
 }

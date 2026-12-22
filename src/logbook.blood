@@ -26,6 +26,7 @@ pub fn reason(error: u64) -> str {
     if error == NO_CAMPAIGN { return "start a four-season campaign first" }
     if error == WRONG_QUAY { return "take the case to the port in your manifest" }
     if error == RECEIVED { return "this season’s clock case has arrived" }
+    if error == LESSON_CHART { return "the first voyage uses chart 17" }
     "unknown command"
 }
 

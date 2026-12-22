@@ -15,6 +15,12 @@ function remember() {
 }
 
 function announce(text = "") {
+    if (state.lesson && !playback) {
+        const { complete, detour, page } = state.lesson
+        const title = complete ? "First voyage complete." : detour ? "Off course. Rejoin to undo this detour." : "Next step · " + page.title
+        el("news").textContent = text ? text + " " + title : title
+        return
+    }
     const intro = state.year ? "Mara sent a letter. Open the yearbook (Y) to see this season’s delivery." :
         "Trade in crowns. Each watch at sea costs one food."
     el("news").textContent = text || (state.log.length === state.start ? intro : hint(state)) ||
@@ -52,11 +58,12 @@ function display(message) {
         active.dataset.key ? "[data-key='" + active.dataset.key + "']" : ""
     el("gauges").innerHTML = gauges(state)
     el("ports").innerHTML = harborLabels(state, target)
-    el("mission").innerHTML = commission(state)
+    el("mission").innerHTML = state.lesson ? instruction(state) : commission(state)
     el("ledger").innerHTML = state.result ? finished(state) : target === state.port ? atQuay(state) : routeCard(state, target)
     document.querySelector("nav [data-do=undo]").disabled = state.log === state.journey.orders
     el("charter").textContent = seasonTitle(state) + " ▾"
     illustrate(el("ledger"), state)
+    nextControl(state)
     document.querySelector(".chart-id").textContent = "Chart " + state.seed + "  ›"
     announce(message)
     draw(performance.now())
@@ -116,7 +123,7 @@ function act(moves, confirmed = false) {
             " for " + Math.abs(old.crowns - next.crowns) + " crowns. "
     }
     if (!note && legs.length && !next.result) note = "Docked at " + crew(next.port) + ". "
-    update(next, note ? note + hint(next) : "", legs)
+    update(next, note ? note + (next.lesson ? "" : hint(next)) : "", legs)
     playOrder(next)
     if (!quiet) {
         const stats = ["watch", "tide", "crowns", "food"]
@@ -151,7 +158,7 @@ function logbook() {
 }
 
 function help() {
-    modal("How to play", `<p>${state.charter.brief} Each light uses two crates and pays eight crowns.</p>
+    modal("How to play", `${learnButton()}<p>${state.charter.brief} Each light uses two crates and pays eight crowns.</p>
         <p>Buy its supplies in port. Choose an island or a beacon below the map to plot a route, then press <b>Sail</b>. The pilot includes waits and indirect legs. Each watch at sea costs one food. Fish or buy more before you leave.</p>
         <p>The tide repeats every six watches. The ring of islands stays open. Use the tide to cross the shallows around Hearth. Trade at the sources below to keep your purse full.</p>
         ${state.year ? "<p>Open the yearbook with Y. Pick up and deliver optional clock cases with P. Each uses one cargo slot and pays six crowns. After a successful season, hire a specialist or keep more of your money.</p>" : ""}
@@ -181,6 +188,9 @@ const actions = {
     switch() { economic = !economic; display() },
     close() { dialog.close() },
     book: logbook, help, save: download, review, live, auto: automatic, field, weather,
+    learn() { begin(readVoyage(17, directory.training.orders)) },
+    rejoin() { update(readVoyage(state.seed, state.log.slice(0, state.lesson.checkpoint))) },
+    leave() { update(readVoyage(state.seed, state.log.slice(state.start))) },
     choose() { modal("Choose a voyage", voyageForm()) },
     year: yearbook, hire: nextCrew, sound: toggleSound,
     answer() { answerCall(false) },
