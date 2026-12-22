@@ -262,6 +262,26 @@ dialog p { margin: 12px 0 }
 .motion { display: flex; align-items: center; gap: 7px; margin-top: 16px }
 #file-status { color: #8f351a; font-weight: 700 }
 
+.weather-open {
+    position: absolute;
+    top: 2.3%;
+    left: 50%;
+    translate: -50% 0;
+    border-radius: 12px;
+    background: #123849ed;
+    border: 1px solid #78bcbb;
+    color: #c8f2dc;
+    font: 700 clamp(11px, 1.8cqw, 17px) var(--sans);
+    padding: .36em .74em;
+    z-index: 1;
+}
+.weather-open.stormy, .port.distress span { color: #ffe4a8; background: #763930; border-color: #ffaf7b }
+.weather-open:hover { border-color: white }
+.gale-row { display: grid; grid-template-columns: 19% 34% auto; align-items: center;
+    width: 100%; padding: 7px 3px; border-top: 1px solid var(--rule); text-align: left; font-weight: normal }
+.gale-row:hover:not(:disabled) { background: #fff7db }
+.gale-row .badge { vertical-align: middle; gap: 5px }
+.relief { font-size: .94em; gap: 6px }
 #charter:hover, .notebook-link:hover { text-decoration: underline }
 .notebook-link { color: #ffe198; font-size: .9em; padding: 2px 0 }
 #new-chart { margin-block: 16px 10px }

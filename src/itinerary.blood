@@ -26,6 +26,7 @@ fn describe_route(v: Voyage, route: Route) -> str {
             out.push("\n  ${port_name(port)}")
             if wait > 0 { out.push("  wait $wait") }
             out.push("  leave $time  >  ${port_name(dest)} ${time + leg.duration}")
+            if leg.rough { out.push("   heavy seas") }
             if channel(v, port, dest) { out.push("   survey channel") }
             time += leg.duration
             port = dest

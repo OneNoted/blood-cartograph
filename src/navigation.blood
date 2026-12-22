@@ -4,6 +4,8 @@ copy struct Crossing {
     duration: u64 = 0,
     sill: u64 = 0,
     wait: u64 = 0,
+    barred: bool = false,
+    rough: bool = false,
 }
 
 pub fn tide(watch: u64) -> u64 {
@@ -42,5 +44,7 @@ pub fn channel(v: Voyage, from: u64, to: u64) -> bool {
 
 pub fn crossing(v: Voyage, watch: u64, from: u64, to: u64) -> Crossing {
     if channel(v, from, to) { return Crossing { duration: 2 } }
-    passage(v.seed, watch, from, to)
+    let base = passage(v.seed, watch, from, to)
+    if !stormy(v) || base.duration == 0 { return base }
+    weather_lane(v, watch, from, to, base)
 }

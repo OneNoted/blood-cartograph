@@ -1,0 +1,47 @@
+namespace cartograph
+
+fn storm_report(v: Voyage) -> str {
+    let count = rescues(v)
+    let front = squall(v, v.watch)
+    let text = "\nStorm relief   /   Crews helped $count"
+    if outcome(v) != UNDERWAY { return text }
+    if front.port == 0 { text.push("\n  Clear water until watch ${v.watch + front.remaining}.") }
+    else {
+        text.push("\n  Squall at ${port_name(front.port)} until watch ${v.watch + front.remaining}.")
+        if front.distress {
+            text.push(" Take one ${item_name(front.item)} and one food there.")
+            if front.port == v.port { text.push("\n  a help the crew (+8 crowns, clears the bar for future storms)") }
+        } else {
+            text.push(" The crew is safe and the channel sheltered.")
+        }
+    }
+    text
+}
+
+pub fn bulletin(v: Voyage) -> str fails { Invalid } {
+    if !stormy(v) { fail Invalid { why: "choose a storm charter for a weather report" } }
+    if outcome(v) != UNDERWAY { fail Invalid { why: reason(OVER) } }
+    let text = "Weather signal   /   ${port_name(v.port)} at watch ${v.watch}   /   Last bell ${deadline(v)}"
+    text.push("\nA squall closes one inlet and slows exposed crossings by a watch.")
+    text.push("\nHelp a crew with their requested crate and one food to shelter the port.")
+    text.push("\nWatch   Harbor    Distress signal")
+    let t = v.watch
+    while t < deadline(v) {
+        let front = squall(v, t)
+        let end = t + front.remaining
+        if end > deadline(v) { end = deadline(v) }
+        let span = if end > t + 1 { "$t-${end - 1}" } else { "$t" }
+        text.push("\n$span")
+        for pad in span.len()..5 { text.push(" ") }
+        if front.port == 0 { text.push("   Fair weather") }
+        else {
+            let name = port_name(front.port)
+            text.push("   $name")
+            for pad in name.len()..10 { text.push(" ") }
+            if front.distress { text.push("${item_name(front.item)} + food") }
+            else { text.push("sheltered") }
+        }
+        t = end
+    }
+    text
+}

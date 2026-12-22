@@ -29,7 +29,7 @@ fn relax(mut routes: Plot, index: u64, cost: u64, prior: u64) {
 pub fn plot(v: Voyage) -> Plot {
     let routes = Plot { stops: [Stop {}; 231], horizon: 0 }
     if outcome(v) != UNDERWAY { return routes }
-    routes.horizon = LIMIT - v.watch
+    routes.horizon = deadline(v) - v.watch
     routes.stops[v.port].food = 0
     for elapsed in 0..routes.horizon {
         for port in 0..PORTS {

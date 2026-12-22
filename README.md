@@ -74,6 +74,14 @@ Every survey opens a two-watch channel in both directions. Tarn opens the cut to
 
 Open `field` at the helm or run `mise run run -- field 17 s..1od3gd5wd` to read the recovered notes. Use `mise run field-card -- 17 s..1od3gd5wd` for a transparent PNG of the finds. Two new ribbons reward fitting or selling all three parts before you bring the cutter home.
 
+## Answer a distress call
+
+**Storm relief** gives you 26 watches to help at least one crew, light the beacons and return home. **Winter survey** gives you 32 watches and requires all three reef surveys as well. Choose either from the game title or start `mise run run -- helm 17 b` for relief and `mise run run -- helm 17 r` for winter.
+
+Open the weather signal over the map or press B. Type `weather` at the helm. A squall moves every two watches, closing one harbor's direct connection to Hearth and adding one watch on its exposed coastal lanes. The forecast lists every departure watch. A sheltered survey channel still takes two watches. Sailing time depends on conditions at departure.
+
+Visit the affected harbor during the squall. Bring the requested crate and one food. Press A or type `aid` to help. The crew pays eight crowns and keeps the harbor open during future storms. Ordinary tide limits still apply. Each rescue adds 20 points on safe return. Try `mise run run -- weather 17 bgw..1oo2l..` for an active call at Gannet.
+
 ## Ask the pilot
 
 At the helm, `route 4` previews travel to Rime. `go 4` takes the quickest safe route. `coast 4` uses the least food, then breaks ties by time. Both append ordinary orders to your log. To plan outside the helm use `mise run run -- plan 8 4` or `mise run run -- plan 17 2 6`. The last argument is an optional log.
@@ -104,7 +112,7 @@ This buys oil and wick in Hearth, crosses to Vesper and lights its beacon. Each 
 | `+` | Pay four crowns for six food, up to ten in the locker. |
 | `f` | Fish for two watches to add four food, up to ten. |
 
-Trading and buying food take no time. A crossing with too little food leaves you adrift. You can dock with an empty locker and fish, even if you're broke. Arrive in Hearth with all three lights burning by watch 32 to win. A later arrival loses.
+Trading and buying food take no time. A crossing with too little food leaves you adrift. You can dock with an empty locker and fish, even if you're broke. On a mail run, arrive in Hearth with all three lights burning by watch 32 to win. Other charters also check their extra objectives and deadlines. A later arrival loses.
 
 Use `mise run run -- save new.wick 17 ow6l` to write a log directly. The command `mise run run -- load examples/vesper.wick 1o+` replays the save and three extra orders without editing the file. The WICK1 format stores the seed, up to 512 orders and a tally to catch accidental edits. Restoring a save checks the tally, then repeats the orders to reconstruct the boat and all three beacons.
 

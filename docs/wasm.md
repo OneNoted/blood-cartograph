@@ -24,9 +24,11 @@ Use `advise(seed, input, length, output, 3)` to read a first-mate hint. The thre
 
 Use `debrief(seed, input, length, output, 12)` for twelve 32-bit words. They count watches at sea, completed crossings, waits, crates bought, crates sold, crowns spent, crowns received, fishing trips, food purchases, harbors visited, points and a ribbon mask. A failed crossing counts time at sea. Only a safe return earns points or ribbons. Bit N of the mask corresponds to entry N of `awards` in the field guide.
 
-Use `soundings(seed, input, length, output, 9)` to read nine bytes. The first six give charter (0 mail or 1 survey), surveyed reef mask, installed fitting mask, readiness to return, watches per fishing trip and gross catch. The last three give the parts discovered at Tarn, Limekiln and Thimble in that order. Zero means unrevealed. Reef bits 1, 2 and 4 correspond to those same ports. Part bits 1, 2 and 4 mean rack, net and chest, as in `fittings` in the field guide. A completed reef with no matching installation was sold.
+Use `soundings(seed, input, length, output, 9)` to read nine bytes. The first six give charter (0 mail, 1 survey, 2 relief or 3 winter), surveyed reef mask, installed fitting mask, readiness to return, watches per fishing trip and gross catch. The last three give the parts discovered at Tarn, Limekiln and Thimble in that order. Zero means unrevealed. Reef bits 1, 2 and 4 correspond to those same ports. Part bits 1, 2 and 4 mean rack, net and chest, as in `fittings` in the field guide. A completed reef with no matching installation was sold.
 
 `recovery_plan(seed, input, length, install, output, 6)` returns the checked orders for the wreck in the current port. Set `install` to 1 to fit or 0 to sell. The output bytes contain the order count, two ASCII slots, crowns spent, crowns received and elapsed watches. Fitting includes buying a local crate when needed. A refused recovery returns the order error alone. Check for a terminal outcome before committing the orders.
+
+`storm_calendar(seed, input, length, output, 132)` returns 254 outside a storm charter. Otherwise, read four bytes for the sheltered port mask (bit N for port N), rescue count, current watch and deadline. At offset `4 + watch * 4` read four bytes for the exposed port (zero during a lull), requested good, watches remaining in that front and whether a crew still needs help. The same current shelter mask applies to all rows. Ignore past watches. Entries at and beyond the deadline are zeroed.
 
 ## Exchange save files
 

@@ -14,11 +14,11 @@ const SURVEYED: u64 = 15
 const NEED_CRATE: u64 = 16
 
 fn surveying(v: Voyage) -> bool {
-    v.charter == SURVEY
+    v.charter == SURVEY || v.charter == WINTER
 }
 
 pub fn home_ready(v: Voyage) -> bool {
-    v.lights == 7 && (!surveying(v) || v.sites == 7)
+    v.lights == 7 && (!surveying(v) || v.sites == 7) && (!stormy(v) || v.shelters != 0)
 }
 
 fn reef_bit(port: u64) -> u64 {

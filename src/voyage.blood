@@ -36,6 +36,7 @@ copy struct Voyage {
     charter: u64 = MAIL,
     sites: u64 = 0,
     gear: u64 = 0,
+    shelters: u64 = 0,
 }
 
 pub fn voyage(seed: u64) -> Voyage {
@@ -44,8 +45,8 @@ pub fn voyage(seed: u64) -> Voyage {
 
 pub fn outcome(v: Voyage) -> u64 {
     if v.adrift { return ADRIFT }
-    if home_ready(v) && v.port == 0 && v.watch <= LIMIT { return SAFE }
-    if v.watch >= LIMIT { return FOG }
+    if home_ready(v) && v.port == 0 && v.watch <= deadline(v) { return SAFE }
+    if v.watch >= deadline(v) { return FOG }
     UNDERWAY
 }
 
@@ -91,6 +92,7 @@ fn ignite(mut v: Voyage) -> u64 {
 fn sail(mut v: Voyage, to: u64) -> u64 {
     let leg = crossing(v, v.watch, v.port, to)
     if leg.duration == 0 { return NO_LANE }
+    if leg.barred { return BARRED }
     if leg.wait != 0 { return SHALLOW }
     if leg.duration > v.food {
         v.watch += v.food + 1
@@ -113,11 +115,12 @@ pub fn act(mut v: Voyage, key: u8) -> u64 {
 }
 
 fn order(mut v: Voyage, key: u8) -> u64 {
-    if key == 's' {
+    if key == 's' || key == 'b' || key == 'r' {
         if v.started { return DEPARTED }
-        v.charter = SURVEY
+        v.charter = if key == 'b' { RELIEF } else if key == 'r' { WINTER } else { SURVEY }
         return OK
     }
+    if key == 'a' { return aid(mut v) }
     if key == 'd' || key == 'D' { return sound(mut v, key == 'd') }
     if key >= '0' && key <= '6' { return sail(mut v, key.to_u64() - 48) }
     if key == '.' {

@@ -38,7 +38,8 @@ function compare(seed, path) {
     const [sea, crossings, waits, bought, sold, spend, earned, fish, supplies, visited, score, ribbons] = row
     const values = Array.from(receipt.matchAll(/\d+/g), m => Number(m[0]))
     assert.deepEqual(values.slice(3, 13), [crossings, visited, sea, waits, bought, sold, fish, supplies, earned, spend])
-    assert.equal(values[14] ?? 0, score)
+    const points = Number(receipt.match(/Home safe with (\d+) points/)?.[1] || 0)
+    assert.equal(points, score)
     for (const [i, ribbon] of book.awards.entries()) {
         assert.equal(receipt.includes(ribbon.name), Boolean(ribbons & (1 << i)))
     }
@@ -82,21 +83,19 @@ function circuit(seed) {
 
 function compareMarkets(seed, path) {
     const state = snapshot(seed, path)
+    const limit = row[13]
     assert.equal(engine.outlook(seed, orders, path.length, ptr, 126), 0)
     const board = Buffer.from(raw.subarray(0, 126))
-    assert.equal(engine.harbor_board(seed, orders, path.length, ptr, 98), 0)
-    const here = row.slice(0, 98)
+    const forecasts = Array.from({ length: Math.min(6, limit - state[2]) }, (_, dt) => {
+        log.write(path + ".".repeat(dt))
+        assert.equal(engine.harbor_board(seed, orders, path.length + dt, ptr, 98), 0)
+        return row.slice(0, 98)
+    })
     for (let dest = 0; dest < 7; dest++) {
         const [canReach, elapsed, cost, ...values] = board.subarray(dest * 18, dest * 18 + 18)
         for (let dt = 0; dt < 6; dt++) {
-            assert.equal(engine.forecast(seed, state[2] + dt, state[4], ptr, 98), 0)
-            const lane = row.slice(14 * dest + 5, 14 * dest + 8)
-            if (path.startsWith("s") && !lane[0] && here[14 * dest + 5]) {
-                assert.equal(here[14 * dest + 5], 2)
-                assert.equal(values[9 + dt], 2)
-                continue
-            }
-            const duration = state[2] + dt >= 32 ? 255 : !lane[0] ? 254 : lane[2] ? 0 : lane[0]
+            const lane = forecasts[dt]?.slice(14 * dest + 5, 14 * dest + 8)
+            const duration = !lane ? 255 : !lane[0] ? 254 : lane[2] ? 0 : lane[0]
             assert.equal(values[9 + dt], duration)
         }
         const trip = plan(seed, path, dest, false)
@@ -139,7 +138,7 @@ badRequest(() => engine.passage_plan(0, orders, 0, 7, false, ptr, 35))
 badRequest(() => engine.passage_plan(0, orders, 0, 4, false, ptr, 34))
 
 badRequest(() => engine.outlook(0, orders, 0, ptr, 125))
-for (const path of ["", ".....", "s..1D", "s..1od3gd5wd", "ow6l1", "owg6l1o+2l3g4wl", ".".repeat(31)]) {
+for (const path of ["", ".....", "b", "bgw..1oo2l..a", "r..1od3gd", "b" + ".".repeat(25), "s..1D", "s..1od3gd5wd", "ow6l1", "owg6l1o+2l3g4wl", ".".repeat(31)]) {
     compareMarkets(17, path)
 }
 const book = JSON.parse(native("guide", "--json"))
@@ -200,9 +199,32 @@ for (const [path, install, keys] of [["s..1", true, "od"], ["s..1o", true, "d"],
         assert.doesNotMatch(native("field", 17, log), /Cargo rack/)
     }
 }
+badRequest(() => engine.storm_calendar(17, orders, 0, ptr, 132), 254)
+badRequest(() => engine.storm_calendar(17, orders, 0, ptr, 131))
+for (const seed of [0, 17, 42, 65535]) {
+    for (const path of ["b", "r..."]) {
+        log.write(path)
+        assert.equal(engine.storm_calendar(seed, orders, path.length, ptr, 132), 0)
+        const lines = native("weather", seed, path).split("\n").slice(4)
+        let end = raw[2]
+        for (const line of lines) {
+            const [span, place, request] = line.trim().split(/\s+/)
+            const [first, last = first] = span.split("-").map(Number)
+            assert.equal(first, end)
+            for (let t = first; t <= last; t++) {
+                const [port, item, left, distress] = raw.slice(4 + 4 * t, 8 + 4 * t)
+                assert.equal(place, port ? book.ports[port].name : "Fair")
+                if (distress) assert.equal(request, book.goods[item])
+                assert.equal(Math.min(t + left, raw[3]), last + 1)
+            }
+            end = last + 1
+        }
+        assert.equal(end, raw[3])
+    }
+}
 const temp = mkdtempSync(join(tmpdir(), "cartograph-"))
 try {
-    for (const [seed, path] of [[0, ""], [17, "ow6l"], [17, "s..1odf"], [17, "6161"], [17, "owg6l1o+2l3g4wl.....0"], [65535, ".".repeat(32)]]) {
+    for (const [seed, path] of [[0, ""], [17, "ow6l"], [17, "s..1odf"], [17, "bgw..1oo2l..a"], [17, "r..1od3gdga5wd"], [17, "6161"], [17, "owg6l1o+2l3g4wl.....0"], [65535, ".".repeat(32)]]) {
         crossSave(temp, seed, path)
     }
 } finally {
@@ -211,14 +233,18 @@ try {
 console.log("Save files and damage detection agree in both runtimes")
 
 let frames = 0
+for (const path of ["bgw..1oo2l..a3gg+4Gwl5awo+6l0", "rg..1Doo2l3Dgg+4Gwlga+5Dw6l0",
+    "r..1od3gdga5wdwww6Wol1o3gg4lf.32l0", "b..6161", "b" + ".".repeat(26)]) {
+    frames += compare(17, path)
+}
 for (const path of ["owg6l1o+2l3g4wl.....0", "6161", ".".repeat(32), "oOgGwWf", "s..1odf", "s..1od3gd5wdwww6Wol1o3gg4lf02l.0", "sg..1Doo2l3Dgg+4Gwl5Dw6l+0"]) {
     frames += compare(17, path)
 }
 for (const seed of [0, 1, 8, 17, 65535]) {
     for (let dest = 0; dest < 7; dest++) comparePlan(seed, "", dest)
 }
-for (const path of ["owg6l1o+2l3g4wl", "s..1D", "s..1od3gd5wd"]) {
+for (const path of ["owg6l1o+2l3g4wl", "s..1D", "s..1od3gd5wd", "b", "bgw..1oo2l..a", "r..1od3gd"]) {
     for (let dest = 0; dest < 7; dest++) comparePlan(17, path, dest)
 }
 for (let i = 0; i < 50; i++) frames += circuit(Math.floor(i * 65535 / 49))
-console.log(frames + " replay snapshots and 56 route pairs match native execution")
+console.log(frames + " replay snapshots and 77 route pairs match native execution")

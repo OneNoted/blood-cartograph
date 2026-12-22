@@ -45,5 +45,6 @@ test "each voyage in the directory starts the same charter on the water" {
         let v = replay(17, choices[i].orders)?
         assert v.charter == i && v.watch == 0 && v.port == 0
         assert choices[i].survey == surveying(v)
+        assert choices[i].storm == stormy(v)
     }
 }

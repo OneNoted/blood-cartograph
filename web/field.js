@@ -8,7 +8,8 @@ function expedition(v) {
         const done = Boolean(sites & (1 << p.product))
         return [{ id, part, done, installed: Boolean(part && gear & part.bit) }]
     }) : []
-    return { charter, ready, fishTime, catchSize, finds }
+    const weather = charter.storm ? forecast(v) : {}
+    return { charter, ready, fishTime, catchSize, finds, ...weather }
 }
 
 function voyageForm() {
@@ -25,7 +26,7 @@ function voyageForm() {
 
 function objective(v) {
     const surveyed = v.finds.filter(f => f.done).length
-    const title = v.result === 1 ? "The fleet is home" : v.ready ? "Return to Hearth" : "Survey & light"
+    const title = v.result === 1 ? "The fleet is home" : v.ready ? "Return to Hearth" : v.rescues === 0 ? "Help a crew" : "Survey & light"
     return `<div class="objective"><strong>${title}</strong>
         <button data-do="field" class="notebook-link">${surveyed}/3 reefs · Field notes ›</button></div>`
 }

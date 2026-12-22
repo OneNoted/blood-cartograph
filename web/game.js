@@ -101,6 +101,7 @@ function act(moves, confirmed = false) {
     const old = state
     let note = ""
     if (moves.endsWith("d") || moves === "D") note = reefNews(visit(next, next.port)) + " "
+    if (moves === "a") note = crew(state.port) + " is sheltered. Earned 8 crowns. "
     if (moves === "l") note = crew(state.port) + " is lit. "
     if (moves.length === 1 && /[ogwOGW]/.test(moves)) {
         const changed = old.cargo.findIndex((n, i) => n !== next.cargo[i])
@@ -142,6 +143,7 @@ function help() {
     modal("How to play", `<p>${state.charter.brief} Each light uses two crates and pays eight crowns.</p>
         <p>Buy its supplies in port. Choose an island or a beacon below the map to plot a route, then press <b>Sail</b>. The pilot includes waits and indirect legs. Each watch at sea costs one food. Fish or buy more before you leave.</p>
         <p>The tide repeats every six watches. The ring of islands stays open. Use the tide to cross the shallows around Hearth. Trade at the sources below to keep your purse full.</p>
+        ${state.charter.storm ? "<p>Use B for the weather forecast. Bring a matching crate and one food to a distressed harbor and press A to help its crew. One rescue is required.</p>" : ""}
         ${state.charter.survey ? "<p>Sail to each misty island, then inspect the wreck. Fit the part using a crate of local produce, or sell it. Both choices open a two-way channel. Press N for field notes.</p>" : ""}
         <h3>Ports of call</h3>
         ${ports.map((p, i) => `<button class="directory" data-port="${i}"><strong>${i} ${p.name}</strong>${p.lamp ? pair(p) : p.trade}</button>`).join("")}
@@ -166,7 +168,7 @@ const actions = {
     },
     switch() { economic = !economic; display() },
     close() { dialog.close() },
-    book: logbook, help, save: download, review, live, auto: automatic, field,
+    book: logbook, help, save: download, review, live, auto: automatic, field, weather,
     choose() { modal("Choose a voyage", voyageForm()) },
     fit() { recover(true) },
     salvage() { recover(false) },
@@ -229,8 +231,10 @@ document.addEventListener("keydown", event => {
     if (k === "?" || k === "h") help()
     else if (k === "j") logbook()
     else if (k === "n" && state.charter.survey) field()
+    else if (k === "b" && state.charter.storm && !state.result) weather()
     else if (k === "u") actions.undo()
     else if (state.result) return
+    else if (k === "a" && state.charter.storm) act(k)
     else if (k === "Escape") select(state.port)
     else if (/^[0-6]$/.test(k)) {
         select(Number(k))

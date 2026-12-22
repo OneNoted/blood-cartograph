@@ -11,6 +11,8 @@ const RETURN: u64 = 7
 const LATE: u64 = 8
 const FIND_REEF: u64 = 9
 const SOUND_HERE: u64 = 10
+const OFFER_AID: u64 = 11
+const NEED_RESCUE: u64 = 12
 
 copy struct Tip {
     kind: u64,
@@ -41,6 +43,13 @@ fn shopping(v: Voyage, dest: u64) -> Tip {
 }
 
 pub fn suggestion(v: Voyage) -> Tip {
+    if stormy(v) && v.shelters == 0 {
+        let front = squall(v, v.watch)
+        if front.distress && front.port == v.port {
+            return Tip { kind: OFFER_AID, port: front.port, item: front.item }
+        }
+        if v.lights == 7 && (!surveying(v) || v.sites == 7) { return Tip { kind: NEED_RESCUE } }
+    }
     let routes = plot(v)
     if home_ready(v) && course(routes, 0, false).found { return Tip { kind: RETURN } }
     let best = UNREACHED
@@ -49,7 +58,7 @@ pub fn suggestion(v: Voyage) -> Tip {
         let dest = (i + 1) * 2
         if lit(v, dest) { continue }
         let route = course(routes, dest, false)
-        if !route.found || v.watch + route.elapsed + 1 >= LIMIT { continue }
+        if !route.found || v.watch + route.elapsed + 1 >= deadline(v) { continue }
         let score = route.elapsed
         let bill = shipment(dest)
         if v.cargo[bill.first] == 0 { score += LIMIT }
@@ -63,7 +72,7 @@ pub fn suggestion(v: Voyage) -> Tip {
         for port in [1u64, 3u64, 5u64] {
             if !unsounded(v, port) { continue }
             let route = course(routes, port, false)
-            if !route.found || v.watch + route.elapsed + 1 >= LIMIT { continue }
+            if !route.found || v.watch + route.elapsed + 1 >= deadline(v) { continue }
             if port == v.port { return Tip { kind: SOUND_HERE, port: port, item: port / 2 } }
             if route.elapsed < best {
                 best = route.elapsed
@@ -81,7 +90,7 @@ pub fn suggestion(v: Voyage) -> Tip {
         for dest in 1..PORTS {
             if !unsounded(v, dest) && !(tower(dest) && !lit(v, dest)) { continue }
             let candidate = course(alternate, dest, false)
-            if candidate.found && v.watch + candidate.elapsed + 1 < LIMIT {
+            if candidate.found && v.watch + candidate.elapsed + 1 < deadline(v) {
                 return Tip { kind: REFILL }
             }
         }

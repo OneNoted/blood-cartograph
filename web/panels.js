@@ -27,17 +27,17 @@ function harborLabels(v, focus) {
         const [x, y] = v.centers[i]
         const docked = i === v.port && v.result !== 3
         const lit = port.lamp & v.lights || visit(v, i)?.done
-        return `<button data-port="${i}" class="port ${docked ? "docked" : ""} ${lit ? "burning" : ""}"
+        return `<button data-port="${i}" class="port ${v.front?.distress && v.front.port === i ? "distress" : ""} ${docked ? "docked" : ""} ${lit ? "burning" : ""}"
             style="left:${100 * x / canvas.width}%;top:${100 * y / canvas.height}%"
             aria-label="${i} ${port.name}${docked ? ", docked" : ""}" aria-pressed="${i === focus}" ${v.result ? "disabled" : ""}>
             <span>${docked ? icon("anchor") : `<kbd>${i}</kbd>`}${port.name}${lit ? " ✓" : ""}</span></button>`
-    }).join("")
+    }).join("") + weatherButton(v)
 }
 
 function commission(v) {
     const count = beacons.filter(p => p.lamp & v.lights).length
-    const title = count < beacons.length ? "Light all three beacons" : v.result === 1 ? "The fleet is home" : "Return to Hearth"
-    const main = v.charter.survey ? objective(v) : `<div class="objective"><strong>${title}</strong><span>${count < beacons.length ? "Then return to Hearth" : "Three lights burning"} by watch ${v.limit}</span></div>`
+    const title = v.rescues === 0 ? "Help a crew" : count < beacons.length ? "Light all three beacons" : v.result === 1 ? "The fleet is home" : "Return to Hearth"
+    const main = v.charter.survey ? objective(v) : `<div class="objective"><strong>${title}</strong><span>${count < beacons.length ? "Lights on and home" : "Three lights burning"} by watch ${v.limit}</span></div>`
     return `${main}<div class="towers">${beacons.map(p => {
             const lit = v.lights & p.lamp
             return `<button data-port="${ports.indexOf(p)}" class="lamp ${lit ? "on" : ""}" ${v.result ? "disabled" : ""}>
@@ -79,10 +79,11 @@ function atQuay(v) {
     const unlit = p.lamp && !(v.lights & p.lamp)
     const find = visit(v, v.port)
     const top = find ? reefNews(find) : unlit ? `Needs <b>${pair(p)}</b>. Earn 8 crowns in one watch.` :
-        p.lamp ? `The lantern is burning. ${p.name} is safe.` : p.story
+        p.lamp ? "The lamp is burning. Its beam points the fleet home." : p.story
     const supply = peek(v, "+"), fish = peek(v, "f")
     const introduction = hint(v).replace("Load ", "Buy ") + " Select the island to plot a route."
     return harborHeader(v, v.port, v.log !== v.charter.orders ? top : introduction) +
+        rescueAction(v) +
         (find ? fieldAction(find) : "") +
         (unlit ? command("l", icon("tower") + "Light beacon", "Light beacon", "primary") : "") +
         `<div class="market"><h3>Harbor market <span>${icon("crate")} ${quantity(v)}/${v.hold} aboard</span></h3>
@@ -105,7 +106,9 @@ function routeCard(v, dest) {
     const route = economic ? lean : fast
     const info = v.outlook[dest]
     const find = visit(v, dest)
-    const note = find ? reefNews(find) : port.lamp && !(v.lights & port.lamp) ? `Needs <b>${pair(port)}</b>. ${port.needs.every(i => v.cargo[i]) ? "Both aboard." : "Check your hold before sailing."}` : port.story
+    const storm = route && v.calendar?.[v.watch + route.time]
+    const warning = storm?.port === dest && storm.distress ? `Distress on arrival. Bring ${goods[storm.item]} and one food.` : ""
+    const note = warning || (find ? reefNews(find) : port.lamp && !(v.lights & port.lamp) ? `Needs <b>${pair(port)}</b>. ${port.needs.every(i => v.cargo[i]) ? "Both aboard." : "Check your hold before sailing."}` : port.story)
     const windows = Array.from(info.slice(12)).map(n => `<b>${n === 255 ? "×" : n === 254 ? "–" : n || "·"}</b>`).join("")
     let html = harborHeader(v, dest, note) + `<div class="route"><h3>Direct departures</h3>
         <div class="windows">${windows}</div><small>${info[12] === 254 ? "No direct lane from this harbor." : "Sailing times from now. A dot means closed."}</small></div>`

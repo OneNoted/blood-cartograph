@@ -5,6 +5,7 @@ struct Charter {
     orders: str,
     brief: str,
     survey: bool = false,
+    storm: bool = false,
 }
 
 pub fn charters() -> Vec<Charter> {
@@ -16,6 +17,14 @@ pub fn charters() -> Vec<Charter> {
         Charter {
             name: "Coastal survey", orders: "s", survey: true,
             brief: "Explore three reefs, light the beacons and get home by watch 32.",
+        },
+        Charter {
+            name: "Storm relief", orders: "b", storm: true,
+            brief: "Help a crew, light the beacons and get home by watch 26.",
+        },
+        Charter {
+            name: "Winter survey", orders: "r", survey: true, storm: true,
+            brief: "Help a crew, survey the three reefs, light the beacons and return by watch 32.",
         },
     ]
 }

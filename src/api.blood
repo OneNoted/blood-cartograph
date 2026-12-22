@@ -47,7 +47,7 @@ fn pack_row(v: Voyage, count: u64, key: u8, mut out: [u32]) {
     out[10] = v.lights.to_u32()
     out[11] = v.visited.to_u32()
     out[12] = outcome(v).to_u32()
-    out[13] = LIMIT.to_u32()
+    out[13] = deadline(v).to_u32()
     out[14] = capacity(v).to_u32()
     out[15] = stores(v).to_u32()
 }

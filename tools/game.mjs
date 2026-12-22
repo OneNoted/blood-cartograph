@@ -8,7 +8,7 @@ const parts = {
     GAME_ICONS: read("icons.svg"),
     GAME_DIRECTORY: JSON.stringify(JSON.parse(directory)).replaceAll("<", "\\u003c"),
     GAME_BINARY: readFileSync("build/cartograph.wasm").toString("base64"),
-    GAME_SCRIPTS: ["engine.js", "field.js", "panels.js", "replay.js", "game.js"].map(read).join("\n"),
+    GAME_SCRIPTS: ["engine.js", "weather.js", "field.js", "panels.js", "replay.js", "game.js"].map(read).join("\n"),
 }
 const game = read("index.html").replace(/GAME_[A-Z]+/g, key => {
     if (!(key in parts)) throw Error("Missing " + key)

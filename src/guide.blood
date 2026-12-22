@@ -68,6 +68,8 @@ fn tip_text(kind: u64) -> str {
     if kind == MAKE_ROOM { return "Sell spare crates to make room for the {port} delivery." }
     if kind == SHORT { return "Short of crowns. Check the market at {source} for cheap {item}." }
     if kind == REFILL { return "Top up food before sailing. Fish if you have time." }
+    if kind == OFFER_AID { return "Bring one {item} and a meal to help the crew in {port}." }
+    if kind == NEED_RESCUE { return "One rescue left. Check the weather report for a distress signal." }
     if kind == FIND_REEF { return "Sail to {port} to explore its reef and recover a fitting." }
     if kind == SOUND_HERE { return "Use one {item} to fit the find, or sell it for six crowns." }
     if kind == RETURN { return "All three lights are burning. Take the cutter home to Hearth." }
@@ -93,8 +95,8 @@ pub fn directory() -> Directory {
     for item in 0..3 { book.goods.push(item_name(item)) }
     for i in 0..PORTS { book.ports.push(harbor(i)) }
     book.errors.push("")
-    for code in 1..(NEED_CRATE + 1) { book.errors.push(reason(code)) }
-    for i in 0..(SOUND_HERE + 1) { book.hints.push(tip_text(i)) }
+    for code in 1..(NEED_MEAL + 1) { book.errors.push(reason(code)) }
+    for i in 0..(NEED_RESCUE + 1) { book.hints.push(tip_text(i)) }
     book
 }
 

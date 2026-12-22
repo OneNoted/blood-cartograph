@@ -16,6 +16,11 @@ pub fn reason(error: u64) -> str {
     if error == NO_REEF { return "no reef to survey here" }
     if error == SURVEYED { return "this reef is already surveyed" }
     if error == NEED_CRATE { return "buy one crate of local produce first" }
+    if error == BARRED { return "a squall has closed the inlet" }
+    if error == NO_RESCUE { return "no distress signal here" }
+    if error == SECURED { return "this crew is already safe" }
+    if error == NEED_AID { return "missing the requested relief supplies" }
+    if error == NEED_MEAL { return "the stranded crew needs one food" }
     "unknown command"
 }
 
@@ -55,15 +60,17 @@ fn crossing_info(v: Voyage) -> str {
         out.push("\n  $dest ${port_name(dest)}  ")
         if leg.wait > 0 { out.push("wait ${leg.wait}, then ") }
         out.push("sail ${leg.duration}")
+        if leg.barred { out.push("  storm on the bar") }
+        if leg.rough { out.push("  includes one storm watch") }
         if channel(v, v.port, dest) { out.push("  survey channel") }
         if v.food < leg.duration { out.push("  ! short of food") }
-        if v.watch + leg.wait + leg.duration > LIMIT { out.push("  ! too late") }
+        if v.watch + leg.wait + leg.duration > deadline(v) { out.push("  ! too late") }
     }
     out
 }
 
 fn report(v: Voyage) -> str {
-    let out = "THE WICK ISLES   /   Chart ${v.seed}   /   Watch ${v.watch} of $LIMIT   /   Tide ${tide(v.watch)} of 3"
+    let out = "THE WICK ISLES   /   Chart ${v.seed}   /   Watch ${v.watch} of ${deadline(v)}   /   Tide ${tide(v.watch)} of 3"
     let result = outcome(v)
     out.push("\n")
     if result == ADRIFT { out.push("Off ") }
@@ -80,16 +87,16 @@ fn report(v: Voyage) -> str {
         out.push("\n  $port ${port_name(port)}  $state")
     }
     if surveying(v) { out.push(survey_report(v)) }
+    if stormy(v) { out.push(storm_report(v)) }
     if result == SAFE { out.push("\nHOME SAFE. Three beams guide the mail fleet into Hearth.") }
     if result == FOG { out.push("\nFOGBOUND. The last bell sounds. The fleet turns back.") }
     if result == ADRIFT { out.push("\nADRIFT. The crew ran out of food at sea.") }
     if result == UNDERWAY {
         if home_ready(v) {
             out.push("\nAll lit. Sail home to Hearth.")
-        } else if surveying(v) {
-            out.push("\nSurvey all three reefs, light all beacons and return by watch $LIMIT.")
         } else {
-            out.push("\nLight all three and return to Hearth by watch $LIMIT.")
+            let choice = charters()[v.charter]
+            out.push("\n${choice.brief}")
         }
         out.push("\nCrossings (one food per watch at sea)")
         out.push(crossing_info(v))

@@ -1,0 +1,146 @@
+namespace cartograph
+
+test "a squall passes every outer harbor, then gives the islands a lull" {
+    let v = replay(17, "b")?
+    assert stormy(v) && !surveying(v) && deadline(v) == 26
+    for i in 0..28 {
+        let front = squall(v, i)
+        assert front.port == 6 - (i % 14) / 2
+        assert front.remaining == 2 - i % 2
+        if front.port == 0 { assert !front.distress }
+        else { assert front.distress && front.item < 3 }
+    }
+    assert squall(voyage(17), 0).port == 0
+    assert squall(v, 0).item == 0 && squall(v, 8).item == 2
+    let survey = replay(17, "r")?
+    assert stormy(survey) && surveying(survey) && deadline(survey) == LIMIT
+}
+
+test "wind closes the wide inlet and adds a watch on the open coast" {
+    let v = replay(17, "b")?
+    let inlet = crossing(v, 0, 0, 6)
+    assert inlet.barred && inlet.wait == 2 && inlet.duration == passage(17, 2, 0, 6).duration
+    assert act(mut v, '6') == BARRED && v.watch == 0 && v.food == 8
+    let coast = crossing(v, 0, 6, 1)
+    assert coast.rough && coast.wait == 0 && coast.duration == passage(17, 0, 6, 1).duration + 1
+    assert crossing(v, 2, 6, 1).duration == passage(17, 2, 6, 1).duration
+    assert crossing(v, 1, 3, 6).duration == 0
+}
+
+test "computed opening is the first tide without a squall on the bar" {
+    for seed in [0u64, 17u64, 42u64, 65535u64] {
+        let v = voyage(seed)
+        v.charter = RELIEF
+        for port in 1..PORTS {
+            for t in 0..42 {
+                let route = crossing(v, t, 0, port)
+                assert route.wait <= 11
+                for d in 0..route.wait {
+                    assert tide(t + d) < route.sill || squall(v, t + d).port == port
+                }
+                let when = t + route.wait
+                assert squall(v, when).port != port && tide(when) >= route.sill
+                assert passage(seed, when, 0, port).duration == route.duration
+                assert crossing(v, t, port, 0).wait == route.wait
+            }
+        }
+    }
+}
+
+test "staging a rescue checks food, cargo and location before clearing a port" {
+    let v = replay(17, "b")?
+    assert act(mut v, 'a') == NO_RESCUE
+    v.port = 6
+    assert act(mut v, 'a') == NEED_AID && v.food == 8
+    v.cargo[0] = 1
+    v.food = 0
+    assert act(mut v, 'a') == NEED_MEAL && v.cargo[0] == 1
+    v.food = 1
+    assert act(mut v, 'a') == OK
+    assert v.food == 0 && v.coins == 26 && load(v) == 0 && v.watch == 0
+    assert secured(v, 6) && !secured(v, 1) && rescues(v) == 1
+    assert !squall(v, 0).distress && !squall(v, 14).distress
+    assert crossing(v, 0, 6, 0).wait == 0 && !crossing(v, 1, 6, 1).rough
+    assert act(mut v, 'a') == SECURED && v.coins == 26
+}
+
+test "sounded channels stay sheltered in a storm" {
+    let v = replay(0, "r")?
+    v.sites = 1
+    let leg = crossing(v, 0, 1, 3)
+    assert leg.duration == 2 && !leg.barred && !leg.rough
+    assert crossing(v, 0, 1, 2).rough
+}
+
+test "storm deadlines and required rescues govern the last pilot arrival" {
+    let v = replay(17, "b")?
+    v.lights = 7
+    v.watch = 26
+    assert outcome(v) == FOG
+    v.shelters = 2
+    assert home_ready(v) && outcome(v) == SAFE
+    v.watch = 25
+    v.port = 6
+    assert window(v, 0, 1) == 255 && plot(v).horizon == 1
+    let short = replay(17, "b..........................")?
+    assert outcome(short) == FOG && act(mut short, '.') == OVER
+    let castaway = replay(17, "b..6161")?
+    assert outcome(castaway) == ADRIFT
+}
+
+test "squall market windows and the pilot agree about a closed inlet" {
+    let v = replay(17, "b")?
+    assert window(v, 6, 0) == 0 && window(v, 6, 1) == 0 && window(v, 6, 2) > 0
+    let route = course(plot(v), 6, false)
+    assert route.found && route.elapsed >= 3
+    for i in 0..route.length { assert act(mut v, route.keys[i]) == OK }
+    assert v.port == 6 && v.watch == route.elapsed
+    let out = [0u32; 16]
+    assert snapshot(17u32, b"b", mut out) == 0u32 && out[13] == 26
+}
+
+test "storm relief can save two crews and return with six watches to spare" {
+    let v = voyage(17)
+    let r = audit(mut v, b"bgw..1oo2l..a3gg+4Gwl5awo+6l0")
+    assert r.error == 0 && r.score == 269 && r.sailing == 13
+    assert outcome(v) == SAFE && v.watch == 20 && v.coins == 17
+    assert rescues(v) == 2 && secured(v, 2) && secured(v, 5)
+    assert act(mut v, 'a') == OVER
+}
+
+test "winter survey can get home with every part fitted or all sold" {
+    let parts = journal(17, "r..1od3gdga5wdwww6Wol1o3gg4lf.32l0")?
+    let v = restore(serialize(parts))?.now
+    assert outcome(v) == SAFE && v.watch == 29 && v.sites == 7 && v.gear == 7
+    assert secured(v, 3) && v.food == 3 && v.coins == 28
+    let cash = replay(17, "rg..1Doo2l3Dgg+4Gwlga+5Dw6l0")?
+    assert outcome(cash) == SAFE && cash.watch == 29 && cash.sites == 7 && cash.gear == 0
+    assert secured(cash, 4) && cash.coins == 32
+}
+
+test "a helm rescue only commits once and preserves the charter and weather on undo" {
+    let b = journal(17, "bgw..1oo2l..")?
+    assert suggestion(b.now).kind == OFFER_AID
+    let safe = revise(b, "aid")?
+    let note = bulletin(safe.now)?
+    assert note.replace("sheltered", "") != note
+    assert safe.now.shelters != 0 && safe.now.watch == b.now.watch
+    let back = revise(safe, "undo")?
+    assert back.log == b.log && back.now.shelters == 0 && squall(back.now, 8).distress
+    assert revise(journal(17, "")?, "storm")?.log == "b"
+    assert revise(journal(17, "")?, "winter")?.log == "r"
+}
+
+test "the storm calendar covers every departure watch and never changes the chart buffer on error" {
+    let chunks = [90u8; 132]
+    assert storm_calendar(17u32, b"", mut chunks) == NO_PATH
+    assert chunks[0] == 90 && chunks[131] == 90
+    assert storm_calendar(17u32, b"b6", mut chunks) == 529u32
+    assert chunks[0] == 90
+    assert storm_calendar(17u32, b"bgw..1oo2l..a", mut chunks) == 0u32
+    assert chunks[0] == 4 && chunks[1] == 1 && chunks[2] == 8 && chunks[3] == 26
+    assert chunks[36] == 2 && chunks[37] == 2 && chunks[38] == 2 && chunks[39] == 0
+    assert chunks[44] == 1 && chunks[47] == 1
+    assert chunks[52] == 0 && chunks[55] == 0
+    assert chunks[108] == 0 && chunks[131] == 0
+}
