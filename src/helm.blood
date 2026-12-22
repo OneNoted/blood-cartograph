@@ -34,6 +34,11 @@ pub fn revise(book: Journal, line: str) -> Journal fails { Invalid } {
         if route.length == 0 { fail Invalid { why: "already in port" } }
         return journal(book.now.seed, "$log${directions(route)}")?
     }
+    if line == "outfit" {
+        let choice = recovery(book.now, true)
+        if choice.code != OK { fail Invalid { why: reason(choice.code) } }
+        return journal(book.now.seed, "$log${recovery_keys(choice)}")?
+    }
     if line == "undo" {
         if log.len() == 0 { fail Invalid { why: "no orders to undo" } }
         return journal(book.now.seed, log[0..log.len() - 1])?
@@ -44,7 +49,7 @@ pub fn revise(book: Journal, line: str) -> Journal fails { Invalid } {
 fn helm_help() -> str {
     let text = "sail N | wait | light | buy GOOD | sell GOOD | food | fish"
     text.push("\nGoods: oil, glass, wick. Compact orders also work, e.g. ow6l on chart 17.")
-    text.push("\nsurvey at departure | field for your notes | fit or salvage at a reef")
+    text.push("\nsurvey at departure | field for your notes | fit or salvage at a reef | outfit to buy and fit")
     text.push("\nroute N to plan | go N for fastest | coast N for least food")
     text.push("\nchart | markets | guide | hint | recap | undo | log | save FILE | help | quit")
     text

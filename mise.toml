@@ -17,7 +17,7 @@ run = "transfusion test"
 run = "transfusion run --"
 
 [tasks.oracle]
-run = ["python3 tools/voyages.py", "python3 tools/pilot.py"]
+run = ["python3 tools/voyages.py", "python3 tools/surveys.py", "python3 tools/pilot.py"]
 
 [tasks.wasm]
 run = ["mkdir -p build", "transfusion build cartograph.main --target wasm32-unknown-unknown -o build/cartograph.wasm"]

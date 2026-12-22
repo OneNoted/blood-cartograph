@@ -97,7 +97,8 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--aside); gap: v
     box-shadow: inset 0 0 32px 4px #062e4863;
     z-index: 0;
 }
-canvas { width: 100%; aspect-ratio: 5/3; height: auto; display: block; image-rendering: pixelated }
+canvas { display: block; image-rendering: pixelated }
+.chart canvas { width: 100%; aspect-ratio: 5/3; height: auto }
 .port {
     position: absolute;
     translate: -50% -53%;
@@ -261,6 +262,26 @@ dialog p { margin: 12px 0 }
 .motion { display: flex; align-items: center; gap: 7px; margin-top: 16px }
 #file-status { color: #8f351a; font-weight: 700 }
 
+#charter:hover, .notebook-link:hover { text-decoration: underline }
+.notebook-link { color: #ffe198; font-size: .9em; padding: 2px 0 }
+#new-chart { margin-block: 16px 10px }
+#new-chart fieldset { border: 0; padding: 0; margin: 0 0 14px; min-width: 0 }
+#new-chart legend { padding: 0 0 6px; font: bold 1.3em var(--serif) }
+dialog:has(#dialog-title + form) legend { display: none }
+.charter-choice { display: flex; padding: 10px; align-items: center; gap: 10px; color: #486462;
+    margin-bottom: 6px; border: 1px solid var(--rule); border-radius: 6px; cursor: pointer; font-size: .93em }
+.charter-choice input { accent-color: #12615e; flex-shrink: 0; width: 16px; height: 16px }
+.charter-choice:has(:checked) { border-color: #16857d; background: #e6eacb; color: var(--ink) }
+.charter-choice b { display: block; color: #0e5857; font-size: 1.1em }
+dialog:has(.field) { width: min(565px, 94vw) }
+dialog:has(.field) h2 { margin-right: 28px }
+.field-page > div:first-of-type { display: flex; gap: 12px; align-items: center }
+.field-page canvas { width: min(31%, 132px); height: auto; flex-shrink: 0 }
+.field-page > div p { font: 1.04em/1.35 var(--serif); margin: 4px 0 }
+.field-page .claim button { flex-direction: column; white-space: normal; gap: 2px; margin: 2px 0 10px; padding: 9px 5px }
+.claim small { font-size: .86em; font-weight: normal }
+.benefit { font-weight: 700; color: #12675e }
+.epilogue { border-left: 4px solid #bf812f; padding-left: 14px; font: italic 1.15em/1.35 var(--serif) }
 @media (max-width: 1150px), (max-height: 770px) {
     .ledger { padding: 16px; gap: 12px; font-size: 14px }
     h2 { font-size: 34px; margin-block: 5px }
@@ -326,6 +347,8 @@ dialog p { margin: 12px 0 }
     #mission { flex-direction: column; gap: 4px; padding: 8px 7px 5px }
     .objective { flex-direction: row; width: 100%; align-items: center; justify-content: center; gap: 7px }
     .objective strong { font: bold 13px var(--sans) }
+    .notebook-link { font-size: 12px }
+    dialog h2 { font-size: 26px }
     .objective span { font-size: 11px }
     .towers { width: 100%; justify-content: space-evenly }
     .lamp { font-size: 13px }

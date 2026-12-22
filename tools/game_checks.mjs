@@ -2,6 +2,7 @@ import { strict as assert } from "node:assert"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { inGame } from "./browser.mjs"
+import { checkSurvey } from "./survey_checks.mjs"
 
 await inGame(async ({ command, size, evaluate, click, key, shot, navigate, folder }) => {
     const capture = name => process.argv.includes("--shots") && shot(name)
@@ -171,6 +172,7 @@ await inGame(async ({ command, size, evaluate, click, key, shot, navigate, folde
     assert.match(await evaluate("dialog.textContent"), /Keyboard/)
     await key("Escape")
     assert.equal(await evaluate("dialog.open"), false)
+    await checkSurvey({ click, key, button, direct, order, evaluate, agree, fit, widths, size, capture, navigate })
     await button("book")
     await click("#quiet")
     await button("close")

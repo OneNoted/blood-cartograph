@@ -36,6 +36,7 @@ class Circuit:
     visits: set = field(default_factory=lambda: {0})
     orders: str = ""
     rows: list = field(default_factory=list)
+    hold: int = 4
 
     def record(self, command=""):
         self.orders += command
@@ -58,7 +59,7 @@ class Circuit:
         else:
             self.crowns += price - 2
             self.cargo[good] -= 1
-        assert min(self.cargo.values()) >= 0 and sum(self.cargo.values()) <= 4
+        assert min(self.cargo.values()) >= 0 and sum(self.cargo.values()) <= self.hold
         assert self.crowns >= 0
         self.record(key)
 
@@ -145,6 +146,8 @@ def main():
     for log in ["1", "ow6l3", "6161.", "🪔", "." * 33]:
         assert not run("trace", 17, log, status=2).stdout
     check_saves()
+    notebook = run("resume", "examples/tarn.wick", stdin="outfit\nfield\ngo 3\nlog\nquit\n")
+    assert "Drift net fitted" in notebook.stdout and "play 17 s..1od3" in notebook.stdout
     print(f"{len(seeds)} full circuits, {rows} ledger rows, two losses, rejected orders and save round trips passed")
 
 

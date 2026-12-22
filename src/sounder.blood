@@ -34,6 +34,8 @@ fn survey_report(v: Voyage) -> str {
             out.push("  /  opens $destination channel")
             if port == v.port && outcome(v) == UNDERWAY {
                 out.push("\n    d fit for 1 ${item_name(port / 2)} and 1 watch. ${part.benefit}")
+                let choice = recovery(v, true)
+                if choice.cost > 0 { out.push("\n    outfit buys the crate for ${choice.cost} crowns and fits the part.") }
                 out.push("\n    D sell for 6 crowns in 2 watches. No crate needed.")
             }
         } else if find.state == FITTED {

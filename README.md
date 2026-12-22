@@ -17,6 +17,7 @@ Open **build/cartograph.html** directly in a modern browser. All the art, game l
 
 Start by buying oil and wick in Hearth. Select Vesper on the map and follow the gold route. Light the beacon when you arrive. Use the same approach for Gannet and Rime, or sell goods on the way to pay for provisions. Check the arrival prices before you sail.
 
+* Choose **Mail run** under the title to switch to a coastal survey or try another chart.
 * Select an island or press its number. Enter takes the planned route. Escape returns to the current dock.
 * Press O, G or W to buy oil, glass or wick. Hold Shift to sell. Press L to light a beacon, F to fish, + to buy food or period to wait.
 * Press U to undo one order or J for the logbook. The logbook offers new charts, local save files, the previous voyage and reduced motion.
@@ -63,7 +64,9 @@ Ask for a `hint` at the helm or run `mise run run -- hint 17 ow`. The first mate
 
 ## Take a coastal survey
 
-Use `mise run run -- helm 17 s` or type `survey` before any other order. This charter also requires a sounding at each of the three trading ports. Find a piece of ship's gear when you reach each reef. Choose `fit` (`d`) to spend a crate of local produce and one watch on installation, or `salvage` (`D`) to sell the find for six crowns over two watches. Either choice completes that survey.
+Choose **Coastal survey** under the game title and set out. In the terminal, use `mise run run -- helm 17 s` or type `survey` before any other order. This charter also requires a sounding at each of the three trading ports. Find a piece of ship's gear when you reach each reef. Choose `fit` (`d`) to spend a crate of local produce and one watch on installation, or `salvage` (`D`) to sell the find for six crowns over two watches. Either choice completes that survey.
+
+In the game, choose **Inspect the wreck** or press N to open your notebook. Missing the local crate? The crew can buy it at the current price and fit the part in the same visit. Use `outfit` at the helm to do this. Open `examples/tarn.wick` to start at a wreck on chart 17.
 
 A cargo rack holds six crates. A drift net brings in six food in one watch. An ice chest fills your locker and takes its capacity to fourteen. Every chart has one of each fitting. Try `mise run run -- play 17 s..1od` to equip the drift net in Tarn.
 

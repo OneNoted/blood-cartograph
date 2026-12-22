@@ -187,6 +187,19 @@ for (const [path, expected] of [
     assert.deepEqual(Array.from(raw.slice(0, 9)), expected)
 }
 
+for (const [path, install, keys] of [["s..1", true, "od"], ["s..1o", true, "d"], ["s..1", false, "D"], ["s..1D3", true, "gd"]]) {
+    const start = snapshot(17, path)
+    assert.equal(engine.recovery_plan(17, orders, path.length, install, ptr, 6), 0)
+    const [count, , , cost, gain, time] = raw
+    assert.equal(raw.toString("ascii", 1, 1 + count), keys)
+    const end = snapshot(17, path + keys)
+    assert.equal(start[5] - cost + gain, end[5])
+    assert.equal(start[2] + time, end[2])
+    for (const log of [path, path + keys]) {
+        assert.match(native("field", 17, log), /Drift net/)
+        assert.doesNotMatch(native("field", 17, log), /Cargo rack/)
+    }
+}
 const temp = mkdtempSync(join(tmpdir(), "cartograph-"))
 try {
     for (const [seed, path] of [[0, ""], [17, "ow6l"], [17, "s..1odf"], [17, "6161"], [17, "owg6l1o+2l3g4wl.....0"], [65535, ".".repeat(32)]]) {

@@ -15,7 +15,7 @@ function remember() {
 }
 
 function announce(text = "") {
-    el("news").textContent = text || (!state.log ? "Trade in crowns. Each watch at sea costs one food." : hint(state)) || "Voyage complete. Open the logbook to keep a copy."
+    el("news").textContent = text || (state.log === state.charter.orders ? "Trade in crowns. Each watch at sea costs one food." : hint(state)) || "Voyage complete. Open the logbook to keep a copy."
 }
 
 function draw(now) {
@@ -50,7 +50,8 @@ function display(message) {
     el("ports").innerHTML = harborLabels(state, target)
     el("mission").innerHTML = commission(state)
     el("ledger").innerHTML = state.result ? finished(state) : target === state.port ? atQuay(state) : routeCard(state, target)
-    document.querySelector("nav [data-do=undo]").disabled = !state.log
+    document.querySelector("nav [data-do=undo]").disabled = state.log === state.charter.orders
+    el("charter").textContent = state.charter.name + " ▾"
     document.querySelector(".chart-id").textContent = "Chart " + state.seed + "  ›"
     announce(message)
     draw(performance.now())
@@ -99,6 +100,7 @@ function act(moves, confirmed = false) {
     }
     const old = state
     let note = ""
+    if (moves.endsWith("d") || moves === "D") note = reefNews(visit(next, next.port)) + " "
     if (moves === "l") note = crew(state.port) + " is lit. "
     if (moves.length === 1 && /[ogwOGW]/.test(moves)) {
         const changed = old.cargo.findIndex((n, i) => n !== next.cargo[i])
@@ -120,29 +122,27 @@ function modal(title, body) {
     draw(performance.now())
     el("details").innerHTML = `<h2 id="dialog-title">${title}</h2>${body}`
     dialog.showModal()
+    dialog.scrollTop = 0
 }
 
 function logbook() {
     modal("Logbook", `<p>Chart ${state.seed} · ${crew(state.port)} · Watch ${state.watch} of ${state.limit}</p>
         <div class="history">${state.log || "No orders yet"}</div>
-        ${state.log ? '<button data-do="review" class="order">Replay voyage</button>' : ""}
+        ${state.log !== state.charter.orders ? '<button data-do="review" class="order">Replay voyage</button>' : ""}
         <p>${canStore ? "Progress saves in this browser when storage is available." : "Browser storage is off. Save a file before closing."}</p>
         <div class="pair"><button data-do="save" class="order primary">Save file</button>
         <button data-do="load" class="order">Open file</button></div>
         <p id="file-status" role="status"></p>
-        <form id="new-chart"><h3>New voyage</h3>
-        <label for="seed">Chart number from 0 to 65535</label>
-        <div class="pair"><input id="seed" name="seed" type="number" min="0" max="65535" step="1" value="${state.seed}" required>
-        <button class="order" type="button" data-do="random">Random chart</button></div>
-        <button class="order primary" type="submit">Set out from Hearth</button></form>
+        ${voyageForm()}
         ${backup ? '<button class="order" data-do="previous">Return to previous voyage</button>' : ""}
         <label class="motion"><input type="checkbox" id="quiet" ${quiet ? "checked" : ""}> Reduce motion</label>`)
 }
 
 function help() {
-    modal("How to play", `<p>Light Gannet, Rime and Vesper, then reach Hearth by watch ${state.limit}. Each light uses two crates and pays eight crowns.</p>
+    modal("How to play", `<p>${state.charter.brief} Each light uses two crates and pays eight crowns.</p>
         <p>Buy its supplies in port. Choose an island or a beacon below the map to plot a route, then press <b>Sail</b>. The pilot includes waits and indirect legs. Each watch at sea costs one food. Fish or buy more before you leave.</p>
         <p>The tide repeats every six watches. The ring of islands stays open. Use the tide to cross the shallows around Hearth. Trade at the sources below to keep your purse full.</p>
+        ${state.charter.survey ? "<p>Sail to each misty island, then inspect the wreck. Fit the part using a crate of local produce, or sell it. Both choices open a two-way channel. Press N for field notes.</p>" : ""}
         <h3>Ports of call</h3>
         ${ports.map((p, i) => `<button class="directory" data-port="${i}"><strong>${i} ${p.name}</strong>${p.lamp ? pair(p) : p.trade}</button>`).join("")}
         <h3>Ribbons for a safe return</h3>
@@ -166,13 +166,16 @@ const actions = {
     },
     switch() { economic = !economic; display() },
     close() { dialog.close() },
-    book: logbook, help, save: download, review, live, auto: automatic,
+    book: logbook, help, save: download, review, live, auto: automatic, field,
+    choose() { modal("Choose a voyage", voyageForm()) },
+    fit() { recover(true) },
+    salvage() { recover(false) },
     prev() { seek(playback.step.log.length - 1) },
     next() { seek(playback.step.log.length + 1) },
     load() { el("import-file").click() },
     previous() { begin(restored(encoder.encode(backup))) },
-    again() { begin(readVoyage(state.seed, "")) },
-    undo() { if (state.log) update(readVoyage(state.seed, state.log.slice(0, -1))) },
+    again() { begin(readVoyage(state.seed, state.charter.orders)) },
+    undo() { if (state.log !== state.charter.orders) update(readVoyage(state.seed, state.log.slice(0, -1))) },
     confirm() { dialog.close(); act(pending, true) },
     random() { el("seed").value = crypto.getRandomValues(new Uint16Array(1))[0] },
 }
@@ -190,7 +193,10 @@ document.addEventListener("click", event => {
 
 document.addEventListener("submit", event => {
     event.preventDefault()
-    if (event.target.id === "new-chart") begin(readVoyage(Number(el("seed").value), ""))
+    if (event.target.id === "new-chart") {
+        const form = new FormData(event.target)
+        begin(readVoyage(Number(form.get("seed")), form.get("charter")))
+    }
 })
 
 document.addEventListener("change", event => {
@@ -222,6 +228,7 @@ document.addEventListener("keydown", event => {
     }
     if (k === "?" || k === "h") help()
     else if (k === "j") logbook()
+    else if (k === "n" && state.charter.survey) field()
     else if (k === "u") actions.undo()
     else if (state.result) return
     else if (k === "Escape") select(state.port)
@@ -231,7 +238,7 @@ document.addEventListener("keydown", event => {
     } else if (k === "Enter" && target !== state.port &&
         (event.target === document.body || event.target.dataset.do === "sail" ||
         event.target.dataset.port === String(target))) actions.sail()
-    else if (/^[ogwOGW.fl+]$/.test(k)) act(k)
+    else if (/^[ogwOGW.fl+]$/.test(k) || (state.charter.survey && (k === "d" || k === "D"))) act(k)
     else return
     event.preventDefault()
 })

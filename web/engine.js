@@ -39,7 +39,8 @@ function readVoyage(seed, log) {
     const advice = !engine.advise(seed, input, log.length, buffer, 3) ? cells.slice(0, 3) : null
     const outlook = !engine.outlook(seed, input, log.length, buffer, 126)
         ? ports.map((_, i) => cells.slice(i * 18, i * 18 + 18)) : []
-    return { seed, log, ...state, centers, markets, advice, outlook }
+    const v = { seed, log, ...state, centers, markets, advice, outlook }
+    return { ...v, ...expedition(v) }
 }
 
 function peek(v, key) {

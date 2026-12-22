@@ -26,7 +26,7 @@ function harborLabels(v, focus) {
     return ports.map((port, i) => {
         const [x, y] = v.centers[i]
         const docked = i === v.port && v.result !== 3
-        const lit = port.lamp & v.lights
+        const lit = port.lamp & v.lights || visit(v, i)?.done
         return `<button data-port="${i}" class="port ${docked ? "docked" : ""} ${lit ? "burning" : ""}"
             style="left:${100 * x / canvas.width}%;top:${100 * y / canvas.height}%"
             aria-label="${i} ${port.name}${docked ? ", docked" : ""}" aria-pressed="${i === focus}" ${v.result ? "disabled" : ""}>
@@ -37,8 +37,8 @@ function harborLabels(v, focus) {
 function commission(v) {
     const count = beacons.filter(p => p.lamp & v.lights).length
     const title = count < beacons.length ? "Light all three beacons" : v.result === 1 ? "The fleet is home" : "Return to Hearth"
-    return `<div class="objective"><strong>${title}</strong><span>${count < beacons.length ? "Then return to Hearth" : "Three lights burning"} by watch ${v.limit}</span></div>
-        <div class="towers">${beacons.map(p => {
+    const main = v.charter.survey ? objective(v) : `<div class="objective"><strong>${title}</strong><span>${count < beacons.length ? "Then return to Hearth" : "Three lights burning"} by watch ${v.limit}</span></div>`
+    return `${main}<div class="towers">${beacons.map(p => {
             const lit = v.lights & p.lamp
             return `<button data-port="${ports.indexOf(p)}" class="lamp ${lit ? "on" : ""}" ${v.result ? "disabled" : ""}>
                 ${icon("tower")}<span>${p.name}<small>${lit ? "Lit ✓" : pair(p)}</small></span></button>`
@@ -77,18 +77,20 @@ function harborHeader(v, id, note) {
 function atQuay(v) {
     const p = ports[v.port]
     const unlit = p.lamp && !(v.lights & p.lamp)
-    const top = unlit ? `Needs <b>${pair(p)}</b>. Earn 8 crowns in one watch.` :
+    const find = visit(v, v.port)
+    const top = find ? reefNews(find) : unlit ? `Needs <b>${pair(p)}</b>. Earn 8 crowns in one watch.` :
         p.lamp ? `The lantern is burning. ${p.name} is safe.` : p.story
     const supply = peek(v, "+"), fish = peek(v, "f")
     const introduction = hint(v).replace("Load ", "Buy ") + " Select the island to plot a route."
-    return harborHeader(v, v.port, v.log ? top : introduction) +
+    return harborHeader(v, v.port, v.log !== v.charter.orders ? top : introduction) +
+        (find ? fieldAction(find) : "") +
         (unlit ? command("l", icon("tower") + "Light beacon", "Light beacon", "primary") : "") +
         `<div class="market"><h3>Harbor market <span>${icon("crate")} ${quantity(v)}/${v.hold} aboard</span></h3>
         ${goods.map((_, i) => goodsRow(v, i)).join("")}</div>
         <div class="supplies">
             <h3>Crew supplies</h3>
             ${command("+", `<span>Buy food ${supply.blocked ? "" : "+" + (supply.food - v.food)}</span>${badge("coin", "4")}`, "Buy food for 4 crowns")}
-            ${command("f", `<span>Fish ${fish.blocked ? "" : "+" + (fish.food - v.food) + " food"}</span>${badge("watch", "2 watches")}`, "Fish")}
+            ${command("f", `<span>Fish ${fish.blocked ? "" : "+" + (fish.food - v.food) + " food"}</span>${badge("watch", watchText(v.fishTime))}`, "Fish")}
             ${command(".", `<span>Wait for tide</span>${badge("watch", "1 watch")}`, "Wait")}
         </div>`
 }
@@ -102,7 +104,8 @@ function routeCard(v, dest) {
     const fast = pilot(v, dest, false), lean = pilot(v, dest, true)
     const route = economic ? lean : fast
     const info = v.outlook[dest]
-    const note = port.lamp && !(v.lights & port.lamp) ? `Needs <b>${pair(port)}</b>. ${port.needs.every(i => v.cargo[i]) ? "Both aboard." : "Check your hold before sailing."}` : port.story
+    const find = visit(v, dest)
+    const note = find ? reefNews(find) : port.lamp && !(v.lights & port.lamp) ? `Needs <b>${pair(port)}</b>. ${port.needs.every(i => v.cargo[i]) ? "Both aboard." : "Check your hold before sailing."}` : port.story
     const windows = Array.from(info.slice(12)).map(n => `<b>${n === 255 ? "×" : n === 254 ? "–" : n || "·"}</b>`).join("")
     let html = harborHeader(v, dest, note) + `<div class="route"><h3>Direct departures</h3>
         <div class="windows">${windows}</div><small>${info[12] === 254 ? "No direct lane from this harbor." : "Sailing times from now. A dot means closed."}</small></div>`
@@ -118,7 +121,7 @@ function routeCard(v, dest) {
         <p class="stops">${crew(v.port)} › ${stops(route.moves)}</p>
         <div class="costs">${badge("watch", watchText(route.time))}${badge("food", route.cost + " food")}</div>
     </div>`
-    if (route.moves && !(dest === 0 && beacons.every(p => p.lamp & v.lights))) {
+    if (route.moves && !(dest === 0 && v.ready)) {
         const prices = arrivalMarket(v, dest, route)
         html += `<div class="route prices"><h3>At watch ${v.watch + route.time}<span>Buy / sell</span></h3>
             <div>${goods.map((name, i) => badge(name, prices[i] + " / " + prices[i + 3])).join("")}</div></div>`

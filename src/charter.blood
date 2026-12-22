@@ -1,0 +1,21 @@
+namespace cartograph
+
+struct Charter {
+    name: str,
+    orders: str,
+    brief: str,
+    survey: bool = false,
+}
+
+pub fn charters() -> Vec<Charter> {
+    [
+        Charter {
+            name: "Mail run", orders: "",
+            brief: "Light three beacons and return to Hearth by watch 32.",
+        },
+        Charter {
+            name: "Coastal survey", orders: "s", survey: true,
+            brief: "Explore three reefs, light the beacons and get home by watch 32.",
+        },
+    ]
+}
