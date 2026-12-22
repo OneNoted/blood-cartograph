@@ -81,7 +81,7 @@ function atQuay(v) {
     const top = find ? reefNews(find) : unlit ? `Needs <b>${pair(p)}</b>. Earn 8 crowns in one watch.` :
         p.lamp ? "The lamp is burning. Its beam points the fleet home." : p.story
     const supply = peek(v, "+"), fish = peek(v, "f")
-    const introduction = hint(v).replace("Load ", "Buy ") + " Select the island to plot a route."
+    const introduction = v.charter.storm ? hint(v) : hint(v).replace("Load ", "Buy ") + " Select the island to plot a route."
     return harborHeader(v, v.port, v.log !== v.charter.orders ? top : introduction) +
         rescueAction(v) +
         (find ? fieldAction(find) : "") +
@@ -145,7 +145,7 @@ function finished(v) {
     return `<div class="end"><div>${icon(v.result === 1 ? "tower" : "sloop")}</div><h2>${title}</h2><p>${story}</p>
         <p>Watch ${v.watch} · ${v.crowns} crowns · ${v.log.length} orders</p>
         ${v.result === 1 ? honor(v) : ""}
-        <button class="order primary" data-do="book">Open logbook</button>
+        <button class="order primary" data-do="book">${v.rescues ? "Read crew messages" : "Open logbook"}</button>
         <button class="order" data-do="review">Replay voyage</button>
         <button class="order" data-do="again">Try chart ${v.seed} again</button>
         <button class="order" data-do="undo">Undo last order</button></div>`

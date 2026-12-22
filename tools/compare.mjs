@@ -43,6 +43,17 @@ function compare(seed, path) {
     for (const [i, ribbon] of book.awards.entries()) {
         assert.equal(receipt.includes(ribbon.name), Boolean(ribbons & (1 << i)))
     }
+    assert.equal(engine.rescue_register(seed, orders, path.length, ptr, 19), 0)
+    const calls = ledger.map(line => line.split(",").map(Number)).filter(r => r[1] === 97)
+    assert.equal(raw[0], calls.length)
+    for (const [i, row] of calls.entries()) {
+        const [port, at, item] = raw.subarray(1 + i * 3, 4 + i * 3)
+        assert.deepEqual([port, at], [row[4], row[2]])
+        const c = book.ports[port]
+        assert(receipt.includes(`${at}  /  ${c.name}  /  ${c.launch}  /  ${book.goods[item]} + food`))
+        assert(receipt.includes(c.signal))
+    }
+    assert(raw.subarray(1 + calls.length * 3, 19).every(byte => !byte))
     return ledger.length
 }
 
@@ -142,7 +153,8 @@ for (const path of ["", ".....", "b", "bgw..1oo2l..a", "r..1od3gd", "b" + ".".re
     compareMarkets(17, path)
 }
 const book = JSON.parse(native("guide", "--json"))
-for (const path of ["", "o", "ow", "ow6", "ow6l", "ow6l1", "owg6l1o+2l3g4wl", ".".repeat(31)]) {
+badRequest(() => engine.rescue_register(17, orders, 0, ptr, 18))
+for (const path of ["b", "r", "bgw..1oo2l..", "bgw..1oo2l..a", "", "o", "ow", "ow6", "ow6l", "ow6l1", "owg6l1o+2l3g4wl", ".".repeat(31)]) {
     log.write(path)
     assert.equal(engine.advise(17, orders, path.length, ptr, 3), 0)
     const [kind, port, item] = raw

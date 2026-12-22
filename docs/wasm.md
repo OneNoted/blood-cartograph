@@ -52,6 +52,10 @@ The simulation functions return zero on success and preserve the output buffer o
 
 The seed and forecast watch must be in 0 through 65535, port numbers in 0 through 6 and logs at most 512 bytes. Reuse buffers or discard the module instance when finished. `mise run differential` uses Node.js to compare the exported functions with the terminal interface.
 
+## Read crew messages
+
+`rescue_register(seed, input, length, output, 19)` writes a count byte and six triples in rescue order. Each triple contains a port number, the watch when aid arrived and a good number. Read `ports[port].launch` and `ports[port].signal` from the directory for the responding boat and its message. Unused rows are zeroed. The register also covers unfinished voyages. Unlike the weather calendar it records what actually happened on past watches.
+
 ## Illustrate the field notebook
 
 `field_plate(seed, input, length, output, pixels)` needs 71,680 words. The transparent RGBA result spans 640 × 112 pixels. Crop 160 × 112 stamps starting at horizontal offsets 16, 240 and 464 for the three survey ports. An undiscovered site shows a question mark. The call returns 254 outside a survey and leaves the surface untouched on errors.
@@ -60,4 +64,4 @@ The seed and forecast watch must be in 0 through 65535, port numbers in 0 throug
 
 Allocate `chart_width() * chart_height()` words for the landscape. Call `raster(seed, watch, ptr, pixels)` to draw opaque RGBA pixels in row order. The top left corner is the origin. Keep a copy of the clean field for each water level in use. `decorate(seed, lights, tick, ptr, pixels)` adds all seven settlements, including the state of each lantern. Restore the clean field before painting another frame to avoid leaving old sails and smoke behind. Use `island_centers(seed, ptr, 14)` to get seven x and y pairs in 32-bit words. A caller can use the pixel bytes directly as a canvas ImageData buffer.
 
-For the full game overlay, restore a clean raster and call `scene(seed, input, length, focus, tick, travel, ptr, pixels)`. The first three arguments match `snapshot`. Use a destination ID as focus or add seven for a low-food route. Focus on the current port for no highlight. Advance tick about 18 times per second and animate travel from 0 to 256 on a crossing. Use 256 to draw a settled position. The scene includes the settlements. It expects the underlying raster for the replay's seed and watch.
+For the full game overlay, restore a clean raster and call `scene(seed, input, length, focus, tick, travel, ptr, pixels)`. The first three arguments match `snapshot`. Use a destination ID as focus or add seven for a low-food route. Focus on the current port for no highlight. Advance tick about 18 times per second and animate travel from 0 to 256 on a crossing. Use 256 to draw a settled position. The scene includes the settlements. On storm charts it also paints the sky tint, squall, rescue boats, secured markers, lights and reflections. A 16-watch cycle controls darkness. Hold tick constant and set travel to 256 to suppress animation. It expects the underlying raster for the replay's seed and watch.

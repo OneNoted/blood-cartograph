@@ -1,6 +1,14 @@
 namespace cartograph
 
+copy struct Handoff {
+    port: u64 = 0,
+    watch: u64 = 0,
+    item: u64 = 0,
+}
+
 copy struct Record {
+    helped: u64 = 0,
+    calls: [Handoff; 6] = [Handoff {}; 6],
     sailing: u64 = 0,
     crossings: u64 = 0,
     waiting: u64 = 0,
@@ -19,6 +27,7 @@ copy struct Record {
 fn award(mut r: Record, v: Voyage) {
     if outcome(v) != SAFE { return }
     r.score = 100 + (deadline(v) - v.watch) * 10 + v.coins * 2 + r.quays * 5 + rescues(v) * 20
+    if r.helped >= 2 { r.ribbons += 128 }
     if v.watch <= 22 { r.ribbons += 1 }
     if r.quays == PORTS { r.ribbons += 2 }
     if r.resupplied == 0 { r.ribbons += 4 }
@@ -45,6 +54,10 @@ fn audit(mut v: Voyage, log: [u8]) -> Record {
         }
         if key == 'o' || key == 'g' || key == 'w' { r.bought += 1 }
         if key == 'O' || key == 'G' || key == 'W' { r.sold += 1 }
+        if key == 'a' {
+            r.calls[r.helped] = Handoff { port: v.port, watch: watch, item: squall(v, watch).item }
+            r.helped += 1
+        }
         if key == 'f' { r.fished += 1 }
         if key == '+' { r.resupplied += 1 }
         if key == '.' { r.waiting += 1 }
@@ -88,6 +101,7 @@ fn ribbons() -> Vec<Ribbon> {
         Ribbon { name: "Fair wind", goal: "never use the wait order" },
         Ribbon { name: "Shipwright", goal: "fit all three parts on a survey" },
         Ribbon { name: "Auctioneer", goal: "sell all three finds on a survey" },
+        Ribbon { name: "Lifeline", goal: "rescue at least two crews" },
     ]
 }
 
@@ -103,7 +117,14 @@ pub fn recap(seed: u64, log: str) -> str fails { Invalid } {
     text.push("\nCrossings ${r.crossings}, harbors ${r.quays}, watches at sea ${r.sailing}, waiting ${r.waiting}")
     text.push("\nCrates bought ${r.bought}, sold ${r.sold}. Fishing trips ${r.fished}, food purchases ${r.resupplied}.")
     text.push("\nCrowns received ${r.received}, spent ${r.spent}, remaining ${v.coins}.")
-    if stormy(v) { text.push("\nCrews rescued ${rescues(v)}, worth 20 points each on safe return.") }
+    if stormy(v) {
+        text.push("\nCrews rescued ${r.helped}, worth 20 points each on safe return.")
+        for i in 0..r.helped {
+            let c = r.calls[i]
+            text.push("\n  ${c.watch}  /  ${port_name(c.port)}  /  ${launch_name(c.port)}  /  ${item_name(c.item)} + food")
+            text.push("\n  ${signal_text(c.port)}")
+        }
+    }
     if outcome(v) == SAFE {
         text.push("\nHome safe with ${r.score} points.")
         let awards = ribbons()

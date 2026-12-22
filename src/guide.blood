@@ -4,6 +4,8 @@ struct Harbor {
     name: str,
     trade: str,
     story: str,
+    launch: str,
+    signal: str,
     product: u64 = 3,
     lamp: u64 = 0,
     channel: u64 = 0,
@@ -47,7 +49,10 @@ fn local_news(port: u64) -> str {
 }
 
 fn harbor(port: u64) -> Harbor {
-    let p = Harbor { name: port_name(port), trade: quay_name(port), story: local_news(port) }
+    let p = Harbor {
+        name: port_name(port), trade: quay_name(port), story: local_news(port),
+        launch: launch_name(port), signal: signal_text(port),
+    }
     if tower(port) {
         let bill = shipment(port)
         p.lamp = bill.lamp
@@ -69,6 +74,7 @@ fn tip_text(kind: u64) -> str {
     if kind == SHORT { return "Short of crowns. Check the market at {source} for cheap {item}." }
     if kind == REFILL { return "Top up food before sailing. Fish if you have time." }
     if kind == OFFER_AID { return "Bring one {item} and a meal to help the crew in {port}." }
+    if kind == INTERCEPT { return "Take {item} and a meal to {port}. The weather report has a route." }
     if kind == NEED_RESCUE { return "One rescue left. Check the weather report for a distress signal." }
     if kind == FIND_REEF { return "Sail to {port} to explore its reef and recover a fitting." }
     if kind == SOUND_HERE { return "Use one {item} to fit the find, or sell it for six crowns." }
@@ -96,7 +102,7 @@ pub fn directory() -> Directory {
     for i in 0..PORTS { book.ports.push(harbor(i)) }
     book.errors.push("")
     for code in 1..(NEED_MEAL + 1) { book.errors.push(reason(code)) }
-    for i in 0..(NEED_RESCUE + 1) { book.hints.push(tip_text(i)) }
+    for i in 0..(INTERCEPT + 1) { book.hints.push(tip_text(i)) }
     book
 }
 

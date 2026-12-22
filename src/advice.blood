@@ -13,6 +13,7 @@ const FIND_REEF: u64 = 9
 const SOUND_HERE: u64 = 10
 const OFFER_AID: u64 = 11
 const NEED_RESCUE: u64 = 12
+const INTERCEPT: u64 = 13
 
 copy struct Tip {
     kind: u64,
@@ -48,7 +49,15 @@ pub fn suggestion(v: Voyage) -> Tip {
         if front.distress && front.port == v.port {
             return Tip { kind: OFFER_AID, port: front.port, item: front.item }
         }
-        if v.lights == 7 && (!surveying(v) || v.sites == 7) { return Tip { kind: NEED_RESCUE } }
+        let last = v.lights == 7 && (!surveying(v) || v.sites == 7)
+        if last || v.watch == 0 {
+            let plan = responses(v).fast
+            if plan.found { return Tip { kind: INTERCEPT, port: plan.port, item: plan.item } }
+            if last {
+                if v.food == 0 { return Tip { kind: REFILL } }
+                return Tip { kind: NEED_RESCUE }
+            }
+        }
     }
     let routes = plot(v)
     if home_ready(v) && course(routes, 0, false).found { return Tip { kind: RETURN } }

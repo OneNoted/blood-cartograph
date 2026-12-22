@@ -262,6 +262,12 @@ dialog p { margin: 12px 0 }
 .motion { display: flex; align-items: center; gap: 7px; margin-top: 16px }
 #file-status { color: #8f351a; font-weight: 700 }
 
+.register { margin: 18px 0 }
+.signal { margin: 9px 0; padding: 10px 12px; background: #e6debf; border-left: 3px solid #34786c }
+.signal h3 { margin: 0 0 4px }
+.signal b { font-size: .88em; color: #355747 }
+.signal p { margin: 6px 0 0; font: italic 1.07em/1.35 var(--serif) }
+
 .weather-open {
     position: absolute;
     top: 2.3%;

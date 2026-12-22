@@ -9,7 +9,7 @@ fn storm_report(v: Voyage) -> str {
     else {
         text.push("\n  Squall at ${port_name(front.port)} until watch ${v.watch + front.remaining}.")
         if front.distress {
-            text.push(" Take one ${item_name(front.item)} and one food there.")
+            text.push(" Bring one ${item_name(front.item)} and one food to ${launch_name(front.port)}.")
             if front.port == v.port { text.push("\n  a help the crew (+8 crowns, clears the bar for future storms)") }
         } else {
             text.push(" The crew is safe and the channel sheltered.")
@@ -38,7 +38,7 @@ pub fn bulletin(v: Voyage) -> str fails { Invalid } {
             let name = port_name(front.port)
             text.push("   $name")
             for pad in name.len()..10 { text.push(" ") }
-            if front.distress { text.push("${item_name(front.item)} + food") }
+            if front.distress { text.push("${item_name(front.item)} + food   /   ${launch_name(front.port)}") }
             else { text.push("sheltered") }
         }
         t = end

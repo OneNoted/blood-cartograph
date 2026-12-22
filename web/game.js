@@ -101,7 +101,7 @@ function act(moves, confirmed = false) {
     const old = state
     let note = ""
     if (moves.endsWith("d") || moves === "D") note = reefNews(visit(next, next.port)) + " "
-    if (moves.endsWith("a")) note = crew(next.port) + " is sheltered. Earned 8 crowns. "
+    if (moves.endsWith("a")) note = ports[next.port].launch + " is safe. Earned 8 crowns. "
     if (moves === "l") note = crew(state.port) + " is lit. "
     if (moves.length === 1 && /[ogwOGW]/.test(moves)) {
         const changed = old.cargo.findIndex((n, i) => n !== next.cargo[i])
@@ -130,6 +130,7 @@ function logbook() {
     modal("Logbook", `<p>Chart ${state.seed} · ${crew(state.port)} · Watch ${state.watch} of ${state.limit}</p>
         <div class="history">${state.log || "No orders yet"}</div>
         ${state.log !== state.charter.orders ? '<button data-do="review" class="order">Replay voyage</button>' : ""}
+        ${register(state)}
         <p>${canStore ? "Progress saves in this browser when storage is available." : "Browser storage is off. Save a file before closing."}</p>
         <div class="pair"><button data-do="save" class="order primary">Save file</button>
         <button data-do="load" class="order">Open file</button></div>

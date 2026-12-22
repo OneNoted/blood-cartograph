@@ -1,0 +1,43 @@
+namespace cartograph
+
+test "crew register follows the orders and omits the next watch until the handoff" {
+    let v = voyage(17)
+    let r = audit(mut v, b"bgw..1oo2l..a3gg+4Gwl5awo+6l0")
+    assert r.helped == 2
+    let first = r.calls[0]
+    let second = r.calls[1]
+    assert first.port == 2 && first.watch == 8 && first.item == 2
+    assert second.port == 5 && second.watch == 16 && second.item == 0
+    assert r.ribbons & 128 != 0 && r.score == 269
+    let partial = voyage(17)
+    let p = audit(mut partial, b"bgw..1oo2l..a3gg+4Gwl5")
+    assert p.helped == 1 && p.ribbons == 0
+    let recalled = recap(17, "bgw..1oo2l..a3gg+4Gwl5")?
+    assert recalled.replace(launch_name(2), "") != recalled
+    assert recalled.replace(launch_name(5), "") == recalled
+}
+
+test "the register rejects invalid logs and zeroes unused records on success" {
+    let list = [90u8; 19]
+    assert rescue_register(17u32, b"b6", mut list) == 529u32
+    assert list[0] == 90 && list[18] == 90
+    assert rescue_register(17u32, b"bgw..1oo2l..a3gg+4Gwl5awo+6l0", mut list) == 0u32
+    assert list[0] == 2 && list[1] == 2 && list[2] == 8 && list[3] == 2
+    assert list[4] == 5 && list[5] == 16 && list[6] == 0
+    for i in 7..19 { assert list[i] == 0 }
+    assert rescue_register(17u32, b"ow6l", mut list) == 0u32
+    for i in 0..19 { assert list[i] == 0 }
+}
+
+test "a storm charter points to the first reachable crew without promising the current one" {
+    let start = suggestion(replay(17, "b")?)
+    assert start.kind == INTERCEPT && start.port == 4 && start.item == 1
+    let active = suggestion(replay(17, "bgw..1oo2l..")?)
+    assert active.kind == OFFER_AID && active.port == 2
+    assert suggestion(replay(17, "bgw..1oo2l..a")?).kind != INTERCEPT
+    for id in 1..PORTS {
+        let p = directory().ports[id]
+        assert p.launch == launch_name(id) && p.signal.len() > 0
+        for other in 1..id { assert p.launch != launch_name(other) }
+    }
+}

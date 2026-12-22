@@ -1,3 +1,15 @@
+function register(v) {
+    if (!v.rescues) return ""
+    if (engine.rescue_register(v.seed, input, fill(v.log), buffer, 19)) throw Error("No register")
+    const entries = Array.from({ length: cells[0] }, (_, i) => {
+        const [port, at, item] = cells.subarray(1 + i * 3, 4 + i * 3)
+        const p = ports[port]
+        return `<article class="signal"><h3>${p.launch}<span>Watch ${at}</span></h3>
+            <b>${p.name} · ${goods[item]} + food</b><p>“${p.signal}”</p></article>`
+    })
+    return `<section class="register"><h3>Crews helped · ${entries.length}</h3>${entries.join("")}</section>`
+}
+
 function forecast(v) {
     if (engine.storm_calendar(v.seed, input, v.log.length, buffer, 132)) throw Error("No weather signal")
     const [shelters, rescues] = cells
@@ -36,7 +48,7 @@ function responseCard(plan, cheap) {
     const path = sailing ? " › " + stops(sailing) : ""
     return `<section class="response">
         <h3>${cheap ? "Cheapest" : "Fastest"} · ${crew(plan.port)}<span>Watch ${state.watch + plan.elapsed}</span></h3>
-        <p>${crew(state.port)}${path}</p><p>${purchase}</p>
+        <p>For <b>${ports[plan.port].launch}</b> · ${crew(state.port)}${path}</p><p>${purchase}</p>
         <button data-do="${cheap ? "economize" : "answer"}" class="order ${cheap ? "" : "primary"}">
             Send aid · ${plan.food} food · ${amount(plan.price, "crown")}
         </button>
@@ -66,7 +78,8 @@ function weather() {
     modal("Weather signals", `<p>${state.charter.brief}</p>
         <p>Squalls close inlets and add one watch on exposed coastal routes. Deliver the requested crate and one food while the storm is overhead. The crew pays eight crowns and keeps the harbor safe in future storms.</p>
         ${responses()}
-        <h3>Crews helped · ${state.rescues}<span>Watch ${state.watch} of ${state.limit}</span></h3>
+        ${register(state)}
+        <h3>Signal windows<span>Watch ${state.watch} of ${state.limit}</span></h3>
         <p>Choose a harbor to plan a crossing.</p>${rows.join("")}`)
 }
 

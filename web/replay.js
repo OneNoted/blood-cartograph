@@ -22,7 +22,7 @@ function reviewNote(v) {
     if (v.result === 3) return "Lost at sea"
     if (/[0-6]/.test(key)) return "Sailed to " + crew(v.port)
     if (key === "d" || key === "D") return reefNews(visit(v, v.port))
-    if (key === "a") return "Helped the crew at " + crew(v.port)
+    if (key === "a") return "Helped " + ports[v.port].launch + " at " + crew(v.port)
     if (key === "l") return "Lit " + crew(v.port)
     if (key === "f") return "Fished for food"
     if (key === "+") return "Bought food"

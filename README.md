@@ -17,7 +17,7 @@ Open **build/cartograph.html** directly in a modern browser. All the art, game l
 
 Start by buying oil and wick in Hearth. Select Vesper on the map and follow the gold route. Light the beacon when you arrive. Use the same approach for Gannet and Rime, or sell goods on the way to pay for provisions. Check the arrival prices before you sail.
 
-* Choose **Mail run** under the title to switch to a coastal survey or try another chart.
+* Choose **Mail run** under the title to switch charters or try another chart.
 * Select an island or press its number. Enter takes the planned route. Escape returns to the current dock.
 * Press O, G or W to buy oil, glass or wick. Hold Shift to sell. Press L to light a beacon, F to fish, + to buy food or period to wait.
 * Press U to undo one order or J for the logbook. The logbook offers new charts, local save files, the previous voyage and reduced motion.
@@ -85,6 +85,12 @@ Visit the affected harbor during the squall. Bring the requested crate and one f
 Ask the pilot for a complete rescue at `mise run run -- rescue 17 b` or type `rescue` at the helm. On this chart, the first answer buys glass at Hearth for five crowns and reaches Rime at watch 5. The cheapest answer waits to buy glass in Limekiln for two crowns and helps the crew at watch 6. Type `answer` or `economize` to execute one of the plans. In the browser, open **Weather signals** and select **Send aid**.
 
 The rescue pilot accounts for the exact signal window and reserves a meal for the crew. It can wait, sail and buy one missing crate before giving aid. It leaves selling, provisioning, lighting beacons and surveying to you. A plan secures one harbor and can still use up time or supplies you need for later goals.
+
+Try `mise run run -- resume examples/gannet.wick` followed by `aid` and `recap`. Read the rescued crews’ messages in the logbook. Help at least two crews and return safely for the Lifeline ribbon.
+
+![Moonlit Gannet with its lantern working and a green rescue marker](docs/nightfall.png)
+
+The storm charts change light with the watch. The first light you restore casts a beam over the water. A green marker stays behind where the rescue boat used to be. See [Signals in the rain](docs/releases/v0.5.0.md) for a guided rescue.
 
 ## Ask the pilot
 
