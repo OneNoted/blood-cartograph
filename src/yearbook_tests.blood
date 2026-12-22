@@ -1,0 +1,71 @@
+namespace cartograph
+
+test "yearbook boundaries separate voyages from the next hire" {
+    let a = history(17, b"cowg6l1po+2pl3g4wl.....0Cg..1Doo2l3pDgg+4Gwl5Dw6pl+0Kgw..1oo2l..a3gg+4Gwl5pawo+4p56l0L..1pod3gdga5wdwww6Wol.1o3gg4pl.f.32l.0")
+    assert a.error == 0 && a.season == 4 && a.crew == 7 && a.parts == 15
+    assert a.total == 1149 && a.banked == 855 && a.restored && !a.ashore
+    let spring = a.legs[0]
+    assert spring.start == 1 && spring.end == 24 && spring.key == 'c'
+    assert spring.initial == 18 && spring.closing == 17 && spring.score == 289
+    assert spring.crossings == 6 && spring.watch == 22 && spring.status == SAFE
+    let summer = a.legs[1]
+    assert summer.start == 25 && summer.end == 52 && summer.key == 'C'
+    assert summer.initial == 23 && summer.closing == 42 && summer.score == 304
+    assert summer.gear == 0 && summer.helped == 0 && (summer.ribbons & 64) != 0
+    let autumn = a.legs[2]
+    assert autumn.start == 53 && autumn.end == 85 && autumn.key == 'K'
+    assert autumn.initial == 26 && autumn.closing == 31 && autumn.helped == 2
+    assert autumn.watch == 26 && autumn.status == SAFE && autumn.score == 262
+    let winter = a.legs[3]
+    assert winter.start == 86 && winter.end == 124 && winter.key == 'L'
+    assert winter.gear == 7 && winter.helped == 1 && winter.score == 294
+    assert a.ribbons == (spring.ribbons | summer.ribbons | autumn.ribbons | winter.ribbons)
+    assert a.ribbons & 256 != 0
+}
+
+test "partial accounts give a restart point without awarding success" {
+    let log = "cowg6l1po+2pl3g4wl.....0C..1p"
+    let prefix = history(17, log[0..28].view_of())
+    assert prefix.error == 0 && prefix.season == 2
+    assert prefix.total == 289 && prefix.banked == 289 && prefix.parts == 1
+    assert prefix.legs[1].start == 25 && prefix.legs[1].end == 28
+    assert prefix.legs[1].score == 0 && prefix.legs[1].status == UNDERWAY
+    assert prefix.legs[2].start == 0 && prefix.legs[3].end == 0
+    let spring = history(17, log[0..24].view_of())
+    assert spring.ashore && spring.total == 289 && spring.banked == 0
+    let lost = history(17, b"cowg6l1po+2pl3g4wl.....0C................................")
+    assert lost.legs[1].status == FOG && lost.legs[1].score == 0 && !lost.ashore
+    assert lost.ribbons == spring.ribbons && lost.total == 289
+}
+
+test "yearbook ABI distinguishes absent, partial and corrupted voyages atomically" {
+    let out = [88u32; 60]
+    assert yearbook(17u32, b"ow6l", mut out) == NO_PATH
+    assert yearbook(17u32, b"cC", mut out) == 534u32
+    let small = [77u32; 59]
+    assert yearbook(17u32, b"c", mut small) == BAD_REQUEST
+    assert small[0] == 77u32 && small[58] == 77u32
+    assert yearbook(65536u32, b"c", mut out) == BAD_REQUEST
+    for i in 0..60 { assert out[i] == 88u32 }
+    assert yearbook(17u32, b"cowg6l1p", mut out) == 0u32
+    assert out[0] == 1u32 && out[5] == 1u32 && out[6] == 1u32 && out[7] == 2u32
+    assert out[12] == 1u32 && out[13] == 8u32 && out[14] == 99u32
+    for i in 24..60 { assert out[i] == 0u32 }
+    assert yearbook(17u32, b"cowg6l1po+2pl3g4wl.....0Cg..1Doo2l3pDgg+4Gwl5Dw6pl+0Kgw..1oo2l..a3gg+4Gwl5pawo+4p56l0L..1pod3gdga5wdwww6Wol.1o3gg4pl.f.32l.0", mut out) == 0u32
+    assert out[3] == 1149u32 && out[9] == 1u32 && out[10] == 0u32
+    assert out[48] == 86u32 && out[49] == 124u32 && out[58] == 294u32
+}
+
+test "the yearbook contains one letter for each season reached" {
+    let book = directory()
+    assert book.letters.len() == 4 && book.specialists.len() == 3
+    let text = annual_report(17, "cowg6l1po+2pl3g4wl.....0Cg..1Doo2l3pDgg+4Gwl5Dw6pl+0K")?
+    for i in 0..3 {
+        let letter = book.letters[i]
+        assert letter.title == season_name(i + 1) && letter.case_name == piece(i + 1)
+        assert text.replace(letter.body, "") != text
+    }
+    assert text.replace(book.letters[3].body, "") == text
+    let missing = try { annual_report(17, "ow6l")?; "" } catch { Invalid { why } => why }
+    assert missing == reason(NO_CAMPAIGN)
+}

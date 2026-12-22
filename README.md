@@ -107,6 +107,8 @@ Before the next voyage, hire one specialist or type `next season`. Pay wages onc
 
 Try `mise run run -- helm 17 cowg6l1o+2l3g4wl.....0` to start with spring safely behind you. Type `hire cook`, check the provisions, then `undo` to compare another hire. Save the whole year with `save year.wick`. The 512-order limit applies to the whole campaign.
 
+Type `year` at the helm to read Mara’s letters, compare the season accounts and see which cases arrived. For structured results, use `mise run run -- year 17 cowg6l1po+2pl3g4wl.....0 --json`. The four leg records give order boundaries and the rewards earned in each season. The ordinary `recap` command focuses on the current leg.
+
 ### Restore the tide clock
 
 Every season brings a different sealed case. The manifest lists its workshop and lighthouse. Collect the case with `parcel` or `p` at the workshop. It takes up one crate space until you deliver with `p` at the lighthouse. The keeper pays six crowns, and a safe return earns another 25 points. This work is optional. Complete all four shipments and get home in winter to hear the clock strike and earn the Clockmaker ribbon.

@@ -22,6 +22,8 @@ struct Directory {
     opening: str,
     epilogue: str,
     charters: Vec<Charter>,
+    specialists: Vec<Specialist>,
+    letters: Vec<Letter>,
 }
 
 fn quay_name(port: u64) -> str {
@@ -97,6 +99,8 @@ pub fn directory() -> Directory {
         opening: opening(),
         epilogue: epilogue(),
         charters: charters(),
+        specialists: specialists(),
+        letters: [letter(1), letter(2), letter(3), letter(4)],
     }
     for item in 0..3 { book.goods.push(item_name(item)) }
     for i in 0..PORTS { book.ports.push(harbor(i)) }

@@ -52,6 +52,14 @@ The simulation functions return zero on success and preserve the output buffer o
 
 The seed and forecast watch must be in 0 through 65535, port numbers in 0 through 6 and logs at most 512 bytes. Reuse buffers or discard the module instance when finished. `mise run differential` uses Node.js to compare the exported functions with the terminal interface.
 
+## Replay a campaign
+
+For logs beginning with `c`, read the current charter from `soundings`. Ordinary snapshot, rescue register and debrief fields describe the active season. A status of 1 after spring, summer or autumn means shore leave. Use `preview` with C, K, L or X to inspect the next departure. A case aboard reduces the snapshot’s cargo capacity by one. Use `preview` with p to check pickup or delivery.
+
+`yearbook(seed, input, length, output, 60)` writes 60 32-bit words. A valid ordinary log returns 254. The first 12 words hold the current season (1–4), crew mask, banked points, total points, clock part mask, current case status (0 waiting, 1 aboard, 2 delivered), pickup port, delivery port, shore leave flag, complete clock flag, watches per light and combined ribbon mask. Crew bits 1, 2 and 4 identify the carpenter, cook and keeper. Clock bits 1, 2, 4 and 8 mark the four seasons.
+
+Four 12-word rows follow. Unreached seasons are all zero. Each row gives the start and end log lengths, opening order in ASCII, starting and current crowns, watch, completed crossings, rescues, gear mask, outcome, score and ribbon mask. Replay the prefix of length `start` to retry the leg with the chosen hire. A prefix of length `start - 1` returns to the previous hiring decision for seasons after spring.
+
 ## Read crew messages
 
 `rescue_register(seed, input, length, output, 19)` writes a count byte and six triples in rescue order. Each triple contains a port number, the watch when aid arrived and a good number. Read `ports[port].launch` and `ports[port].signal` from the directory for the responding boat and its message. Unused rows are zeroed. The register also covers unfinished voyages. Unlike the weather calendar it records what actually happened on past watches.

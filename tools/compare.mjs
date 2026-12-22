@@ -36,15 +36,16 @@ function compare(seed, path) {
     const receipt = native("recap", seed, path)
     assert.equal(engine.debrief(seed, orders, path.length, ptr, 12), 0)
     const [sea, crossings, waits, bought, sold, spend, earned, fish, supplies, visited, score, ribbons] = row
-    const values = Array.from(receipt.matchAll(/\d+/g), m => Number(m[0]))
-    assert.deepEqual(values.slice(3, 13), [crossings, visited, sea, waits, bought, sold, fish, supplies, earned, spend])
+    const values = Array.from(receipt.split("Crossings ").at(-1).matchAll(/\d+/g), m => Number(m[0]))
+    assert.deepEqual(values.slice(0, 10), [crossings, visited, sea, waits, bought, sold, fish, supplies, earned, spend])
     const points = Number(receipt.match(/Home safe with (\d+) points/)?.[1] || 0)
     assert.equal(points, score)
     for (const [i, ribbon] of book.awards.entries()) {
         assert.equal(receipt.includes(ribbon.name), Boolean(ribbons & (1 << i)))
     }
+    const start = path.startsWith("c") ? compareYear(seed, path) : 0
     assert.equal(engine.rescue_register(seed, orders, path.length, ptr, 19), 0)
-    const calls = ledger.map(line => line.split(",").map(Number)).filter(r => r[1] === 97)
+    const calls = ledger.slice(start).map(line => line.split(",").map(Number)).filter(r => r[1] === 97)
     assert.equal(raw[0], calls.length)
     for (const [i, row] of calls.entries()) {
         const [port, at, item] = raw.subarray(1 + i * 3, 4 + i * 3)
@@ -55,6 +56,18 @@ function compare(seed, path) {
     }
     assert(raw.subarray(1 + calls.length * 3, 19).every(byte => !byte))
     return ledger.length
+}
+
+function compareYear(seed, path) {
+    const year = JSON.parse(native("year", seed, path, "--json"))
+    assert.equal(engine.yearbook(seed, orders, path.length, ptr, 60), 0)
+    const headers = ["season", "crew", "banked", "total", "parts", "parcel", "pickup", "drop", "ashore",
+        "restored", "lighting", "ribbons"]
+    const fields = ["start", "end", "key", "initial", "closing", "watch", "crossings", "helped", "gear",
+        "status", "score", "ribbons"]
+    const expected = [...headers.map(id => Number(year[id])), ...year.legs.flatMap(leg => fields.map(id => leg[id]))]
+    assert.deepEqual(Array.from(row.slice(0, 60)), expected)
+    return year.legs[year.season - 1].start
 }
 
 function plan(seed, path, target, frugal) {
@@ -266,8 +279,19 @@ for (const path of ["b", "b..1oooo", "bgw..1g", "bgw..1oo2l..", "bgw..1oo2l..a",
         assert.equal(after[6], before[6] - food)
     }
 }
+const restoredClock = readFileSync("examples/clockmaker.wick", "utf8").split("/")[2] + "0"
+const ordinaryYear = "cowg6l1o+2l3g4wl.....0Cg..1Doo2l3Dgg+4Gwl5Dw6l+0Kgw..1oo2l..a3gg+4Gwl5awo+6l0L..1od3gdga5wdwww6Wol.1o3gg4l.f.32l.0"
+const campaignRuns = [ordinaryYear, restoredClock, restoredClock.slice(0, 24), restoredClock.slice(0, 25),
+    restoredClock.slice(0, 85), restoredClock.slice(0, 97), "c6161", restoredClock.slice(0, 25) + ".".repeat(32)]
+badRequest(() => engine.yearbook(17, orders, 0, ptr, 59))
+log.write("cC")
+raw.fill(71)
+assert.equal(engine.yearbook(17, orders, 2, ptr, 60), 534)
+assert(raw.every(b => b === 71))
+
 const temp = mkdtempSync(join(tmpdir(), "cartograph-"))
 try {
+    for (const path of [ordinaryYear, restoredClock, restoredClock.slice(0, 52)]) crossSave(temp, 17, path)
     for (const [seed, path] of [[0, ""], [17, "ow6l"], [17, "s..1odf"], [17, "bgw..1oo2l..a"], [17, "r..1od3gdga5wd"], [17, "6161"], [17, "owg6l1o+2l3g4wl.....0"], [65535, ".".repeat(32)]]) {
         crossSave(temp, seed, path)
     }
@@ -277,6 +301,8 @@ try {
 console.log("Save files and damage detection agree in both runtimes")
 
 let frames = 0
+for (const path of campaignRuns) frames += compare(17, path)
+console.log("Campaign scores, yearbooks, boundaries, freight and crew agree over " + frames + " frames")
 for (const path of ["bgw..1oo2l..a3gg+4Gwl5awo+6l0", "rg..1Doo2l3Dgg+4Gwlga+5Dw6l0",
     "r..1od3gdga5wdwww6Wol1o3gg4lf.32l0", "b..6161", "b" + ".".repeat(26)]) {
     frames += compare(17, path)

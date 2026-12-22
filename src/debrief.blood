@@ -38,38 +38,47 @@ fn award(mut r: Record, v: Voyage) {
     if surveying(v) && v.gear == 0 { r.ribbons += 64 }
 }
 
+fn account(mut r: Record, mut v: Voyage, key: u8) -> u64 {
+    let season = v.season
+    let funds = v.coins
+    let watch = v.watch
+    let code = act(mut v, key)
+    if code != OK { return code }
+    if v.season != season {
+        r = Record {}
+        return OK
+    }
+    if funds > v.coins { r.spent += funds - v.coins }
+    else { r.received += v.coins - funds }
+    if key >= '0' && key <= '6' {
+        r.sailing += v.watch - watch
+        if !v.adrift { r.crossings += 1 }
+    }
+    if key == 'o' || key == 'g' || key == 'w' { r.bought += 1 }
+    if key == 'O' || key == 'G' || key == 'W' { r.sold += 1 }
+    if key == 'a' {
+        r.calls[r.helped] = Handoff { port: v.port, watch: watch, item: squall(v, watch).item }
+        r.helped += 1
+    }
+    if key == 'f' { r.fished += 1 }
+    if key == '+' { r.resupplied += 1 }
+    if key == '.' { r.waiting += 1 }
+    OK
+}
+
+fn settle(mut r: Record, v: Voyage) {
+    r.quays = quay_count(v)
+    award(mut r, v)
+}
+
 fn audit(mut v: Voyage, log: [u8]) -> Record {
     let r = Record {}
     if v.seed > 65535 || log.len() > MAX_ORDERS { return Record { error: BAD_REQUEST } }
     for i in 0..log.len() {
-        let season = v.season
-        let funds = v.coins
-        let watch = v.watch
-        let key = log[i]
-        let code = act(mut v, key)
+        let code = account(mut r, mut v, log[i])
         if code != OK { return Record { error: ((i + 1) * 256 + code).to_u32() } }
-        if v.season != season {
-            r = Record {}
-            continue
-        }
-        if funds > v.coins { r.spent += funds - v.coins }
-        else { r.received += v.coins - funds }
-        if key >= '0' && key <= '6' {
-            r.sailing += v.watch - watch
-            if !v.adrift { r.crossings += 1 }
-        }
-        if key == 'o' || key == 'g' || key == 'w' { r.bought += 1 }
-        if key == 'O' || key == 'G' || key == 'W' { r.sold += 1 }
-        if key == 'a' {
-            r.calls[r.helped] = Handoff { port: v.port, watch: watch, item: squall(v, watch).item }
-            r.helped += 1
-        }
-        if key == 'f' { r.fished += 1 }
-        if key == '+' { r.resupplied += 1 }
-        if key == '.' { r.waiting += 1 }
     }
-    r.quays = quay_count(v)
-    award(mut r, v)
+    settle(mut r, v)
     r
 }
 

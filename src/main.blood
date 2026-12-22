@@ -13,6 +13,7 @@ fn usage() -> str {
     text.push("\nStart LOG with s for a coastal survey. Fit gear (d) or sell it (D) at the three reefs.")
     text.push("\nStart with b for storm relief or r for a winter survey. Give aid with a.")
     text.push("\nStart with c for all four seasons. Hire one specialist after each safe return.")
+    text.push("\n  cartograph year SEED LOG [--json]  read the campaign yearbook")
     text.push("\n  cartograph rescue SEED LOG       plan a full response to a distress call")
     text.push("\n  cartograph weather SEED LOG      read the forecast and relief calls")
     text.push("\n  cartograph guide [--json]        read the island directory")
@@ -48,6 +49,14 @@ fn dispatch() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { Inv
             std.sys.Stdio.println(std.json.encode(directory()))
             return 0u8
         }
+    }
+    if cmd == "year" && std.sys.Env.arg(4) is .None {
+        let seed = number(std.sys.Env.arg(1) ?? "", 65535)?
+        let log = std.sys.Env.arg(2) ?? ""
+        if std.sys.Env.arg(3) is .None { std.sys.Stdio.println(annual_report(seed, log)?) }
+        else if (std.sys.Env.arg(3) ?? "") == "--json" { std.sys.Stdio.println(std.json.encode(read_year(seed, log)?)) }
+        else { fail Invalid { why: "expected year SEED LOG [--json]" } }
+        return 0u8
     }
     let inspect = cmd == "hint" || cmd == "recap" || cmd == "field" || cmd == "weather"
     if (inspect || cmd == "rescue") && std.sys.Env.arg(3) is .None {
