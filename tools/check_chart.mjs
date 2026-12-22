@@ -174,6 +174,29 @@ assert.deepEqual(seen, net)
 function unlike(a, b) { return a.filter((v, i) => v !== b[i]).length > 500 }
 assert(unlike(net, blank) && unlike(net, chest) && unlike(chest, rack) && unlike(rack, net))
 console.log("Field plates reveal only recovered evidence")
+const signal = render("bgw..1oo2l..", 2, 8)
+const open = render("bgw..1oo2l..a", 2, 8)
+const center = (sites[5] - 41) * width + sites[4]
+assert.equal(signal[center], 0xffc4fbff)
+assert.equal(open[center], 0xffc4fbff)
+const hull = (sites[5] - 10) * width + sites[4] + 60
+assert.notEqual(signal[hull], open[hull])
+assert.deepEqual(signal, render("bgw..1oo2l..", 2, 8))
+const day = render("b....")
+const night = render("b............")
+let noonGreen = 0, nightGreen = 0
+for (let i = 0; i < size; i += 17) {
+    noonGreen += (day[i] >>> 8) & 255
+    nightGreen += (night[i] >>> 8) & 255
+}
+assert(noonGreen > nightGreen * 1.5)
+const roughStart = performance.now()
+for (let i = 0; i < 32; i++) {
+    const scene = render("r", 1, i)
+    assert(scene.every(n => n >>> 24 === 255))
+}
+console.log("Weather, rescue, nightfall and beacon visibility passed. Mean winter frame " +
+    ((performance.now() - roughStart) / 32).toFixed(2) + " ms")
 const start = performance.now()
 for (let i = 0; i < 96; i++) {
     bytes.write("ow6l1")

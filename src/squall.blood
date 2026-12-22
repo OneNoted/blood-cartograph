@@ -1,0 +1,133 @@
+namespace cartograph
+
+fn thunderhead(c: Point) -> Point {
+    Point { x: c.x - pier_side(c) * 33, y: c.y - 58 }
+}
+
+fn yawl_at(c: Point) -> Point {
+    Point { x: c.x - pier_side(c) * 60, y: c.y - 10 }
+}
+
+fn swell(mut pixels: [u32], c: Point, seed: u64, tick: u64) {
+    for i in 0..68 {
+        let n = sample(seed, i + 13700)
+        let a = radial(n % 32, 63 + (n / 32 % 31).to_i64())
+        let w = (n + tick) % 38
+        if w >= 25 { continue }
+        let x = c.x + a.x + w.to_i64() / 2 - 7
+        let y = c.y + a.y * 3 / 5 + quadrant(i + tick) / 80
+        let extent = 1 + (13 - abs_i(12 - w.to_i64())) / 2
+        let foam = if w < 8 || w > 16 { 0x5ca9aeu32 } else { 0xc3ebdcu32 }
+        rect(mut pixels, x - extent, y + 1, extent * 2 + 1, 1, 0x226681u32)
+        rect(mut pixels, x - extent, y, extent * 2, 1, foam)
+        if w >= 10 && w <= 15 { rect(mut pixels, x - 1, y - 1, 4, 1, foam) }
+    }
+}
+
+fn cloud(mut pixels: [u32], at: Point, tick: u64) {
+    let cx = at.x + quadrant(tick / 5) / 32
+    let cy = at.y + quadrant(tick / 4) / 55
+    let palette: [u32; 5] = [0x93bdc7u32, 0x789bacu32, 0x456482u32, 0x314973u32, 0x273b62u32]
+    let highs: [i64; 7] = [0i64, -3, -9, -6, -2, -3, 0]
+    for layer in 0..5 {
+        for i in 0..7 {
+            let wave = quadrant(tick / 3 + i * 6)
+            let x = cx + i.to_i64() * 11 - 33 + wave / 46
+            let y = cy + highs[i] + layer.to_i64() * 2
+            let width = if i == 0 || i == 6 { 10i64 } else { 15i64 }
+            let height = width * 2 / 3 + wave / 81
+            oval(mut pixels, x, y, width, height, palette[layer])
+        }
+    }
+    for i in 0..5 {
+        let x = cx - 30 + i.to_i64() * 14
+        let y = cy + (i % 3).to_i64() * 3
+        oval(mut pixels, x, y, 11, 6, 0x354e74u32)
+        oval(mut pixels, x + 1, y + 2, 11, 6, 0x2a4065u32)
+    }
+}
+
+fn downpour(mut pixels: [u32], c: Point, seed: u64, tick: u64) {
+    let top = thunderhead(c)
+    let side = pier_side(c)
+    for i in 0..125 {
+        let n = sample(seed, 14100 + i)
+        let speed = 3 + n % 4
+        let age = (n + speed * tick) % 96
+        let x = top.x + (n / 4 % 92).to_i64() - 46 + side * age.to_i64() / 2
+        let y = top.y + age.to_i64()
+        if age < 87 {
+            let color = if n % 7 == 0 { 0xd7e9d8u32 } else { 0x88afc6u32 }
+            for drop in 0..(speed + 1) {
+                let d = drop.to_i64()
+                wash(mut pixels, x + side * d / 2, y + d, color, 142)
+            }
+        } else {
+            rect(mut pixels, x, y - 1, 3, 1, 0x6ab8c5u32)
+        }
+    }
+    cloud(mut pixels, top, tick)
+}
+
+fn rescue_launch(mut pixels: [u32], at: Point, tick: u64) {
+    let x = at.x
+    let y = at.y + quadrant(tick) / 52
+    oval(mut pixels, x, at.y + 3, 14, 3, 0x143956u32)
+    for i in 0..3 {
+        let px = x + i.to_i64() * 5 - 5
+        rect(mut pixels, px - 2, y - 7, 5, 6, if i == 1 { BRICK } else { STRAW })
+        rect(mut pixels, px - 1, y - 10, 3, 3, if i == 1 { 0x9d6454u32 } else { 0xf3b568u32 })
+        rect(mut pixels, px - 2, y - 11, 5, 2, PLASTER)
+        rect(mut pixels, px - 1, y - 12, 3, 1, SUN)
+    }
+    for i in 0..6 {
+        let d = i.to_i64()
+        let paint = if i == 0 { SUN } else if i < 4 { 0xd24b36u32 } else { BEAM }
+        rect(mut pixels, x - 12 + d, y - 4 + d, 25 - 2 * d, 1, paint)
+    }
+    rect(mut pixels, x - 9, y - 17, 1, 14, BEAM)
+    flag(mut pixels, x - 9, y - 15, 0xf3783bu32, tick)
+    rect(mut pixels, x - 8, y - 23, 5, 1, PLASTER)
+    let flare = Point { x: x - 9, y: y - 27 }
+    halo(mut pixels, flare, 10, 0xff7845u32, 150)
+    oval(mut pixels, flare.x, flare.y, 3, 3, 0xff7546u32)
+    oval(mut pixels, flare.x, flare.y, 1, 1, 0xffffbdu32)
+    rect(mut pixels, x - 9, at.y + 3, 12, 1, 0xa2d7d1u32)
+}
+
+fn clear_signal(mut pixels: [u32], at: Point, tick: u64) {
+    let x = at.x
+    let y = at.y
+    oval(mut pixels, x, y, 6, 2, 0x226578u32)
+    rect(mut pixels, x - 2, y - 12, 5, 11, BEAM)
+    rect(mut pixels, x - 1, y - 12, 2, 11, STRAW)
+    flag(mut pixels, x, y - 10, 0x29b990u32, tick)
+    rect(mut pixels, x + 2, y - 19, 3, 2, PLASTER)
+    halo(mut pixels, Point { x: x, y: y - 22 }, 7, 0x9dffc0u32, 132)
+    oval(mut pixels, x, y - 22, 2, 2, 0xe7ffe0u32)
+}
+
+fn gale_chart(mut pixels: [u32], plan: Motion, travel: u64, tick: u64) {
+    let v = plan.now
+    twilight(mut pixels, plan, travel, tick)
+    let front = squall(v, v.watch)
+    if front.port != 0 {
+        let c = anchor(island(v.seed, front.port))
+        if front.distress {
+            swell(mut pixels, c, v.seed, tick)
+            downpour(mut pixels, c, v.seed, tick)
+            rescue_launch(mut pixels, yawl_at(c), tick)
+        } else {
+            cloud(mut pixels, thunderhead(c), tick)
+        }
+    }
+    for port in 1..PORTS {
+        if lit(v, port) {
+            let lamp = anchor(island(v.seed, port))
+            sweep(mut pixels, lamp, tick + port * 73, sky(v.watch).dark)
+        }
+        if secured(v, port) {
+            clear_signal(mut pixels, yawl_at(anchor(island(v.seed, port))), tick + port)
+        }
+    }
+}

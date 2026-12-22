@@ -91,6 +91,7 @@ pub fn scene(seed: u32, log: [u8], focus: u32, tick: u32, travel: u32, mut pixel
     let status = decorate(seed, now.lights.to_u32(), tick, mut pixels)
     if status != 0u32 { return status }
     if surveying(now) { survey_chart(mut pixels, plan, travel.to_u64(), t) }
+    if stormy(now) { gale_chart(mut pixels, plan, travel.to_u64(), t) }
     compass(mut pixels)
     flock(mut pixels, now.seed, t)
     underway(mut pixels, plan, travel.to_u64(), t)
