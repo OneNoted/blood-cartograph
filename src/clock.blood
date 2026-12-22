@@ -1,0 +1,209 @@
+namespace cartograph
+
+const ANNUAL_SIZE: u64 = 102400
+const WALNUT: u32 = 0x7d3e32u32
+const POLISH: u32 = 0xbc6139u32
+
+copy struct Dial {
+    hands: bool,
+    glass: bool,
+    weights: bool,
+    bell: bool,
+    running: bool,
+    phase: u64,
+}
+
+fn tide_hand(watch: u64) -> u64 {
+    (16 + (watch % 6) * 32 / 6) % 32
+}
+
+fn dial(v: Voyage) -> Dial {
+    Dial {
+        hands: (v.parts & 1) != 0,
+        glass: (v.parts & 2) != 0,
+        weights: (v.parts & 4) != 0,
+        bell: (v.parts & 8) != 0,
+        running: assembled(v),
+        phase: tide_hand(v.watch),
+    }
+}
+
+fn bronze_bell(mut pixels: [u32], x: i64, y: i64) {
+    oval(mut pixels, x, y - 11, 4, 4, WALNUT)
+    oval(mut pixels, x, y - 11, 2, 2, SUN)
+    oval(mut pixels, x, y + 10, 4, 4, BEAM)
+    oval(mut pixels, x, y + 10, 3, 3, BRASS)
+    oval(mut pixels, x, y - 2, 10, 10, BEAM)
+    oval(mut pixels, x, y - 2, 9, 9, BRASS)
+    oval(mut pixels, x - 2, y - 3, 6, 8, SUN)
+    for row in 0..10 {
+        let q = row.to_i64()
+        let w = 9 + q * q / 18
+        rect(mut pixels, x - w, y + q - 2, w * 2 + 1, 1, WALNUT)
+        rect(mut pixels, x - w + 1, y + q - 2, w * 2 - 4, 1, BRASS)
+        rect(mut pixels, x - w + 2, y + q - 2, w + 1, 1, SUN)
+        rect(mut pixels, x - w + 4, y + q - 2, 2, 1, PLASTER)
+    }
+    rect(mut pixels, x - 15, y + 6, 31, 5, BEAM)
+    rect(mut pixels, x - 14, y + 6, 29, 3, BRASS)
+    rect(mut pixels, x - 14, y + 6, 22, 1, PLASTER)
+}
+
+fn bob(mut pixels: [u32], x: i64, y: i64, length: i64) {
+    rect(mut pixels, x - 1, y, 3, length + 4, BEAM)
+    rect(mut pixels, x, y, 1, length + 4, SUN)
+    let low = y + length
+    rect(mut pixels, x - 5, low, 11, 17, NAVY)
+    rect(mut pixels, x - 4, low + 1, 9, 14, 0x617b89u32)
+    rect(mut pixels, x - 3, low + 1, 2, 14, 0x9ac4c3u32)
+    for t in [0i64, 13i64] {
+        rect(mut pixels, x - 5, low + t, 11, 3, BRASS)
+        rect(mut pixels, x - 4, low + t, 6, 1, SUN)
+    }
+}
+
+fn needle(mut pixels: [u32], x: i64, y: i64, phase: u64, length: i64) {
+    let tip = radial(phase, length)
+    let end = radial(phase + 16, 5)
+    let a = radial(phase, length - 4)
+    for q in [-1i64, 0i64, 1i64] {
+        stroke(mut pixels, x + end.x + q, y + end.y + 1, x + tip.x + q, y + tip.y + 1, BEAM)
+    }
+    stroke(mut pixels, x + end.x, y + end.y, x + tip.x, y + tip.y, SUN)
+    oval(mut pixels, x + a.x, y + a.y, 3, 3, BRASS)
+    oval(mut pixels, x + a.x - 1, y + a.y - 1, 1, 1, PLASTER)
+}
+
+fn lens(mut pixels: [u32], x: i64, y: i64, radius: i64) {
+    oval(mut pixels, x, y, radius, radius, 0x1e6e81u32)
+    oval(mut pixels, x, y + 2, radius - 3, radius - 4, 0x18546bu32)
+    for i in 0..8 {
+        let q = radial(24 + i, radius - 5)
+        let r = radial(25 + i, radius - 5)
+        stroke(mut pixels, x + q.x, y + q.y, x + r.x, y + r.y, 0x69c4c6u32)
+    }
+    stroke(mut pixels, x - 4, y - 9, x - 10, y - 3, 0x93d7d4u32)
+    stroke(mut pixels, x + 1, y - 11, x - 9, y - 1, 0x93d7d4u32)
+}
+
+fn part_stamp(mut pixels: [u32], x: i64, id: u64, delivered: bool) {
+    let y = 120i64
+    oval(mut pixels, x, y, 32, 32, NAVY)
+    oval(mut pixels, x, y - 1, 30, 30, if delivered { SUN } else { 0x9b8b75u32 })
+    oval(mut pixels, x, y, 28, 28, if delivered { 0x127c79u32 } else { 0x465964u32 })
+    if id == 0 {
+        needle(mut pixels, x, y, 4, 24)
+        needle(mut pixels, x, y, 27, 21)
+        oval(mut pixels, x, y, 3, 3, SUN)
+    }
+    if id == 1 {
+        oval(mut pixels, x, y, 21, 21, BRASS)
+        lens(mut pixels, x, y, 19)
+    }
+    if id == 2 {
+        bob(mut pixels, x - 7, y - 17, 15)
+        bob(mut pixels, x + 7, y - 17, 7)
+    }
+    if id == 3 { bronze_bell(mut pixels, x, y) }
+    if !delivered {
+        for row in 88..153 {
+            for col in 0..65 {
+                let px = x - 32 + col.to_i64()
+                let i = row * 640 + px.to_u64()
+                if pixels[i] == 0u32 { continue }
+                let rgb = rgb_at(pixels, px, row.to_i64())
+                pixels[i] = ink(blend(rgb, 0x3e5365u32, 164))
+            }
+        }
+    }
+}
+
+fn cabinet(mut pixels: [u32], x: i64) {
+    oval(mut pixels, x, 147, 90, 7, 0xbfaa7bu32)
+    rect(mut pixels, x - 52, 65, 105, 78, BEAM)
+    rect(mut pixels, x - 49, 65, 99, 73, WALNUT)
+    rect(mut pixels, x - 42, 87, 85, 50, 0x43283au32)
+    for side in [-1i64, 1i64] {
+        let p = x + side * 52
+        rect(mut pixels, p - 6, 62, 13, 82, BEAM)
+        rect(mut pixels, p - 5, 65, 10, 74, POLISH)
+        rect(mut pixels, p - 3, 65, 3, 74, BRASS)
+        rect(mut pixels, p + 2, 65, 2, 74, WALNUT)
+        for level in [66i64, 123i64] {
+            rect(mut pixels, p - 8, level, 17, 8, BEAM)
+            rect(mut pixels, p - 7, level + 1, 15, 5, BRASS)
+            rect(mut pixels, p - 6, level + 1, 9, 1, SUN)
+        }
+        for i in 0..3 {
+            let end = p + side * (i.to_i64() * 8 + 7)
+            let y = 53 + i.to_i64() * 10
+            oval(mut pixels, end, y, 10, 10, BEAM)
+            oval(mut pixels, end, y - 1, 8, 8, BRASS)
+            oval(mut pixels, end - 2, y - 3, 5, 5, SUN)
+            oval(mut pixels, end, y, 4, 4, WALNUT)
+        }
+    }
+    for i in 0..3 {
+        let offset = i.to_i64() * 4
+        rect(mut pixels, x - 62 - offset, 132 + offset, 125 + 2 * offset, 8, BEAM)
+        rect(mut pixels, x - 60 - offset, 133 + offset, 121 + 2 * offset, 4, POLISH)
+        rect(mut pixels, x - 60 - offset, 133 + offset, 121 + 2 * offset, 1, BRASS)
+    }
+}
+
+fn clock_face(mut pixels: [u32], x: i64, d: Dial) {
+    let y = 67i64
+    oval(mut pixels, x, y + 1, 50, 50, BEAM)
+    oval(mut pixels, x, y, 48, 48, BRASS)
+    oval(mut pixels, x - 1, y - 1, 47, 47, SUN)
+    oval(mut pixels, x, y, 45, 45, NAVY)
+    oval(mut pixels, x, y, 40, 40, BRASS)
+    oval(mut pixels, x, y, 38, 38, 0x30293cu32)
+    if d.glass { lens(mut pixels, x, y, 37) }
+    for i in 0..32 {
+        let a = radial(i, 43)
+        let b = radial(i, if i % 4 == 0 { 32i64 } else { 38i64 })
+        stroke(mut pixels, x + a.x, y + a.y, x + b.x, y + b.y, if i % 4 == 0 { SUN } else { PLASTER })
+        if i % 4 == 0 { oval(mut pixels, x + b.x, y + b.y, 2, 2, SUN) }
+    }
+    if d.hands {
+        needle(mut pixels, x, y, if d.running { d.phase } else { 5u64 }, 33)
+        needle(mut pixels, x, y, 26, 22)
+    }
+    oval(mut pixels, x, y, 6, 6, BEAM)
+    oval(mut pixels, x, y - 1, 4, 4, BRASS)
+    oval(mut pixels, x - 1, y - 2, 2, 2, SUN)
+    if d.bell { bronze_bell(mut pixels, x, 16) }
+    if d.running {
+        for side in [-1i64, 1i64] {
+            for i in 0..3 {
+                let r = i.to_i64()
+                stroke(mut pixels, x + 22 * side, 11 + 5 * r, x + (31 + 2 * r) * side, 5 + 6 * r, WALNUT)
+            }
+        }
+    }
+}
+
+@export
+pub fn annual_plate(seed: u32, log: [u8], mut pixels: [u32]) -> u32 {
+    if pixels.len() < ANNUAL_SIZE { return BAD_REQUEST }
+    let v = voyage(seed.to_u64())
+    let code = simulate(mut v, log)
+    if code != 0u32 { return code }
+    if v.season == 0 { return NO_PATH }
+    for i in 0..ANNUAL_SIZE { pixels[i] = 0u32 }
+    for i in 0..4 {
+        let x = 40 + i.to_i64() * 96
+        miniature(mut pixels, x, i, i != 3 && aboard(v, 1u64 << i))
+        part_stamp(mut pixels, x, i, (v.parts & (1u64 << i)) != 0)
+    }
+    let d = dial(v)
+    let x = 512i64
+    cabinet(mut pixels, x)
+    if d.weights {
+        bob(mut pixels, x - 34, 88, 26)
+        bob(mut pixels, x + 34, 88, 19)
+    }
+    clock_face(mut pixels, x, d)
+    0u32
+}

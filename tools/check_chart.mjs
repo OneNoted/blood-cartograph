@@ -174,6 +174,49 @@ assert.deepEqual(seen, net)
 function unlike(a, b) { return a.filter((v, i) => v !== b[i]).length > 500 }
 assert(unlike(net, blank) && unlike(net, chest) && unlike(chest, rack) && unlike(rack, net))
 console.log("Field plates reveal only recovered evidence")
+const campaign = readFileSync("examples/clockmaker.wick", "utf8").split("/")[2] + "0"
+const yearSize = width * 160
+function stamp(path, result = 0, n = yearSize) {
+    bytes.write(path)
+    frame.fill(1234)
+    assert.equal(engine.annual_plate(17, input, path.length, ptr, n), result)
+    assert(guard[0] === 1234 && guard.at(-1) === 1234)
+    assert(frame.subarray(result ? 0 : yearSize).every(x => x === 1234))
+    return frame.slice(0, yearSize)
+}
+stamp("s", 254)
+stamp("cC", 534)
+stamp("c", 255, yearSize - 1)
+const sheet = stamp("c")
+const complete = stamp(campaign)
+assert(complete.every(pixel => !pixel || pixel >>> 24 === 255))
+assert(stampArea(complete, 0, 80, 368, 6).every(n => n === 0))
+function stampArea(page, x, y, w, h) {
+    const result = []
+    for (let r = y; r < y + h; r++) result.push(...page.subarray(width * r + x, width * r + x + w))
+    return result
+}
+const people = new Set()
+for (let i = 0; i < 4; i++) {
+    const face = stampArea(sheet, i * 96, 0, 80, 80)
+    assert(face.filter(Boolean).length > 4500 && !face[0])
+    people.add(face.join())
+}
+assert.equal(people.size, 4)
+for (const [season, end] of [24, 52, 85, 123].entries()) {
+    const plate = stamp(campaign.slice(0, end))
+    for (let row = 0; row < 4; row++) {
+        const part = page => stampArea(page, row * 96, 80, 80, 80)
+        assert.deepEqual(part(plate), part(row <= season ? complete : sheet))
+        assert.notDeepEqual(part(sheet), part(complete))
+    }
+}
+const almost = stamp(campaign.slice(0, -1))
+const timepiece = page => stampArea(page, 400, 0, 224, 160)
+assert.notDeepEqual(timepiece(complete), timepiece(almost))
+assert.deepEqual(complete, stamp(campaign))
+console.log("Yearbook portraits, freight medals and the working tide clock passed")
+
 const signal = render("bgw..1oo2l..", 2, 8)
 const open = render("bgw..1oo2l..a", 2, 8)
 const center = (sites[5] - 41) * width + sites[4]

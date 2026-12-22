@@ -64,6 +64,10 @@ Four 12-word rows follow. Unreached seasons are all zero. Each row gives the sta
 
 `rescue_register(seed, input, length, output, 19)` writes a count byte and six triples in rescue order. Each triple contains a port number, the watch when aid arrived and a good number. Read `ports[port].launch` and `ports[port].signal` from the directory for the responding boat and its message. Unused rows are zeroed. The register also covers unfinished voyages. Unlike the weather calendar it records what actually happened on past watches.
 
+## Illustrate the yearbook
+
+`annual_plate(seed, input, length, output, pixels)` paints a 640 × 160 RGBA sheet in 102,400 words. Four 80 × 80 portraits start at x offsets 0, 96, 192 and 288 on the top row. They show Ada, Pimm, Orla and Mara. The same offsets at y = 80 contain the four case illustrations, highlighted on delivery. Crop 224 × 160 pixels at x = 400 for the clock cabinet. On a Clockmaker finish, the long hand points to the final tide. Ordinary voyages return 254.
+
 ## Illustrate the field notebook
 
 `field_plate(seed, input, length, output, pixels)` needs 71,680 words. The transparent RGBA result spans 640 × 112 pixels. Crop 160 × 112 stamps starting at horizontal offsets 16, 240 and 464 for the three survey ports. An undiscovered site shows a question mark. The call returns 254 outside a survey and leaves the surface untouched on errors.

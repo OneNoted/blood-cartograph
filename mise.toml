@@ -42,6 +42,10 @@ run = "node tools/postcard.mjs --voyage"
 depends = ["wasm"]
 run = "node tools/postcard.mjs --field"
 
+[tasks.year-card]
+depends = ["wasm"]
+run = "node tools/postcard.mjs --year"
+
 [tasks.game]
 depends = ["wasm"]
 run = "node tools/game.mjs"

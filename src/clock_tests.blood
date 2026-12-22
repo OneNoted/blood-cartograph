@@ -1,0 +1,30 @@
+namespace cartograph
+
+test "the yearbook treats the final delivery and the safe return as separate scenes" {
+    let v = voyage(17)
+    assert act(mut v, 'c') == OK
+    let bare = dial(v)
+    assert !bare.hands && !bare.glass && !bare.weights && !bare.bell && !bare.running
+    let half = dial(replay(17, "cowg6l1po+2pl3g4wl.....0Cg..1Doo2l3pDgg+4Gwl5Dw6pl+0")?)
+    assert half.hands && half.glass && !half.weights && !half.bell
+    let winter = replay(17, "cowg6l1po+2pl3g4wl.....0Cg..1Doo2l3pDgg+4Gwl5Dw6pl+0Kgw..1oo2l..a3gg+4Gwl5pawo+4p56l0L..1pod3gdga5wdwww6Wol.1o3gg4pl.f.32l.")?
+    let ready = dial(winter)
+    assert ready.hands && ready.glass && ready.weights && ready.bell && !ready.running
+    assert act(mut winter, '0') == OK && dial(winter).running
+}
+
+test "the tide needle turns once per cycle from low to high and back" {
+    assert tide_hand(0) == 16 && tide_hand(3) == 0
+    for watch in 0..32 {
+        assert tide_hand(watch) == tide_hand(watch + 6)
+        assert tide_hand(watch) != tide_hand(watch + 1)
+        let tip = radial(tide_hand(watch), 29)
+        assert (tip.y > 0) == (tide(watch) < 2)
+    }
+}
+
+test "the artist leaves an undersized page untouched" {
+    let out = [66u32; 64]
+    assert annual_plate(17u32, b"c", mut out) == BAD_REQUEST
+    assert out[0] == 66u32 && out[63] == 66u32
+}

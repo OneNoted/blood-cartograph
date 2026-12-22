@@ -1,0 +1,238 @@
+namespace cartograph
+
+copy struct Portrait {
+    skin: u32,
+    shade: u32,
+    cheek: u32,
+    hair: u32,
+    gleam: u32,
+    coat: u32,
+    back: u32,
+}
+
+fn likeness(id: u64) -> Portrait {
+    if id == 0 {
+        return Portrait {
+            skin: 0xc07b53u32, shade: 0x7d4138u32, cheek: 0xd27553u32,
+            hair: 0x302036u32, gleam: 0x694052u32, coat: 0x17616au32, back: 0x64c1b6u32,
+        }
+    }
+    if id == 1 {
+        return Portrait {
+            skin: 0xf2bc92u32, shade: 0xc47761u32, cheek: 0xeb8d76u32,
+            hair: 0xbbc5c6u32, gleam: 0xfff1cfu32, coat: 0x245276u32, back: 0x719cb8u32,
+        }
+    }
+    if id == 2 {
+        return Portrait {
+            skin: 0xf0af75u32, shade: 0xb06952u32, cheek: 0xdf805eu32,
+            hair: 0x893837u32, gleam: 0xdf693cu32, coat: 0x46405du32, back: 0xf0c16bu32,
+        }
+    }
+    Portrait {
+        skin: 0xe7a272u32, shade: 0x985444u32, cheek: 0xd57956u32,
+        hair: 0x666177u32, gleam: 0xd8d2c7u32, coat: 0x883944u32, back: 0x6ab6beu32,
+    }
+}
+
+fn curls(mut pixels: [u32], x: i64, p: Portrait, id: u64) {
+    for i in 0..18 {
+        let q = radial(8 + i * 16 / 17, 18)
+        let d = if id == 2 { 10i64 } else { 6i64 }
+        let r = 4 + (sample(i, 962 + id) % 4).to_i64()
+        oval(mut pixels, x + q.x, 33 + q.y + d, r, r, p.hair)
+        oval(mut pixels, x + q.x - 1, 31 + q.y + d, r - 2, r - 2, p.gleam)
+    }
+}
+
+fn peacoat(mut pixels: [u32], x: i64, p: Portrait, id: u64) {
+    oval(mut pixels, x, 72, 30, 18, NAVY)
+    oval(mut pixels, x, 71, 28, 16, p.coat)
+    oval(mut pixels, x - 11, 66, 12, 8, blend(p.coat, PLASTER, 30))
+    if id == 1 {
+        for row in [65i64, 71i64] { rect(mut pixels, x - 23, row, 46, 3, 0xf4deaeu32) }
+    }
+    rect(mut pixels, x - 7, 45, 15, 17, p.shade)
+    let scarf = if id == 3 { 0x10888du32 } else if id == 2 { 0xc1503bu32 } else { SUN }
+    for side in [-1i64, 1i64] {
+        let edge = x + side * 13
+        for line in 0..7 {
+            let y = line.to_i64()
+            let color = if line == 0 { PLASTER } else if line < 5 { scarf } else { blend(scarf, BEAM, 93) }
+            stroke(mut pixels, edge, 53 + y, x + side, 62 + y, color)
+        }
+        if id == 0 {
+            rect(mut pixels, edge - 2, 55, 5, 23, 0x813e2bu32)
+            rect(mut pixels, edge - 2, 55, 2, 20, 0xbd7845u32)
+            oval(mut pixels, edge, 62, 1, 1, SUN)
+        }
+    }
+    oval(mut pixels, x, 66, 4, 4, BEAM)
+    oval(mut pixels, x, 65, 3, 3, BRASS)
+    rect(mut pixels, x - 1, 63, 2, 2, PLASTER)
+}
+
+fn countenance(mut pixels: [u32], x: i64, p: Portrait, id: u64) {
+    let edge = 0x352437u32
+    let rx = if id == 1 { 18i64 } else { 16i64 }
+    oval(mut pixels, x, 34, rx + 4, 22, p.hair)
+    for side in [-1i64, 1i64] {
+        let ear = x + side * rx
+        oval(mut pixels, ear, 39, 4, 5, p.shade)
+        oval(mut pixels, ear, 38, 3, 4, p.skin)
+        rect(mut pixels, ear - 1, 38, 2, 3, p.shade)
+        if id == 0 || id == 2 {
+            oval(mut pixels, ear, 45, 2, 3, BRASS)
+            rect(mut pixels, ear - 1, 43, 2, 3, SUN)
+        }
+    }
+    oval(mut pixels, x, 36, rx, 20, p.shade)
+    oval(mut pixels, x - 1, 35, rx - 1, 19, p.skin)
+    for side in [-1i64, 1i64] {
+        let at = x + side * 7
+        oval(mut pixels, x + side * 10, 41, 4, 2, p.cheek)
+        oval(mut pixels, at, 36, 3, 2, PLASTER)
+        rect(mut pixels, at - 1, 34, 3, 5, edge)
+        dot(mut pixels, at - 1, 35, PLASTER)
+        rect(mut pixels, at - 3, 33, 6, 1, edge)
+        let brow = if id == 1 { p.gleam } else { p.hair }
+        for y in 0..2 {
+            let n = y.to_i64()
+            stroke(mut pixels, at - 3 * side, 31 + n, at + 2 * side, 29 + n, brow)
+        }
+        if id == 2 {
+            dot(mut pixels, at, 40, p.shade)
+            dot(mut pixels, at + 3 * side, 42, p.shade)
+            dot(mut pixels, at + 5 * side, 40, p.shade)
+        }
+    }
+    oval(mut pixels, x, 41, 2, 2, p.shade)
+    oval(mut pixels, x - 1, 40, 2, 2, p.cheek)
+    dot(mut pixels, x - 2, 39, PLASTER)
+    rect(mut pixels, x - 3, 47, 7, 1, edge)
+    for side in [-1i64, 1i64] {
+        rect(mut pixels, x + side * 4, 46, 2, 1, edge)
+        if id == 3 {
+            let a = x + 7 * side
+            for i in 0..32 {
+                let t = radial(i, 6)
+                dot(mut pixels, a + t.x, 37 + t.y, BEAM)
+            }
+            stroke(mut pixels, a - 4, 39, a, 34, PLASTER)
+        }
+    }
+    if id == 3 { rect(mut pixels, x - 1, 36, 3, 1, BEAM) }
+}
+
+fn kerchief(mut pixels: [u32], x: i64, p: Portrait) {
+    for i in 0..8 {
+        let q = radial(i * 4, 8)
+        oval(mut pixels, x - 7 + q.x, 12 + q.y, 6, 6, p.hair)
+        oval(mut pixels, x - 8 + q.x, 10 + q.y, 3, 2, p.gleam)
+    }
+    oval(mut pixels, x, 21, 20, 9, p.hair)
+    oval(mut pixels, x, 19, 20, 7, BRASS)
+    oval(mut pixels, x - 2, 18, 17, 5, SUN)
+    for i in 0..6 {
+        let center = x - 14 + i.to_i64() * 5
+        rect(mut pixels, center, 18, 2, 2, PLASTER)
+    }
+    oval(mut pixels, x + 15, 17, 5, 4, 0xe26738u32)
+    oval(mut pixels, x + 19, 13, 5, 3, SUN)
+    rect(mut pixels, x + 15, 15, 3, 3, PLASTER)
+}
+
+fn fisher(mut pixels: [u32], x: i64, p: Portrait) {
+    for i in 0..13 {
+        let d = radial(9 + i * 14 / 12, 15)
+        let cx = x + d.x
+        let cy = 44 + d.y
+        oval(mut pixels, cx, cy, 5, 6, p.hair)
+        oval(mut pixels, cx - 1, cy - 2, 4, 6, p.gleam)
+    }
+    oval(mut pixels, x, 53, 12, 6, p.gleam)
+    oval(mut pixels, x, 48, 5, 2, 0x66383au32)
+    for side in [-1i64, 1i64] {
+        oval(mut pixels, x + 6 * side, 45, 6, 3, p.gleam)
+        oval(mut pixels, x + 11 * side, 46, 3, 2, p.gleam)
+    }
+    oval(mut pixels, x, 17, 20, 11, 0x9a3937u32)
+    oval(mut pixels, x - 2, 16, 17, 9, 0xd44b33u32)
+    for i in 0..7 {
+        let dx = i.to_i64() * 4 - 12
+        stroke(mut pixels, x + dx / 2, 10, x + dx, 20, 0xfc7448u32)
+    }
+    rect(mut pixels, x - 21, 19, 43, 9, 0x7e3439u32)
+    rect(mut pixels, x - 21, 19, 43, 7, 0xd95138u32)
+    for i in 0..14 { rect(mut pixels, x - 19 + i.to_i64() * 3, 20, 1, 5, 0xf88348u32) }
+    rect(mut pixels, x + 9, 19, 7, 6, PLASTER)
+    rect(mut pixels, x + 11, 21, 3, 3, NAVY)
+    for side in [-1i64, 1i64] {
+        let cx = x + side * 7
+        oval(mut pixels, cx, 30, 5, 2, p.gleam)
+        stroke(mut pixels, cx - 3, 36, cx + 2, 36, NAVY)
+        rect(mut pixels, cx - 1, 37, 3, 1, PLASTER)
+        dot(mut pixels, cx, 37, NAVY)
+    }
+}
+
+fn peaked_cap(mut pixels: [u32], x: i64, p: Portrait) {
+    for side in [-1i64, 1i64] {
+        let at = x + side * 17
+        for i in 0..3 {
+            oval(mut pixels, at - side * i.to_i64() * 2, 28 - 4 * i.to_i64(), 4, 6, p.gleam)
+        }
+    }
+    oval(mut pixels, x, 19, 23, 12, NAVY)
+    oval(mut pixels, x - 2, 17, 20, 9, 0x327480u32)
+    rect(mut pixels, x - 19, 21, 38, 6, NAVY)
+    rect(mut pixels, x - 18, 22, 36, 2, BRASS)
+    oval(mut pixels, x + 1, 26, 17, 3, 0x25324du32)
+    oval(mut pixels, x, 17, 5, 5, NAVY)
+    rect(mut pixels, x - 1, 13, 2, 8, SUN)
+    rect(mut pixels, x - 3, 16, 7, 2, SUN)
+    oval(mut pixels, x, 17, 1, 1, PLASTER)
+}
+
+fn silver_hair(mut pixels: [u32], x: i64, p: Portrait) {
+    oval(mut pixels, x + 12, 16, 10, 11, p.hair)
+    oval(mut pixels, x + 10, 14, 8, 8, p.gleam)
+    oval(mut pixels, x - 7, 22, 14, 10, p.hair)
+    oval(mut pixels, x - 8, 21, 12, 8, p.gleam)
+    oval(mut pixels, x + 9, 22, 11, 7, p.gleam)
+    for i in 0..5 {
+        let q = i.to_i64()
+        stroke(mut pixels, x - 17, 28 + q, x + 3, 14 + q, 0xf4e8d0u32)
+        stroke(mut pixels, x + 4, 17 + q, x + 18, 26 + q, 0xf4e8d0u32)
+    }
+    for i in 0..8 {
+        let t = radial(i * 4, 5)
+        oval(mut pixels, x + 14 + t.x, 20 + t.y, 1, 1, SUN)
+    }
+    oval(mut pixels, x + 14, 20, 4, 4, BRASS)
+    oval(mut pixels, x + 14, 20, 2, 2, NAVY)
+}
+
+fn miniature(mut pixels: [u32], x: i64, id: u64, joined: bool) {
+    let p = likeness(id)
+    oval(mut pixels, x, 40, 37, 37, p.back)
+    oval(mut pixels, x - 7, 34, 27, 24, blend(p.back, PLASTER, 78))
+    if id == 0 || id == 2 { curls(mut pixels, x, p, id) }
+    peacoat(mut pixels, x, p, id)
+    countenance(mut pixels, x, p, id)
+    if id == 0 { kerchief(mut pixels, x, p) }
+    if id == 1 { fisher(mut pixels, x, p) }
+    if id == 2 { peaked_cap(mut pixels, x, p) }
+    if id == 3 { silver_hair(mut pixels, x, p) }
+    for row in 0..91 {
+        for col in 0..80 {
+            let dx = col.to_i64() - 40
+            let dy = row.to_i64() - 40
+            let rr = dx * dx + dy * dy
+            let i = row * 640 + (x + dx).to_u64()
+            if rr > 39 * 39 { pixels[i] = 0u32 }
+            else if rr > 38 * 38 || (rr > 35 * 35 && rr <= 36 * 36) { pixels[i] = ink(NAVY) }
+            else if rr > 36 * 36 { pixels[i] = ink(if joined { SUN } else { PLASTER }) }
+        }
+    }
+}

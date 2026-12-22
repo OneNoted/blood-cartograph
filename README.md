@@ -113,6 +113,10 @@ Type `year` at the helm to read Mara’s letters, compare the season accounts an
 
 Every season brings a different sealed case. The manifest lists its workshop and lighthouse. Collect the case with `parcel` or `p` at the workshop. It takes up one crate space until you deliver with `p` at the lighthouse. The keeper pays six crowns, and a safe return earns another 25 points. This work is optional. Complete all four shipments and get home in winter to hear the clock strike and earn the Clockmaker ribbon.
 
+![Yearbook portraits and the completed tide clock](docs/clockmaker.png)
+
+Use `mise run year-card -- 17 c` to print a transparent PNG of the crew and empty clock cabinet. Give the task a longer campaign log to see the cases installed. The fixture `examples/clockmaker.wick` is one homeward crossing from a complete clock.
+
 On chart 17, type `owg6l1po+2pl3g4wl.....0` after starting a campaign. The first `p` picks up the brass hands at Tarn and the second delivers them at Gannet. Spring ends with 289 points and 17 crowns.
 
 ## Ask the pilot
