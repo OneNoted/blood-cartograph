@@ -222,6 +222,38 @@ for (const seed of [0, 17, 42, 65535]) {
         assert.equal(end, raw[3])
     }
 }
+badRequest(() => engine.relief_plan(17, orders, 0, false, ptr, 41), 254)
+badRequest(() => engine.relief_plan(17, orders, 0, false, ptr, 40))
+for (const path of ["b", "b..1oooo", "bgw..1g", "bgw..1oo2l..", "bgw..1oo2l..a", "r..1od", "r..1od3gdga5wd", "b" + ".".repeat(25)]) {
+    const report = native("rescue", 17, path)
+    const matches = Array.from(report.matchAll(/([0-6.aogw]+) +help (\w+) at (\d+) +spend (\d+) food and (\d+) crowns/g))
+    for (const thrift of [false, true]) {
+        const before = snapshot(17, path)
+        const code = engine.relief_plan(17, orders, path.length, thrift, ptr, 41)
+        if (!matches.length) {
+            assert.equal(code, 254)
+            continue
+        }
+        assert.equal(code, 0)
+        const [count, dest, item, duration, food, spent, vendor, watch] = raw
+        const moves = raw.toString("ascii", 8, 8 + count)
+        const actual = [moves, book.ports[dest].name, String(before[2] + duration), String(food), String(spent)]
+        assert.deepEqual(actual, matches.at(thrift ? -1 : 0).slice(1))
+        if (spent) {
+            const index = moves.indexOf("ogw"[item])
+            assert(index >= 0)
+            const at = snapshot(17, path + moves.slice(0, index))
+            assert.equal(vendor, at[4])
+            assert.equal(watch, at[2])
+        } else {
+            assert.equal(vendor, 255)
+            assert.equal(watch, 255)
+        }
+        const after = snapshot(17, path + moves)
+        assert.equal(after[5], before[5] + 8 - spent)
+        assert.equal(after[6], before[6] - food)
+    }
+}
 const temp = mkdtempSync(join(tmpdir(), "cartograph-"))
 try {
     for (const [seed, path] of [[0, ""], [17, "ow6l"], [17, "s..1odf"], [17, "bgw..1oo2l..a"], [17, "r..1od3gdga5wd"], [17, "6161"], [17, "owg6l1o+2l3g4wl.....0"], [65535, ".".repeat(32)]]) {

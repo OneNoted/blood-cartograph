@@ -53,6 +53,10 @@ pub fn plot(v: Voyage) -> Plot {
     routes
 }
 
+fn sailing_key(from: u64, to: u64) -> u8 {
+    if from % PORTS == to % PORTS { '.' } else { (48 + to % PORTS).to_u8() }
+}
+
 pub fn course(routes: Plot, dest: u64, frugal: bool) -> Route {
     let route = Route { keys: [0u8; 32] }
     if dest >= PORTS { return route }
@@ -68,8 +72,7 @@ pub fn course(routes: Plot, dest: u64, frugal: bool) -> Route {
     let at = route.elapsed * PORTS + dest
     while at >= PORTS {
         let prior = routes.stops[at].prior
-        let key = if prior % PORTS == at % PORTS { 46u8 } else { (48 + at % PORTS).to_u8() }
-        route.keys[route.length] = key
+        route.keys[route.length] = sailing_key(prior, at)
         route.length += 1
         at = prior
     }

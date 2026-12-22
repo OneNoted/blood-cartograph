@@ -15,6 +15,41 @@ function weatherButton(v) {
     return `<button class="weather-open ${front.distress ? "stormy" : ""}" data-do="weather" title="Weather forecast (B)">${title} ›</button>`
 }
 
+function response(cheap) {
+    if (engine.relief_plan(state.seed, input, fill(state.log), cheap, buffer, 41)) return null
+    const [count, port, item, elapsed, food, price, market, bought] = cells
+    const moves = decoder.decode(cells.slice(8, 8 + count))
+    return { port, item, elapsed, food, price, market, bought, moves }
+}
+
+function answerCall(cheap) {
+    const plan = response(cheap)
+    if (!plan) return
+    dialog.close()
+    act(plan.moves)
+}
+
+function responseCard(plan, cheap) {
+    const item = goods[plan.item]
+    const purchase = plan.price ? `Buy ${item} in ${crew(plan.market)} on watch ${plan.bought}.` : `Use one ${item} from the hold.`
+    const sailing = plan.moves.replace(/[ogwa]/g, "")
+    const path = sailing ? " › " + stops(sailing) : ""
+    return `<section class="response">
+        <h3>${cheap ? "Cheapest" : "Fastest"} · ${crew(plan.port)}<span>Watch ${state.watch + plan.elapsed}</span></h3>
+        <p>${crew(state.port)}${path}</p><p>${purchase}</p>
+        <button data-do="${cheap ? "economize" : "answer"}" class="order ${cheap ? "" : "primary"}">
+            Send aid · ${plan.food} food · ${amount(plan.price, "crown")}
+        </button>
+    </section>`
+}
+
+function responses() {
+    const fastest = response(false)
+    if (!fastest) return "<p>No rescue within current food, funds and time.</p>"
+    const cheap = response(true)
+    return responseCard(fastest, false) + (cheap.moves !== fastest.moves ? responseCard(cheap, true) : "")
+}
+
 function weather() {
     if (!state.front || state.result) return
     const rows = []
@@ -30,6 +65,7 @@ function weather() {
     }
     modal("Weather signals", `<p>${state.charter.brief}</p>
         <p>Squalls close inlets and add one watch on exposed coastal routes. Deliver the requested crate and one food while the storm is overhead. The crew pays eight crowns and keeps the harbor safe in future storms.</p>
+        ${responses()}
         <h3>Crews helped · ${state.rescues}<span>Watch ${state.watch} of ${state.limit}</span></h3>
         <p>Choose a harbor to plan a crossing.</p>${rows.join("")}`)
 }

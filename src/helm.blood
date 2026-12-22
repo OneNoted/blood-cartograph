@@ -37,6 +37,12 @@ pub fn revise(book: Journal, line: str) -> Journal fails { Invalid } {
         if route.length == 0 { fail Invalid { why: "already in port" } }
         return journal(book.now.seed, "$log${directions(route)}")?
     }
+    if line == "answer" || line == "economize" {
+        let options = responses(book.now)
+        let plan = if line == "answer" { options.fast } else { options.cheap }
+        if !plan.found { fail Invalid { why: "no safe rescue plan" } }
+        return journal(book.now.seed, "$log${response_keys(plan)}")?
+    }
     if line == "outfit" {
         let choice = recovery(book.now, true)
         if choice.code != OK { fail Invalid { why: reason(choice.code) } }
@@ -54,6 +60,7 @@ fn helm_help() -> str {
     text.push("\nGoods: oil, glass, wick. Compact orders also work, e.g. ow6l on chart 17.")
     text.push("\nsurvey at departure | field for your notes | fit or salvage at a reef | outfit to buy and fit")
     text.push("\nstorm or winter at departure | weather | aid to help a stranded crew")
+    text.push("\nrescue to plan | answer for fastest rescue | economize for cheapest")
     text.push("\nroute N to plan | go N for fastest | coast N for least food")
     text.push("\nchart | markets | guide | hint | recap | undo | log | save FILE | help | quit")
     text
@@ -66,6 +73,8 @@ fn enter(mut book: Journal, line: str) -> bool needs { std.sys.Stdio, std.sys.Fs
     } else if line.starts_with("route ") {
         let target = number(line[6..line.len()], PORTS - 1)?
         std.sys.Stdio.println(itinerary(book.now, target)?)
+    } else if line == "rescue" {
+        std.sys.Stdio.println(rescue_report(book.now)?)
     } else if line == "weather" {
         std.sys.Stdio.println(bulletin(book.now)?)
     } else if line == "field" {

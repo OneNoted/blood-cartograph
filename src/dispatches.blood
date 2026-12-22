@@ -1,0 +1,28 @@
+namespace cartograph
+
+fn response_keys(plan: Response) -> str {
+    std.text.from_utf8_lossy(plan.keys[0..plan.length])
+}
+
+fn dispatch_line(v: Voyage, plan: Response) -> str {
+    let name = port_name(plan.port)
+    let text = "${response_keys(plan)}   help $name at ${v.watch + plan.elapsed}"
+    text.push("   spend ${plan.food} food and ${plan.cost} crowns")
+    let goods = item_name(plan.item)
+    if plan.cost == 0 { text.push("\n  Take $goods from the hold.") }
+    else { text.push("\n  Buy $goods in ${port_name(plan.supplier)} at watch ${plan.purchased}.") }
+    text.push(" The crew pays eight crowns on rescue.")
+    text
+}
+
+pub fn rescue_report(v: Voyage) -> str fails { Invalid } {
+    if !stormy(v) { fail Invalid { why: "choose a storm charter to plan a rescue" } }
+    if outcome(v) != UNDERWAY { fail Invalid { why: reason(OVER) } }
+    let choices = responses(v)
+    if !choices.fast.found { return "No rescue within current food, funds and time." }
+    let text = "Fastest   ${dispatch_line(v, choices.fast)}"
+    if choices.cheap.cost < choices.fast.cost {
+        text.push("\nCheapest  ${dispatch_line(v, choices.cheap)}")
+    }
+    text
+}

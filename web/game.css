@@ -277,6 +277,8 @@ dialog p { margin: 12px 0 }
 }
 .weather-open.stormy, .port.distress span { color: #ffe4a8; background: #763930; border-color: #ffaf7b }
 .weather-open:hover { border-color: white }
+.response p { margin: 4px 0; font-size: .92em }
+.response .order { white-space: normal; margin: 6px 0 16px }
 .gale-row { display: grid; grid-template-columns: 19% 34% auto; align-items: center;
     width: 100%; padding: 7px 3px; border-top: 1px solid var(--rule); text-align: left; font-weight: normal }
 .gale-row:hover:not(:disabled) { background: #fff7db }

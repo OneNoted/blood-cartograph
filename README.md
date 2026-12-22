@@ -82,6 +82,10 @@ Open the weather signal over the map or press B. Type `weather` at the helm. A s
 
 Visit the affected harbor during the squall. Bring the requested crate and one food. Press A or type `aid` to help. The crew pays eight crowns and keeps the harbor open during future storms. Ordinary tide limits still apply. Each rescue adds 20 points on safe return. Try `mise run run -- weather 17 bgw..1oo2l..` for an active call at Gannet.
 
+Ask the pilot for a complete rescue at `mise run run -- rescue 17 b` or type `rescue` at the helm. On this chart, the first answer buys glass at Hearth for five crowns and reaches Rime at watch 5. The cheapest answer waits to buy glass in Limekiln for two crowns and helps the crew at watch 6. Type `answer` or `economize` to execute one of the plans. In the browser, open **Weather signals** and select **Send aid**.
+
+The rescue pilot accounts for the exact signal window and reserves a meal for the crew. It can wait, sail and buy one missing crate before giving aid. It leaves selling, provisioning, lighting beacons and surveying to you. A plan secures one harbor and can still use up time or supplies you need for later goals.
+
 ## Ask the pilot
 
 At the helm, `route 4` previews travel to Rime. `go 4` takes the quickest safe route. `coast 4` uses the least food, then breaks ties by time. Both append ordinary orders to your log. To plan outside the helm use `mise run run -- plan 8 4` or `mise run run -- plan 17 2 6`. The last argument is an optional log.

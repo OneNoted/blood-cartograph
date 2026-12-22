@@ -12,6 +12,7 @@ fn usage() -> str {
     let text = "Light the three beacons and return to Hearth by watch $LIMIT."
     text.push("\nStart LOG with s for a coastal survey. Fit gear (d) or sell it (D) at the three reefs.")
     text.push("\nStart with b for storm relief or r for a winter survey. Give aid with a.")
+    text.push("\n  cartograph rescue SEED LOG       plan a full response to a distress call")
     text.push("\n  cartograph weather SEED LOG      read the forecast and relief calls")
     text.push("\n  cartograph guide [--json]        read the island directory")
     text.push("\n  cartograph field SEED LOG        open a survey field notebook")
@@ -48,7 +49,7 @@ fn dispatch() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { Inv
         }
     }
     let inspect = cmd == "hint" || cmd == "recap" || cmd == "field" || cmd == "weather"
-    if inspect && std.sys.Env.arg(3) is .None {
+    if (inspect || cmd == "rescue") && std.sys.Env.arg(3) is .None {
         let seed = number(std.sys.Env.arg(1) ?? "", 65535)?
         let log = std.sys.Env.arg(2) ?? ""
         if cmd == "recap" {
@@ -56,6 +57,10 @@ fn dispatch() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { Inv
             return 0u8
         }
         let v = replay(seed, log)?
+        if cmd == "rescue" {
+            std.sys.Stdio.println(rescue_report(v)?)
+            return 0u8
+        }
         if cmd == "weather" {
             std.sys.Stdio.println(bulletin(v)?)
             return 0u8

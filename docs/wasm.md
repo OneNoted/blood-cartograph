@@ -44,6 +44,8 @@ Use `soundings(seed, input, length, output, 9)` to read nine bytes. The first si
 
 `outlook(seed, input, length, output, 126)` writes seven rows of eighteen bytes. Each row gives the fastest route's reachability, elapsed watches, food cost, three asks, three bids, most profitable single good (0 oil, 1 glass, 2 wick), number of crates, total cargo margin and six consecutive direct departure windows. Window values are sailing times, 0 closed, 254 no lane or 255 past the final bell. Ignore the prices for unreachable ports and the item code for zero crates. Finished voyages return 254.
 
+`relief_plan(seed, input, length, cheap, output, 41)` plans a complete rescue. Pass zero to minimize arrival time, then price, or one for price first, then time. Each uses food as the final tiebreaker. The first eight bytes give order count, target, requested item, elapsed watches, food including one meal, crowns spent, supply port and purchase watch. A carried crate sets both purchase fields to 255. Up to 33 ordinary ASCII orders follow, including a final `a` to hand over aid. The eight-crown rescue reward comes after any purchase. A result of 254 means no feasible response.
+
 ## Return codes
 
 The simulation functions return zero on success and preserve the output buffer on rejection. A code of 254 means no safe route and 255 means invalid bounds. Otherwise divide by 256 and round down to get the one-based index of the first rejected order. The remainder is the order error defined in [voyage.blood](../src/voyage.blood).

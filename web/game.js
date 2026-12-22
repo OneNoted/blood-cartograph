@@ -101,14 +101,14 @@ function act(moves, confirmed = false) {
     const old = state
     let note = ""
     if (moves.endsWith("d") || moves === "D") note = reefNews(visit(next, next.port)) + " "
-    if (moves === "a") note = crew(state.port) + " is sheltered. Earned 8 crowns. "
+    if (moves.endsWith("a")) note = crew(next.port) + " is sheltered. Earned 8 crowns. "
     if (moves === "l") note = crew(state.port) + " is lit. "
     if (moves.length === 1 && /[ogwOGW]/.test(moves)) {
         const changed = old.cargo.findIndex((n, i) => n !== next.cargo[i])
         note = (old.crowns > next.crowns ? "Bought " : "Sold ") + goods[changed] +
             " for " + Math.abs(old.crowns - next.crowns) + " crowns. "
     }
-    if (legs.length && !next.result) note = "Docked at " + crew(next.port) + ". "
+    if (!note && legs.length && !next.result) note = "Docked at " + crew(next.port) + ". "
     update(next, note ? note + hint(next) : "", legs)
     if (!quiet) {
         const stats = ["watch", "tide", "crowns", "food"]
@@ -170,6 +170,8 @@ const actions = {
     close() { dialog.close() },
     book: logbook, help, save: download, review, live, auto: automatic, field, weather,
     choose() { modal("Choose a voyage", voyageForm()) },
+    answer() { answerCall(false) },
+    economize() { answerCall(true) },
     fit() { recover(true) },
     salvage() { recover(false) },
     prev() { seek(playback.step.log.length - 1) },
