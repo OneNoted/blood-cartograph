@@ -452,6 +452,8 @@ dialog:has(.field) h2 { margin-right: 28px }
     .minor { float: right; align-items: end; flex-direction: column; gap: 2px; margin: 1px 0 7px 6px; font-size: .85em }
     h2 { margin: 2px 0 8px; font-size: 31px }
     .place p { clear: both; min-height: 0 }
+    .ledger > .place { order: -2 }
+    .ledger > [data-do=sail] { order: -1; margin: 0 }
     .trade { grid-template-columns: 1fr 32px 24% 24% }
     .order { min-height: 42px }
     .lamp { padding: 5px 4px; font-size: 14px }

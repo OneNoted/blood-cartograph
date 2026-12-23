@@ -175,6 +175,12 @@ async function play({ evaluate, until, load, click, press, size, upload, downloa
     await shows("#news", /Charts run from 0 to 65535/)
     await holds(mail)
 
+    await size(390, 844)
+    await load("#17/owg")
+    await press("6")
+    assert.equal(await evaluate("scrollY === 0 && document.querySelector('[data-do=sail]').getBoundingClientRect().bottom < innerHeight"), true)
+    await size(1280, 720)
+
     await setOut(0)
     await evaluate(`{
         window.heard = []
