@@ -5,7 +5,9 @@ const motionMedia = matchMedia("(prefers-reduced-motion: reduce)")
 let state = readVoyage(17, guide.lesson.log), target = "Hearth", economic = false
 let animation = null, tick = 0, last = 0
 let quiet = motionMedia.matches, pending = "", backup = "", canStore = true
-let warning = "", afloat = true
+let warning = ""
+
+const inSight = () => canvas.getBoundingClientRect().bottom > 0
 
 function remember() {
     try {
@@ -44,7 +46,7 @@ function draw(now) {
 function animate(now) {
     requestAnimationFrame(animate)
     nextBar()
-    if (!afloat) return
+    if (!inSight()) return
     if (playback?.play && now - playback.now >= 900) seek(playback.step.log.length + 1, true)
     if (!quiet && !dialog.open && now - last >= (animation ? 25 : state.outcome === "Fogbound" ? 300 : 55)) {
         tick = Math.floor(now / 55)
@@ -280,7 +282,7 @@ el("import-file").addEventListener("change", async event => {
 })
 
 document.addEventListener("keydown", event => {
-    if (!afloat || dialog.open || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return
+    if (!inSight() || dialog.open || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return
     const k = event.key
     if (k === "m") {
         event.preventDefault()
@@ -324,7 +326,6 @@ try {
 }
 target = state.port
 display(warning)
-new IntersectionObserver(([entry]) => { afloat = entry.isIntersecting }).observe(canvas)
 addEventListener("hashchange", follow)
 follow()
 requestAnimationFrame(animate)

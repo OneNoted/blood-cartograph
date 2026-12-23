@@ -110,6 +110,7 @@ function pageTools(command, address, folder) {
         await command("Emulation.setDeviceMetricsOverride", { width, height, mobile: false, deviceScaleFactor: 1 })
     }
     async function upload(path) {
+        await evaluate("document.querySelector('#file-status').textContent = ''")
         const { root } = await command("DOM.getDocument")
         const { nodeId } = await command("DOM.querySelector", { nodeId: root.nodeId, selector: "#import-file" })
         await command("DOM.setFileInputFiles", { nodeId, files: [resolve(path)] })
