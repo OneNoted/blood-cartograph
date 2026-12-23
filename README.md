@@ -1,183 +1,99 @@
 # Cartograph
 
-The mail fleet is due in 32 watches. Light three beacons before the sound fills with fog, then get your cutter back to Hearth. Cartograph is a single-player trading game and a deterministic island engine written in Blood.
+Cartograph is a turn-based sailing and trading game for the browser and the terminal: carry oil, glass and wick between seven pixel-art islands, light three lighthouses and get home before the fog.
 
-![The seven harbors at the start of chart 17](docs/first-watch.png)
+[Play it now](https://onenoted.github.io/blood-cartograph/) · [How to play](docs/playing.md) · [Releases](https://github.com/OneNoted/blood-cartograph/releases) · [![CI](https://github.com/OneNoted/blood-cartograph/actions/workflows/ci.yml/badge.svg)](https://github.com/OneNoted/blood-cartograph/actions/workflows/ci.yml)
 
-## Play offline
+[![The game: a chart of seven islands with the lamp at Vesper burning, a golden course to Gannet, and the orders for the crossing on the right](docs/game.webp)](https://onenoted.github.io/blood-cartograph/)
 
-Install [Blood](https://github.com/anomalyco/blood) and [mise](https://mise.jdx.dev/).
+You have a cutter with room for four crates, 18 crowns, eight meals and 32 watches on the clock. The tide closes channels, the wind stretches crossings, and prices depend on where you are. Nothing moves until you give an order.
 
-```sh
-mise run game
-```
+## What you can do
 
-Open **build/cartograph.html** directly in a modern browser. All the art, game logic and controls are inside the file. It runs offline with no server or downloads.
+- **Learn it by playing.** The first voyage is a lesson that outlines the next button. It takes 16 steps and ends with three burning lamps.
+- **Choose a harder one.** Search wrecks in the [Coastal survey](https://onenoted.github.io/blood-cartograph/#17/s), reach boats in distress in [Storm relief](https://onenoted.github.io/blood-cartograph/#17/b), or sail [Four seasons](https://onenoted.github.io/blood-cartograph/#17/c) with a hired crew. See [Voyages](docs/voyages.md).
+- **Send a voyage as a link.** A voyage is a chart number and one key per order. [This link](https://onenoted.github.io/blood-cartograph/#17/owg6l1o+2l3g4wl.....0) replays one that scores 252 points. At least 333 are possible on that chart.
+- **Ask the pilot.** `cartograph plan 17 gannet ow6l` finds the fastest way and the one that saves food, across tides and stops.
+- **Print a chart.** `cartograph paint 17 ow6l --to gannet -o course.png` paints any position. `cartograph listen 17 b --music -o harbor.wav` writes the harbor tune.
+- **Take it with you.** The whole game is also [one HTML file](https://onenoted.github.io/blood-cartograph/offline/) that works without a connection.
 
-Choose **Take the first voyage** at the opening market for a guided trip on chart 17. Follow the outlined controls through sixteen steps. Rejoin rolls back a detour. Leave lesson keeps your trades and crossings. From a terminal, use `mise run run -- helm 17 t` and type `lesson`, `rejoin` or `leave lesson`.
+## Install
 
-Start by buying oil and wick in Hearth. Select Vesper on the map and follow the gold route. Light the beacon when you arrive. Use the same approach for Gannet and Rime, or sell goods on the way to pay for provisions. Check the arrival prices before you sail.
+**In the browser:** nothing to install, [open the page](https://onenoted.github.io/blood-cartograph/). It has no trackers and loads nothing from other hosts.
 
-* Choose **Mail run** under the title to switch charters, play a four-season campaign or try another chart.
-* Select an island or press its number. Enter takes the planned route. Escape returns to the current dock.
-* Press O, G or W to buy oil, glass or wick. Hold Shift to sell. Press L to light a beacon, F to fish, + to buy food or period to wait.
-* Press U to undo one order or J for the logbook. The logbook offers new charts, local save files, the previous voyage and reduced motion.
-* Progress is kept in browser storage when available. Moving or replacing the HTML file can affect local storage. Export a save for keeps or to play in the terminal.
+**As a program:** take the archive for your system from the [latest release](https://github.com/OneNoted/blood-cartograph/releases/latest): `cartograph-linux-x86_64.tar.gz`, `cartograph-linux-arm64.tar.gz` or `cartograph-macos-arm64.tar.gz`. The program inside is `cartograph/cartograph`, and it needs nothing else.
 
-The build embeds an import-free Blood WebAssembly module and its field guide. Blood paints the chart, runs the pilot and checks each order. The browser handles input, the ledger and storage. `mise run test-page` plays the single file in an isolated Chromium profile and needs Node.js. Set `CHROMIUM` to choose a different Chromium executable.
-
-## Open a terminal chart
-
-Use a terminal at least 80 columns wide.
+**From source:** install [Blood](https://blood-lang.org) and Clang, then build.
 
 ```sh
-mise run test
-mise run run -- chart 17
-mise run run -- chart 17 ..
+curl -fsSLO https://github.com/anomalyco/blood/raw/HEAD/tools/install/install.sh && sh install.sh
+export PATH="$HOME/.blood/bin:$PATH"
+
+git clone https://github.com/OneNoted/blood-cartograph
+cd blood-cartograph
+mkdir -p build
+blood build -o build/cartograph
+export PATH="$PWD/build:$PATH"
 ```
 
-The number is the chart, from 0 through 65535. The optional orders after it move the boat and the clock. Each `.` waits one watch. Digits mark the ports. Read a row of the passage table from the departure harbor. On chart 17 at watch 2, Hearth's `3:1+1` means wait one watch and then sail one watch to Limekiln.
+## A first session
 
-The tide runs from 0 to 3 and back over six watches. The outer ring of harbors and one dredged inlet to Hearth stay open. Other inlets have a minimum departure tide. Travel time depends on the wind at departure, including after any wait. The table shows the earliest departure on each lane. Only marked lanes are navigable, regardless of the visible coastline.
+`cartograph helm` lets you play line by line. The other commands take a chart and the orders so far, and answer one question. Here the orders buy oil and wick, sail to harbor 6 and light its lamp:
 
-## Print an illustrated chart
-
-`mise run run -- paint 17 ... -o chart.png` draws a 640 by 384 pixel map at watch 3. Compare it with watch 0 to see exposed reefs and sand.
-
-Use `mise run run -- paint 17 ow6l --to gannet -o voyage.png` to paint a voyage after lighting Vesper, with the pilot's course to Gannet in gold. Omit the destination to show just the current lanes.
-
-## Play at the helm
-
-```sh
-mise run run -- helm 17
+```
+$ cartograph play 17 ow6l
+THE WICK ISLES   /   Chart 17   /   Watch 3 of 32   /   Tide 3 of 3
+Vesper (6)   16 crowns   6/10 food   0/4 cargo
+  oil 0   buy 7   sell 5
+  glass 0   buy 7   sell 5
+  wick 0   buy 7   sell 5
+Beacons
+  2 Gannet  oil + glass
+  4 Rime  glass + wick
+  6 Vesper  lit
+Light three beacons and return to Hearth by watch 32.
+Crossings (one food per watch at sea)
+  0 Hearth  sail 2
+  1 Tarn  sail 3
+  5 Thimble  sail 2
+0-6 sail   . wait   l light (+8 crowns, 1 watch)   + buy 6 food (4 crowns)
+o/g/w buy oil/glass/wick   O/G/W sell   f fish (+4 food in 2)
+$ cartograph plan 17 gannet ow6l
+Pilot to Gannet from Vesper at watch 3
+Fastest   ..12   arrive 9   spend 4 food
+  Vesper  wait 2  leave 5  >  Tarn 7
+  Tarn  leave 7  >  Gannet 9
+Frugal    .0....2   arrive 10   spend 2 food
+  Vesper  wait 1  leave 4  >  Hearth 5
+  Hearth  wait 4  leave 9  >  Gannet 10
+$ cartograph play 17 ow6l2
+cartograph: order 5: no direct lane
 ```
 
-Type `buy oil`, `buy wick`, `sail 6` and `light`, one line at a time. Try `chart`, `help`, `log` or `undo`. The helm also accepts a line of compact orders. A bad order rejects the entire line. Undo removes just the last character, including after a win or loss.
+[In a terminal](docs/terminal.md) covers the helm, save files, pictures and sound.
 
-Type `save morning.wick` to create a save, then `quit`. Save files are never overwritten. Continue in a later session or try the included voyage.
+## How it works
 
-```sh
-mise run run -- resume morning.wick
-mise run run -- resume examples/vesper.wick
-```
+The rules, the pilot, the pictures and the sounds are one library that keeps nothing between calls. It gets a chart number and a log of orders, replays them, and returns the harbor, the routes or the pixels. The page and the terminal share all of it. The game contains no picture or sound files.
 
-Ask for a `hint` at the helm or run `mise run run -- hint 17 ow`. The first mate considers the supplies aboard and which unlit beacons you could still reach. This is local advice, so check the return passage yourself. Type `guide` to meet the keepers and read about each harbor's trade. `mise run run -- report 17 ow` prints everything about a voyage as JSON for other programs.
-
-## Take a coastal survey
-
-Choose **Coastal survey** under the game title and set out. In the terminal, use `mise run run -- helm 17 s` or type `survey` before any other order. This charter also requires a sounding at each of the three trading ports. Find a piece of ship's gear when you reach each reef. Choose `fit` (`d`) to spend a crate of local produce and one watch on installation, or `salvage` (`D`) to sell the find for six crowns over two watches. Either choice completes that survey.
-
-In the game, choose **Inspect the wreck** or press N to open your notebook. Missing the local crate? The crew can buy it at the current price and fit the part in the same visit. Use `outfit` at the helm to do this. Open `examples/tarn.wick` to start at a wreck on chart 17.
-
-A cargo rack holds six crates. A drift net brings in six food in one watch. An ice chest fills your locker and takes its capacity to fourteen. Every chart has one of each fitting. Try `mise run run -- play 17 s..1od` to equip the drift net in Tarn.
-
-Every survey opens a two-watch channel in both directions. Tarn opens the cut to Limekiln, Limekiln to Thimble and Thimble back to Tarn. These routes bypass the rocky headlands at every tide. Try `mise run run -- plan 17 3 s..1D` and compare the result with `mise run run -- plan 17 3 s..1`.
-
-Open `field` at the helm or run `mise run run -- field 17 s..1od3gd5wd` to read the recovered notes. Use `mise run run -- paint 17 s..1od3gd5wd --sheet field -o field.png` for a transparent PNG of the finds. Two new ribbons reward fitting or selling all three parts before you bring the cutter home.
-
-## Answer a distress call
-
-**Storm relief** gives you 26 watches to help at least one crew, light the beacons and return home. **Winter survey** gives you 32 watches and requires all three reef surveys as well. Choose either from the game title or start `mise run run -- helm 17 b` for relief and `mise run run -- helm 17 r` for winter.
-
-Open the weather signal over the map or press B. Type `weather` at the helm. A squall moves every two watches, closing one harbor's direct connection to Hearth and adding one watch on its exposed coastal lanes. The forecast lists every departure watch. A sheltered survey channel still takes two watches. Sailing time depends on conditions at departure.
-
-Visit the affected harbor during the squall. Bring the requested crate and one food. Press A or type `aid` to help. The crew pays eight crowns and keeps the harbor open during future storms. Ordinary tide limits still apply. Each rescue adds 20 points on safe return. Try `mise run run -- weather 17 bgw..1oo2l..` for an active call at Gannet.
-
-Ask the pilot for a complete rescue at `mise run run -- rescue 17 b` or type `rescue` at the helm. On this chart, the first answer buys glass at Hearth for five crowns and reaches Rime at watch 5. The cheapest answer waits to buy glass in Limekiln for two crowns and helps the crew at watch 6. Type `answer` or `economize` to execute one of the plans. In the browser, open **Weather signals** and select **Send aid**.
-
-The rescue pilot accounts for the exact signal window and reserves a meal for the crew. It can wait, sail and buy one missing crate before giving aid. It leaves selling, provisioning, lighting beacons and surveying to you. A plan secures one harbor and can still use up time or supplies you need for later goals.
-
-Try `mise run run -- resume examples/gannet.wick` followed by `aid` and `recap`. Read the rescued crews’ messages in the logbook. Help at least two crews and return safely for the Lifeline ribbon.
-
-![Moonlit Gannet with its lantern working and a green rescue marker](docs/nightfall.png)
-
-The storm charts change light with the watch. The first light you restore casts a beam over the water. A green marker stays behind where the rescue boat used to be. See [Signals in the rain](docs/releases/v0.5.0.md) for a guided rescue.
-
-## Sail a full year
-
-Choose **Four seasons** under the title or start `mise run run -- helm 17 c` for four linked seasons. Sail the spring mail, summer coastal survey, autumn relief and winter survey on one chart. Each safe return banks that season’s score. Complete all four to finish the year.
-
-Before the next voyage, hire one specialist or type `next season`. Pay wages once. Half the remaining crowns, rounded down and capped at eight, go on top of the next season’s 18 crowns. The specialists stay aboard. The cargo, discoveries, beacons and shelters reset.
-
-| Helm order | Key | Crowns | Effect |
-| --- | --- | ---: | --- |
-| hire carpenter | C | 6 | Ada adds two crate spaces, even with a rack |
-| hire cook | K | 8 | Pimm brings twelve food and adds two locker spaces |
-| hire keeper | L | 11 | Orla lights beacons instantly with the same supplies |
-| next season | X | 0 | Keep more of your earnings |
-
-Try `mise run run -- helm 17 cowg6l1o+2l3g4wl.....0` to start with spring safely behind you. Type `hire cook`, check the provisions, then `undo` to compare another hire. Save the whole year with `save year.wick`. The 512-order limit applies to the whole campaign.
-
-Open **Yearbook** with Y or type `year` at the helm to read Mara’s letters, compare the season accounts and see which cases arrived. For structured results, use `mise run run -- report 17 cowg6l1po+2pl3g4wl.....0`. Its leg records give order boundaries and the rewards earned in each season. The ordinary `recap` command focuses on the current leg.
-
-Choose **Retry** after a loss or type `retry` at the helm to restart the current season. Earlier scores, supplies for the new season and the current hire survive. Use `undo` at the start of a new season to revisit the hire. [The tide clock](docs/releases/v0.6.0.md) covers the four-season ending.
-
-### Restore the tide clock
-
-Every season brings a different sealed case. The manifest lists its workshop and lighthouse. Collect the case with `parcel` or `p` at the workshop. It takes up one crate space until you deliver with `p` at the lighthouse. The keeper pays six crowns, and a safe return earns another 25 points. This work is optional. Complete all four shipments and get home in winter to hear the clock strike and earn the Clockmaker ribbon.
-
-![Yearbook portraits and the completed tide clock](docs/clockmaker.png)
-
-Use `mise run run -- paint 17 c --sheet year -o year.png` to print a transparent PNG of the crew and empty clock cabinet. Give it a longer campaign log to see the cases installed. The fixture `examples/clockmaker.wick` is one homeward crossing from a complete clock.
-
-On chart 17, type `owg6l1po+2pl3g4wl.....0` after starting a campaign. The first `p` picks up the brass hands at Tarn and the second delivers them at Gannet. Spring ends with 289 points and 17 crowns.
-
-## Ask the pilot
-
-At the helm, `route 4` previews travel to Rime. `go 4` takes the quickest safe route. `coast 4` uses the least food, then breaks ties by time. Both append ordinary orders to your log. To plan outside the helm use `mise run run -- plan 8 4` or `mise run run -- plan 17 2 6`. The last argument is an optional log.
-
-On chart 8 you can sail via Limekiln in three watches for three food (`34`) or wait for the direct channel and spend one food over four watches (`...4`). The pilot considers a fresh departure every watch, including wind changes during an open tide. It can wait and sail but will never trade, buy food, fish, or commit a loss. A route can still leave you with too little time for later deliveries.
-
-At the helm, `markets` shows six watches of direct departures and all seven markets at the time you could get there. The best single cargo you can fit and afford appears on the right, with its gross margin for the trip. It assumes you sail the quickest safe route and sell everything you just bought. The calculation excludes food costs and any reward for lighting a beacon. Try `mise run run -- markets 17 ow6l1` to look for export opportunities in Tarn.
-
-## Script a voyage
-
-Start a run with `mise run run -- play 17`. Add one command at a time to the last argument to take turns. Each command is one character. Replay stops at the first impossible command.
-
-```sh
-mise run run -- play 17 ow
-mise run run -- play 17 ow6
-mise run run -- play 17 ow6l
-```
-
-This buys oil and wick in Hearth, crosses to Vesper and lights its beacon. Each port displays prices and available lanes. Tarn sells cheap oil, Limekiln makes glass and Thimble braids wick. Prices outside Hearth change every six watches. Buy at the source, then sell at a distant port or deliver to a beacon.
-
-| Order | Effect |
+| Folder | Contents |
 | --- | --- |
-| `0` to `6` | Sail to a numbered port. Spend one food per watch at sea. |
-| `.` | Wait one watch for tide or wind. |
-| `o`, `g`, `w` | Buy one oil, glass or wick. Four crates fit in the hold. |
-| `O`, `G`, `W` | Sell one crate for the local bid. |
-| `l` | Light the local beacon using its two required goods. Earn eight crowns and spend a watch. |
-| `+` | Pay four crowns for six food, up to ten in the locker. |
-| `f` | Fish for two watches to add four food, up to ten. |
+| [`isles/`](isles/) | The library: harbors, orders, tide, weather and scoring, with `paint`, `sound` and `lore` below it |
+| [`cli/`](cli/) | The terminal program, one enum of commands |
+| [`wasm/`](wasm/) | Nine functions for JavaScript, see [The engine](docs/engine.md) |
+| [`site/`](site/) | The web page, and the program that paints its pictures and puts it together |
 
-Trading and buying food take no time. A crossing with too little food leaves you adrift. You can dock with an empty locker and fish, even if you're broke. On a mail run, arrive in Hearth with all three lights burning by watch 32 to win. Other charters also check their extra objectives and deadlines. A later arrival loses.
+If you read [Blood](https://blood-lang.org), start with [`voyage.blood`](isles/voyage.blood) and [`apply.blood`](isles/apply.blood). Orders, harbors and refusals are enums, and `Voyage.apply` fails with the reason and leaves the voyage untouched. One table spells every order as a key and as words. The library declares `caps: []`, so the compiler rules out files, network and clock. Property tests compare the pilot with an exhaustive search on random charts.
 
-Use `mise run run -- save new.wick 17 ow6l` to write a log directly. The command `mise run run -- load examples/vesper.wick 1o+` replays the save and three extra orders without editing the file. The WICK1 format stores the seed, up to 512 orders and a tally to catch accidental edits. Restoring a save checks the tally, then repeats the orders to reconstruct the boat and all three beacons.
+With [mise](https://mise.jdx.dev), `mise run check`, `lint`, `test`, `build` and `site` do what CI does. `mise run test-page` plays every voyage in Chromium and needs Node.
 
-## Replay a voyage
+## Limits
 
-In the logbook, select **Replay voyage**. Drag the slider or play back every order in sequence. Escape returns to the live voyage. The replay shows the holds, prices paid, trading activity, sailing time and visited harbors through the selected order. A replay leaves the saved log intact.
+- You choose the route. There is no steering during a crossing, and no real-time action.
+- All 65,536 charts have the same seven harbors in about the same places. The coast, channels, wind and prices differ.
+- English only. The browser keeps one voyage and the one before it, so save a file for the rest.
+- Blood is pre-alpha and changes often.
 
-Run `mise run run -- recap 17 owg6l1o+2l3g4wl.....0` or type `recap` at the helm to see the totals. That run returns on watch 22 with 252 points and the Flying start ribbon. A safe return earns 100 points, plus ten per unused watch, two per crown and five per visited harbor. See **How to play** in the game for the ribbons.
+## More
 
-## Inspect a run
-
-`mise run run -- trace 17 ow6l` prints CSV. Row zero is the departure state. Later rows include the order's key. The lit and visited columns count beacons and ports. Bad logs exit with status 2 and no partial table.
-
-`mise run test` checks the pilot and the rescue planner against an exhaustive search. See the [first release notes](docs/releases/v0.1.0.md) for a guided trip.
-
-## Sound
-
-Click the speaker or press M to turn on sound. The logbook offers a volume slider and an option to play effects alone. Audio starts off on each page load and pauses while the tab is hidden.
-
-The harbor tune is in 6/8. A 16-bar whistle melody runs above plucked strings, bass and surf. Each chart changes the picking pattern. Storms bring a low horn, night drops the melody an octave and beacons answer with bells. `mise run run -- listen 17 b --music -o harbor.wav` writes a full storm loop.
-
-`mise run run -- listen 17 ow6l -o bell.wav` writes Vesper’s bell. Use another replay to hear the last accepted order or the voyage ending.
-
-## Engine
-
-Run `mise run wasm` to build an import-free WebAssembly library. The [embedding guide](docs/wasm.md) describes its functions.
-
-In Blood, the `isles` package holds the rules. `isles.Voyage.begin(chart)` starts a voyage and `voyage.apply(order)` carries out one order or fails with the reason. A refused order changes nothing. `isles.Journal.open(chart, log)` replays a whole log.
+[Apogee](https://github.com/OneNoted/blood-apogee) flies the mail through mountains in 3D, and [Ridgeline](https://github.com/OneNoted/blood-ridgeline) works with maps of real terrain. Both belong to a [collection of programs in Blood](https://github.com/OneNoted/blood-transfusions-boogaloo).
