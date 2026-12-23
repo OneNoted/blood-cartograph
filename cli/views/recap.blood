@@ -1,0 +1,52 @@
+namespace cartograph
+
+pub fn recap_view(journal: isles.Journal) -> str {
+    let leg = journal.leg()
+    let v = journal.voyage()
+    let tally = journal.leg().tally.clone()
+    let out = "Chart ${v.chart.number}   /   Watch ${v.watch}   /   ${journal.log.len()} orders"
+    if v.campaign is .Some(campaign) {
+        out.push(campaign_section(v, campaign))
+        out.push("\nThis season’s accounts")
+    }
+    out.push("\nCrossings ${tally.crossings}, harbors ${v.visited.count()}, watches at sea ${tally.sailing}, waiting ${tally.waiting}")
+    out.push("\nCrates bought ${tally.bought}, sold ${tally.sold}. Fishing trips ${tally.fished}, food purchases ${tally.resupplied}.")
+    out.push("\nCrowns received ${tally.received}, spent ${tally.spent}, remaining ${v.crowns}.")
+    if v.charter.storms() {
+        out.push("\nCrews rescued ${tally.handoffs.len()}, worth 20 points each on safe return.")
+        for handoff in tally.handoffs {
+            let port = handoff.port
+            out.push("\n  ${handoff.watch}  /  ${port.name()}  /  ${port.rescue_boat()}  /  ${handoff.good.name()} + food")
+            out.push("\n  ${port.thanks()}")
+        }
+    }
+    if !(v.outcome() is .Safe) {
+        out.push("\nPoints and ribbons require a safe return with the charter complete.")
+        return out
+    }
+    out.push("\nHome safe with ${v.score()} points.")
+    let earned = leg.ribbons()
+    for ribbon in isles.RIBBONS {
+        if earned.contains(ribbon) { out.push("\n  ${ribbon.name()}  /  ${ribbon.goal()}") }
+    }
+    out
+}
+
+pub fn ledger_view(journal: isles.Journal) -> str fails { Trouble } {
+    let v = isles.Voyage.begin(journal.voyage().chart)
+    let out = "order,key,watch,tide,port,crowns,food,oil,glass,wick,lit,visited,outcome"
+    out.push(ledger_row(v, 0, ""))
+    let orders = isles.orders_in(journal.log)
+    for i in 0..orders.len() {
+        try { v.apply(orders[i])? } catch { why => fail .Refused(why) }
+        out.push(ledger_row(v, i + 1, orders[i].key()))
+    }
+    out
+}
+
+priv fn ledger_row(v: isles.Voyage, order: u64, key: str) -> str {
+    let line = "\n$order,$key,${v.watch},${isles.tide(v.watch)},${v.port.name()},${v.crowns},${v.food}"
+    for good in isles.GOODS { line.push(",${v.cargo.of(good)}") }
+    line.push(",${v.lit.count()},${v.visited.count()},${outcome_name(v.outcome())}")
+    line
+}

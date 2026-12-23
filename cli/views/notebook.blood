@@ -1,0 +1,27 @@
+namespace cartograph
+
+pub fn notebook_view(v: isles.Voyage) -> str fails { Trouble } {
+    if !v.charter.surveys() { fail .Refused(.NoSurvey) }
+    let out = "The Tern’s last chart   /   Chart ${v.chart.number}\n${isles.WRECK_OPENING}"
+    for port in isles.REEFS {
+        let .Some(find) = v.find_at(port) else { continue }
+        let channel = channel_name(port)
+        let part = find.part
+        out.push("\n\n${port.name()}  >  $channel   /   ")
+        if find.state is .Unseen {
+            out.push("Explore the reef to look for wreckage.")
+            continue
+        }
+        out.push(part.name())
+        if find.state is .Found {
+            let good = if port.product() is .Some(product) { product.name() } else { "" }
+            out.push("\nFit with one $good in one watch or sell for six crowns in two.\n${part.benefit()}")
+        } else {
+            out.push(if find.state is .Fitted { " fitted. ${part.benefit()}" } else { " sold for six crowns." })
+            out.push("\nThe two-watch channel to $channel is open both ways.")
+        }
+        out.push("\n${part.note()}")
+    }
+    if v.surveyed.count() == isles.REEFS.len() { out.push("\n\n${isles.WRECK_ENDING}") }
+    out
+}

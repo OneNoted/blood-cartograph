@@ -1,0 +1,42 @@
+namespace cartograph
+
+pub fn markets_view(v: isles.Voyage) -> str fails { Trouble } {
+    if !v.is_underway() { fail .Refused(.VoyageOver) }
+    let plot = v.plot()
+    let out = "From ${v.port.name()} at watch ${v.watch}   /   Oil, glass, wick (buy/sell on arrival)"
+    out.push("\nPort        Direct   ETA   Food    O   G   W    Cargo margin")
+    for port in isles.PORTS {
+        out.push("\n${port.index()} ${padded(port.name(), 10)}")
+        for delay in 0..6 { out.push(departure_symbol(v.departure(port, delay))) }
+        let .Some(route) = plot.route(port, .Fastest) else {
+            out.push("   out of reach")
+            continue
+        }
+        let arrival = v.watch + route.elapsed
+        out.push("   ${right(arrival)}     ${right(route.food)}   ")
+        if port is .Hearth && v.is_ready() {
+            out.push("  home safe")
+            continue
+        }
+        for good in isles.GOODS {
+            out.push(" ${v.chart.ask(arrival, port, good)}/${v.chart.bid(arrival, port, good)}")
+        }
+        if v.best_venture(port, route) is .Some(venture) {
+            out.push("   ${venture.crates} ${venture.good.name()} +${venture.profit}")
+        }
+    }
+    out.push("\nDirect lane from now: 1-4 sailing time, . closed, - no lane, ! last bell.")
+    out.push("\nETA and margin use the fastest safe route, including indirect passages.")
+    out
+}
+
+priv fn right(n: u64) -> str { if n < 10 { " $n" } else { "$n" } }
+
+priv fn departure_symbol(departure: isles.Departure) -> str {
+    match departure {
+        .Sails(watches) => "$watches",
+        .Closed => ".",
+        .NoLane => "-",
+        .PastTheBell => "!",
+    }
+}

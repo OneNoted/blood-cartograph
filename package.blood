@@ -1,11 +1,11 @@
 Package {
     name: "cartograph"
-    src: "src"
+    src: "cli"
     entry: "cartograph.main"
-    ffi: Ffi {
-        symbols: ["advise", "snapshot", "preview", "forecast", "harbor_board", "passage_plan", "outlook",
-            "chart_*", "annual_plate", "event_*", "debrief", "storm_calendar", "relief_plan", "lesson_status",
-            "music_*", "bar_frames", "field_plate", "seal", "unseal", "recovery_plan", "rescue_register",
-            "scene", "decorate", "soundings", "island_centers", "raster", "yearbook"]
-    }
+    caps: [.Env, .Fs, .Stdio]
+    deps: [
+        Dep { name: "isles", source: .Path { path: "isles" } }
+        Dep { name: "audio", source: .Blood, caps: [.Fs] }
+        Dep { name: "image", source: .Blood }
+    ]
 }

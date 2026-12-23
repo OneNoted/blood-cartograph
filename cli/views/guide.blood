@@ -1,0 +1,22 @@
+namespace cartograph
+
+pub fn guide_view() -> str {
+    let out = "The Wick Isles"
+    for port in isles.PORTS {
+        out.push("\n\n${port.index()} ${port.name()}   /   ${port.landmark()}")
+        if port.is_beacon() { out.push("   /   needs ${port.supplies()}") }
+        out.push("\n${port.news()}")
+    }
+    out
+}
+
+pub fn lesson_view(journal: isles.Journal) -> str fails { Trouble } {
+    let coaching = journal.coaching() ?? fail .NoLesson
+    let .Next { order, .. } = coaching.progress else {
+        return if coaching.progress is .Complete { "First voyage complete. Your own mail runs use the same rules." }
+            else { "Off the lesson route. Type rejoin to undo the detour, or leave lesson to keep exploring." }
+    }
+    let lesson = isles.LESSONS[coaching.step]
+    let command = if order is .Sail(port) { "go ${port.index()}" } else { order.key() }
+    "First voyage   /   ${coaching.step + 1} of ${isles.LESSONS.len()}   /   ${lesson.title}\n  ${lesson.detail}\n  $command"
+}

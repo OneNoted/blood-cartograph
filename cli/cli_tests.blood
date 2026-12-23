@@ -1,0 +1,121 @@
+namespace cartograph
+
+priv struct Outcome { status: u8, out: str, err: str }
+
+priv fn run(line: str, input: str) -> Outcome needs { std.sys.Fs } fails { std.Malformed } {
+    provide { std.sys.Stdio.Capture } {
+        std.sys.Stdio.Capture.feed_text(input)
+        let status = launch(std.text.split_whitespace(line))
+        Outcome { status, out: std.sys.Stdio.Capture.stdout_text()?, err: std.sys.Stdio.Capture.stderr_text()? }
+    }
+}
+
+test "each question about a voyage has an answer" {
+    provide { std.sys.MemFs } {
+        let expected = [
+            ("play 17 ow6l", "Vesper (6)   16 crowns"),
+            ("chart 17", "THE WICK ISLES   /   Chart 17"),
+            ("markets 17 ow6l1", "4 oil +12"),
+            ("plan 8 rime", "Frugal    ...4   arrive 4   spend 1 food"),
+            ("plan 8 4", "Fastest   34   arrive 3   spend 3 food"),
+            ("hint 17 o", "Load wick for Vesper."),
+            ("weather 17 b", "Watch   Harbor    Distress signal"),
+            ("rescue 17 b", "Cheapest  "),
+            ("field 17 s..1", "Drift net"),
+            ("lesson 17 towg", "go 6"),
+            ("recap 17 owg6l1o+2l3g4wl.....0", "Home safe with 252 points."),
+            ("year 17 cowg6l1po+2pl3g4wl.....0", "289 points"),
+            ("trace 17 ow6l", "4,l,3,3,Vesper,16,6,0,0,0,1,2,underway"),
+            ("report 17 ow6l", "\"port\":\"Vesper\""),
+            ("guide", "Keeper Orla has been flashing a tin plate"),
+        ]
+        for (line, text) in expected {
+            let seen = run(line, "")?
+            assert seen.status == 0 && seen.out.contains(text) && seen.err.is_empty()
+        }
+    }
+}
+
+test "a question that makes no sense is refused with a reason" {
+    provide { std.sys.MemFs } {
+        let expected = [
+            ("play 17 ow6l2", "cartograph: order 5: no direct lane\n"),
+            ("hint 17 6161", "cartograph: voyage complete\n"),
+            ("weather 17", "cartograph: choose a storm charter for weather and rescues\n"),
+            ("field 17", "cartograph: a coastal survey charter is required\n"),
+            ("lesson 17 ow", "cartograph: choose the first voyage on chart 17\n"),
+            ("year 17 ow", "cartograph: start a four-season campaign first\n"),
+        ]
+        for (line, reason) in expected {
+            let seen = run(line, "")?
+            assert seen.status == 2 && seen.out.is_empty() && seen.err == reason
+        }
+        assert run("play 70000", "")?.status == 2 && run("sail", "")?.status == 2 && run("", "")?.status != 0
+        assert run("load missing.wick", "")?.status == 1
+    }
+}
+
+test "the helm takes words and keys, refuses nonsense and saves" {
+    provide { std.sys.MemFs } {
+        let seen = run("helm 17", "buy oil\nwg6\nlight\nbogus\n61\nsave a.wick\nlog\nquit\nsail 1\n")?
+        assert seen.status == 0 && seen.out.contains("play 17 owg6l\n") && seen.out.contains("Saved a.wick")
+        assert seen.err == "Refused: unknown command, try help\nRefused: order 6: no direct lane\n"
+        assert std.sys.Fs.read_text("a.wick")?.starts_with("WICK1/17/owg6l/")
+        assert run("save a.wick 8", "")?.status == 1
+        assert run("load a.wick 1o+", "")?.out == run("play 17 owg6l1o+", "")?.out
+        let resumed = run("resume a.wick", "1o+2l3g4wl.....0\nlog")?
+        assert resumed.status == 0 && resumed.out.contains("play 17 owg6l1o+2l3g4wl.....0")
+    }
+}
+
+test "a damaged or oversized save is refused" {
+    provide { std.sys.MemFs } {
+        for text in ["WICK1/17/ow6l/31708\n", "hello", ""] {
+            std.sys.write_text("bad.wick", text)?
+            assert run("load bad.wick", "")?.status == 2
+        }
+        let long = ""
+        for _ in 0..600 { long.push("x") }
+        std.sys.write_text("bad.wick", long)?
+        assert run("load bad.wick", "")?.status == 2
+    }
+}
+
+test "pictures are PNG and sounds are WAV" {
+    provide { std.sys.MemFs } {
+        assert run("paint 17 ow6l --to gannet -o chart.png", "")?.status == 0
+        let picture = std.sys.Fs.read("chart.png")?
+        assert picture[1..4] == b"PNG"
+        assert run("paint 17 s..1 --sheet field -o field.png", "")?.status == 0
+        assert run("paint 17 --sheet year", "")?.status == 2
+        assert run("listen 17 ow6l -o bell.wav", "")?.status == 0
+        let sound = std.sys.Fs.read("bell.wav")?
+        assert sound[..4] == b"RIFF" && sound.len() == 44 + 2 * 15200
+    }
+}
+
+priv fn revised(chart: u16, log: str, line: str) -> str fails { isles.BadLog, Trouble } {
+    let journal = isles.Journal.open(isles.Chart { number: chart }, log)?
+    revise(journal, Request.parse(line)?)?.log.clone()
+}
+
+test "helm requests edit the log" {
+    assert revised(8, "ow", "go 4")? == "ow34" && revised(8, "ow", "coast rime")? == "ow...4"
+    assert revised(17, "ow6", "undo")? == "ow" && revised(17, "ow", "sail 6")? == "ow6"
+    assert revised(17, "s..1", "outfit")? == "s..1od" && revised(17, "s..1o", "outfit")? == "s..1od"
+    assert revised(17, "", "storm")? == "b" && revised(17, "", "winter")? == "r"
+    assert revised(17, "bgw..1oo2l..", "answer")? == "bgw..1oo2l..a"
+    assert revised(17, "towg.O", "rejoin")? == "towg." && revised(17, "towg.O", "leave lesson")? == "owg.O"
+    for log in ["", "s", "b", "r", "c", "t"] { assert revised(17, "$log..", "retry")? == log }
+}
+
+test "a request that cannot be met leaves the log alone" {
+    let refused = [
+        ("", "undo"), ("", "go 7"), ("", "go now"), ("", "coast hearth"), ("", "answer"), ("", "outfit"),
+        ("", "rejoin"), ("towg", "rejoin"), ("ow", "leave lesson"), ("ow", "6l2"), ("", "sail 7"), ("6161", "go 1"),
+    ]
+    for (log, line) in refused {
+        let edited: Option<str> = try revised(17, log, line)
+        assert edited is .None
+    }
+}

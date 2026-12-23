@@ -1,0 +1,161 @@
+namespace cartograph
+
+const EXAMPLES: str = """
+    Examples:
+      cartograph helm                          sail chart 17 from Hearth
+      cartograph play 17 ow6l                  buy oil and wick, sail to Vesper and light it
+      cartograph plan 17 gannet ow6l           ask the pilot for the way to Gannet
+      cartograph paint 17 ow6l -o vesper.png   see where that leaves you
+
+    A voyage is a chart number and a log. Each key in the log is one order:
+      0-6 sail   . wait   o g w buy   O G W sell   l light   + food   f fish
+    """
+
+@derive(cli.Command)
+pub struct Position {
+    @cli.Command(positional: true, help: "Chart number, 0 to 65535", default: "17")
+    chart: u16
+    @cli.Command(positional: true, help: "Orders so far, one key each, such as ow6l", default: "")
+    log: str
+}
+
+@derive(cli.Command)
+pub enum Cartograph {
+    @cli.Command(help: "Take the helm and sail a voyage")
+    Helm { at: Position }
+    @cli.Command(help: "Show the harbor after some orders")
+    Play { at: Position }
+    @cli.Command(help: "Draw the chart and its open passages")
+    Chart { at: Position }
+    @cli.Command(help: "Compare prices, departures and cargo")
+    Markets { at: Position }
+    @cli.Command(help: "Find the fastest route and the one that saves food")
+    Plan {
+        @cli.Command(positional: true, help: "Chart number, 0 to 65535")
+        chart: u16
+        @cli.Command(positional: true, help: "Destination, by name or number")
+        to: isles.Port
+        @cli.Command(positional: true, help: "Orders so far", default: "")
+        log: str
+    }
+    @cli.Command(help: "Ask the first mate what to do next")
+    Hint { at: Position }
+    @cli.Command(help: "Read the storm forecast")
+    Weather { at: Position }
+    @cli.Command(help: "Plan a complete answer to a distress call")
+    Rescue { at: Position }
+    @cli.Command(help: "Open the field notebook of a survey")
+    Field { at: Position }
+    @cli.Command(help: "Read the current step of the first voyage")
+    Lesson { at: Position }
+    @cli.Command(help: "Tally time, trade, points and ribbons")
+    Recap { at: Position }
+    @cli.Command(help: "Read the yearbook of a campaign")
+    Year { at: Position }
+    @cli.Command(help: "List the boat after every order as CSV")
+    Trace { at: Position }
+    @cli.Command(help: "Print everything about a voyage as JSON")
+    Report { at: Position }
+    @cli.Command(help: "Meet the seven harbors")
+    Guide
+    @cli.Command(help: "Paint the chart as a PNG")
+    Paint {
+        @cli.Command(short: "o", help: "Path of the picture", default: "chart.png")
+        out: str
+        @cli.Command(help: "What to paint", default: "scene")
+        sheet: Sheet
+        @cli.Command(long: "to", help: "Mark the fastest route to a port")
+        to: Option<isles.Port>
+        at: Position
+    }
+    @cli.Command(help: "Play the last order, or the harbor tune, into a WAV file")
+    Listen {
+        @cli.Command(short: "o", help: "Path of the sound", default: "event.wav")
+        out: str
+        @cli.Command(help: "Play the whole harbor tune")
+        music: bool
+        at: Position
+    }
+    @cli.Command(help: "Write a new save file")
+    Save { file: SaveFile, at: Position }
+    @cli.Command(help: "Show a save, with optional extra orders")
+    Load {
+        file: SaveFile
+        @cli.Command(positional: true, help: "Orders to try on top of the save", default: "")
+        more: str
+    }
+    @cli.Command(help: "Take the helm of a saved voyage")
+    Resume { file: SaveFile }
+}
+
+@derive(cli.Command)
+pub struct SaveFile {
+    @cli.Command(positional: true, help: "Path of the save file")
+    path: str
+}
+
+priv fn open(chart: u16, log: str) -> isles.Journal fails { Trouble } {
+    try { isles.Journal.open(isles.Chart { number: chart }, log)? } catch { why => fail .Log(why) }
+}
+
+priv fn Position.journal(at: Position) -> isles.Journal fails { Trouble } { open(at.chart, at.log)? }
+
+pub fn say(text: str) needs { std.sys.Stdio } fails { std.sys.IoError } { std.sys.Stdio.write_out("$text\n")? }
+
+priv fn show(view: View, at: Position) needs { std.sys.Stdio } fails { Trouble, std.sys.IoError } {
+    say(view.render(at.journal()?)?)?
+}
+
+pub fn Cartograph.run(command: Cartograph) needs { std.sys.Stdio, std.sys.Fs } fails { Trouble, std.sys.IoError } {
+    match command {
+        .Helm { at } => helm(at.journal()?)?,
+        .Play { at } => show(.Harbor, at)?,
+        .Chart { at } => show(.Chart, at)?,
+        .Markets { at } => show(.Markets, at)?,
+        .Plan { chart, to, log } => say(route_view(open(chart, log)?.voyage(), to)?)?,
+        .Hint { at } => show(.Hint, at)?,
+        .Weather { at } => show(.Weather, at)?,
+        .Rescue { at } => show(.Rescue, at)?,
+        .Field { at } => show(.Field, at)?,
+        .Lesson { at } => show(.Lesson, at)?,
+        .Recap { at } => show(.Recap, at)?,
+        .Year { at } => show(.Year, at)?,
+        .Trace { at } => show(.Ledger, at)?,
+        .Report { at } => show(.Report, at)?,
+        .Guide => say(guide_view())?,
+        .Paint { out, sheet, to, at } => {
+            std.sys.Fs.write_atomic(out, to_png(draw(at.journal()?, sheet, to)?)?)?
+            say("Painted $out")?
+        },
+        .Listen { out, music, at } => {
+            std.sys.Fs.write_atomic(out, to_wav(soundtrack(at.journal()?, music))?)?
+            say("Wrote $out")?
+        },
+        .Save { file, at } => {
+            write_save(file.path, at.journal()?)?
+            say("Saved ${file.path}")?
+        },
+        .Load { file, more } => say(harbor_view(revise(read_save(file.path)?, .Orders(more.clone()))?))?,
+        .Resume { file } => helm(read_save(file.path)?)?,
+    }
+}
+
+pub fn launch(args: Vec<str>) -> u8 needs { std.sys.Stdio, std.sys.Fs } {
+    let spec = cli.with_after_help(cli.describe<Cartograph>("cartograph"), EXAMPLES)
+    let command = try { cli.parse_spec<Cartograph>(move spec, args)? } catch { usage => return cli.report(usage) }
+    try {
+        command.run()?
+        0
+    } catch {
+        std.sys.IoError { path, kind } => {
+            std.sys.Stdio.eprintln("cartograph: $path: $kind")
+            1
+        },
+        trouble => {
+            std.sys.Stdio.eprintln("cartograph: $trouble")
+            2
+        },
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs } { launch(std.os.args()) }

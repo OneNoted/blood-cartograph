@@ -1,0 +1,153 @@
+namespace cartograph
+
+pub enum Request {
+    Show(View)
+    Orders(str)
+    Route(isles.Port)
+    Go { to: isles.Port, goal: isles.Goal }
+    AnswerCall { cheaply: bool }
+    Outfit
+    Rejoin
+    LeaveLesson
+    Retry
+    Undo
+    Save(str)
+    Log
+    Help
+    Quit
+}
+
+const HELP: str = """
+    sail N | wait | light | buy GOOD | sell GOOD | food | fish
+    first voyage on chart 17 | lesson for instructions | rejoin after a detour | leave lesson
+    Goods: oil, glass, wick. Compact orders also work, e.g. ow6l on chart 17.
+    parcel or p to handle a clock case | year to read the yearbook | retry to restart this voyage
+    campaign at departure | hire carpenter, hire cook, hire keeper or next season after a safe return
+    survey at departure | field for your notes | fit or salvage at a reef | outfit to buy and fit
+    storm or winter at departure | weather | aid to help a stranded crew
+    rescue to plan | answer for fastest rescue | economize for cheapest
+    route N to plan | go N for fastest | coast N for least food
+    chart | markets | guide | hint | recap | undo | log | save FILE | help | quit
+    """
+
+pub fn Request.parse(line: str) -> Request fails { Trouble } {
+    let words = line.split_once(" ") ?? std.text.Pair { before: line.clone(), after: "" }
+    let rest = words.after.trim()
+    match words.before {
+        "route" => .Route(port_named(rest)?),
+        "go" => .Go { to: port_named(rest)?, goal: .Fastest },
+        "coast" => .Go { to: port_named(rest)?, goal: .LeastFood },
+        "save" if !rest.is_empty() => .Save(rest),
+        _ => match line {
+            "chart" => .Show(.Chart),
+            "markets" => .Show(.Markets),
+            "guide" => .Show(.Guide),
+            "hint" => .Show(.Hint),
+            "recap" => .Show(.Recap),
+            "weather" => .Show(.Weather),
+            "rescue" => .Show(.Rescue),
+            "field" => .Show(.Field),
+            "lesson" => .Show(.Lesson),
+            "year" => .Show(.Year),
+            "answer" => .AnswerCall { cheaply: false },
+            "economize" => .AnswerCall { cheaply: true },
+            "outfit" => .Outfit,
+            "rejoin" => .Rejoin,
+            "leave lesson" => .LeaveLesson,
+            "retry" => .Retry,
+            "undo" => .Undo,
+            "log" => .Log,
+            "help" => .Help,
+            "quit" => .Quit,
+            _ => .Orders(orders_named(line)?),
+        },
+    }
+}
+
+priv fn orders_named(line: str) -> str fails { Trouble } {
+    if isles.Order.from_words(line) is .Some(order) { return order.key() }
+    if isles.orders_in(line).len() != line.len() { fail .UnknownRequest }
+    line.clone()
+}
+
+priv fn port_named(text: str) -> isles.Port fails { Trouble } {
+    try { cli.Value.read<isles.Port>([text.clone()])? } catch { _ => fail .UnknownPort }
+}
+
+pub fn revise(journal: isles.Journal, request: Request) -> isles.Journal fails { Trouble } {
+    let log = revised_log(journal, request)?
+    try { isles.Journal.open(journal.voyage().chart, log)? } catch { why => fail .Log(why) }
+}
+
+priv fn revised_log(journal: isles.Journal, request: Request) -> str fails { Trouble } {
+    let v = journal.voyage()
+    let log = journal.log
+    match request {
+        .Orders(orders) => "$log$orders",
+        .Go { to, goal } => {
+            if !v.is_underway() { fail .Refused(.VoyageOver) }
+            let route = v.plot().route(to, goal) ?? fail .NoRoute
+            if route.log.is_empty() { fail .AlreadyThere }
+            "$log${route.log}"
+        },
+        .AnswerCall { cheaply } => {
+            let plans = v.rescues() ?? fail .NoRescue
+            "$log${if cheaply { plans.cheapest.log } else { plans.fastest.log }}"
+        },
+        .Outfit => {
+            let quote = try { v.quote_fitting()? } catch { why => fail .Refused(why) }
+            "$log${quote.log}"
+        },
+        .Rejoin => {
+            let coaching = journal.coaching() ?? fail .NoLesson
+            if !(coaching.progress is .Detour) { fail .OnCourse }
+            log[..coaching.checkpoint].clone()
+        },
+        .LeaveLesson => if v.charter is .Lesson { log[1..].clone() } else { fail .NoLesson },
+        .Retry => log[..journal.leg().start].clone(),
+        .Undo => if log.is_empty() { fail .NothingToUndo } else { log[..log.len() - 1].clone() },
+        .Show(_) | .Route(_) | .Save(_) | .Log | .Help | .Quit => log.clone(),
+    }
+}
+
+pub fn helm(move journal: isles.Journal) needs { std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError } {
+    say("${harbor_view(journal)}\n$HELP")?
+    let lines = std.io.StdinLineReader.new(std.io.Options.bounded(1024))
+    loop {
+        std.sys.Stdio.write_out("> ")?
+        let line = try { lines.next_line()? } catch {
+            std.Malformed { .. } | std.io.TooLong { .. } => {
+                std.sys.Stdio.eprintln("Refused: expected a line of text")
+                continue
+            },
+            error => fail error,
+        }
+        let .Some(text) = line else { return }
+        try {
+            let request = Request.parse(text.trim())?
+            if request is .Quit { return }
+            let reply = answer(mut journal, request)?
+            say(reply)?
+        } catch {
+            std.sys.IoError { path, kind } => std.sys.Stdio.eprintln("Refused: $path: $kind"),
+            trouble => std.sys.Stdio.eprintln("Refused: $trouble"),
+        }
+    }
+}
+
+priv fn answer(mut journal: isles.Journal, request: Request) -> str needs { std.sys.Fs } fails { Trouble, std.sys.IoError } {
+    match request {
+        .Show(view) => view.render(journal)?,
+        .Route(to) => route_view(journal.voyage(), to)?,
+        .Save(path) => {
+            write_save(path, journal)?
+            "Saved $path"
+        },
+        .Log => "play ${journal.voyage().chart.number} ${journal.log}",
+        .Help => HELP.clone(),
+        _ => {
+            journal = revise(journal, request)?
+            harbor_view(journal)
+        },
+    }
+}

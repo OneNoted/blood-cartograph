@@ -1,0 +1,35 @@
+namespace cartograph
+
+@derive(Copy, Eq, cli.Value)
+pub enum Sheet { Scene, Field, Year }
+
+pub fn draw(journal: isles.Journal, sheet: Sheet, toward: Option<isles.Port>) -> isles.paint.Canvas fails { Trouble } {
+    let v = journal.voyage()
+    match sheet {
+        .Scene => {
+            let art = isles.paint.water_chart(v.chart, v.watch)
+            art.scene(journal, isles.paint.Moment { tick: 8, toward })
+            art
+        },
+        .Field => if v.charter.surveys() { isles.paint.field_sheet(v) } else { fail .Refused(.NoSurvey) },
+        .Year => isles.paint.year_sheet(v, v.campaign ?? fail .Refused(.NoCampaign)),
+    }
+}
+
+pub fn to_png(art: isles.paint.Canvas) -> Vec<u8> fails { Trouble } {
+    let pixels = std.bytes.Bytes.with_capacity(art.pixels.len() * 4)
+    for pixel in art.pixels { pixels.push_u32_le(pixel) }
+    let picture = image.Image { w: art.width.to_u32(), h: art.height.to_u32(), pixels: pixels.into_vec() }
+    image.png_encode(picture) ?? fail .CannotEncode
+}
+
+pub fn to_wav(clips: [isles.sound.Clip]) -> Vec<u8> fails { Trouble } {
+    let samples: Vec<i16> = []
+    for clip in clips { samples.append_move(clip.samples()) }
+    audio.encode_wav_pcm16(samples, isles.sound.RATE.to_u32(), 1) ?? fail .CannotEncode
+}
+
+pub fn soundtrack(journal: isles.Journal, music: bool) -> Vec<isles.sound.Clip> {
+    if !music { return [isles.sound.event(journal)] }
+    [isles.sound.harbor_bar(journal.voyage(), bar) for bar in 0..isles.sound.BARS]
+}

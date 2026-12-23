@@ -1,0 +1,106 @@
+namespace cartograph
+
+pub fn harbor_view(journal: isles.Journal) -> str {
+    let v = journal.voyage()
+    let out = "THE WICK ISLES   /   Chart ${v.chart.number}   /   Watch ${v.watch} of ${v.last_bell()}   /   Tide ${isles.tide(v.watch)} of 3\n"
+    if v.outcome() is .Adrift { out.push("Off ") }
+    out.push("${v.port.name()} (${v.port.index()})   ${v.crowns} crowns   ${v.food}/${v.locker()} food   ${v.cargo.total()}/${v.hold()} cargo")
+    if v.is_underway() {
+        for good in isles.GOODS {
+            out.push("\n  ${good.name()} ${v.cargo.of(good)}   buy ${v.ask(good)}   sell ${v.bid(good)}")
+        }
+    }
+    out.push("\nBeacons")
+    for port in isles.BEACONS {
+        let state = if v.lit.contains(port) { "lit" } else { port.supplies() }
+        out.push("\n  ${port.index()} ${port.name()}  $state")
+    }
+    if v.charter.surveys() { out.push(survey_section(v)) }
+    if v.charter.storms() { out.push(storm_section(v)) }
+    if v.campaign is .Some(campaign) { out.push(campaign_section(v, campaign)) }
+    match v.outcome() {
+        .Safe => out.push("\nHOME SAFE. Three beams guide the mail fleet into Hearth."),
+        .Fogbound => out.push("\nFOGBOUND. The last bell sounds. The fleet turns back."),
+        .Adrift => out.push("\nADRIFT. The crew ran out of food at sea."),
+        .Underway => {
+            out.push(if v.is_ready() { "\nAll lit. Sail home to Hearth." } else { "\n${v.charter.brief()}" })
+            out.push("\nCrossings (one food per watch at sea)")
+            out.push(crossings(v))
+            out.push("\n${controls(v)}")
+        },
+    }
+    if v.charter is .Lesson { out.push("\n${lesson_view(journal) ?? ""}") }
+    out
+}
+
+priv fn crossings(v: isles.Voyage) -> str {
+    let out = ""
+    for to in isles.PORTS {
+        let .Some(leg) = v.passage(v.watch, v.port, to) else { continue }
+        out.push("\n  ${to.index()} ${to.name()}  ")
+        if leg.wait > 0 { out.push("wait ${leg.wait}, then ") }
+        out.push("sail ${leg.duration}")
+        if leg.barred { out.push("  storm on the bar") }
+        if leg.rough { out.push("  includes one storm watch") }
+        if v.has_channel(v.port, to) { out.push("  survey channel") }
+        if v.food < leg.duration { out.push("  ! short of food") }
+        if v.watch + leg.wait + leg.duration > v.last_bell() { out.push("  ! too late") }
+    }
+    out
+}
+
+pub fn controls(v: isles.Voyage) -> str {
+    let cost = if v.lighting_time() == 0 { "instant" } else { "1 watch" }
+    let trip = v.fishing()
+    "0-6 sail   . wait   l light (+8 crowns, $cost)   + buy 6 food (4 crowns)\no/g/w buy oil/glass/wick   O/G/W sell   f fish (+${trip.catch_size} food in ${trip.watches})"
+}
+
+priv fn survey_section(v: isles.Voyage) -> str {
+    let out = "\nCoastal survey"
+    for port in isles.REEFS {
+        out.push("\n  ${port.index()} ${port.name()}  ")
+        let .Some(find) = v.find_at(port) else { continue }
+        let channel = channel_name(port)
+        match find.state {
+            .Unseen => out.push("unexplored"),
+            .Found => out.push("${find.part.name()}  /  opens $channel channel${recovery_choices(v, port, find.part)}"),
+            .Fitted => out.push("${find.part.name()}  /  fitted, $channel channel open"),
+            .Sold => out.push("${find.part.name()}  /  sold, $channel channel open"),
+        }
+    }
+    out
+}
+
+pub fn channel_name(port: isles.Port) -> str {
+    if port.channel() is .Some(end) { end.name() } else { "" }
+}
+
+priv fn recovery_choices(v: isles.Voyage, port: isles.Port, part: isles.Fitting) -> str {
+    if port != v.port || !v.is_underway() { return "" }
+    let .Some(good) = port.product() else { return "" }
+    let out = "\n    d fit for 1 ${good.name()} and 1 watch. ${part.benefit()}"
+    if (try v.quote_fitting()) is .Ok(quote) && quote.cost > 0 {
+        out.push("\n    outfit buys the crate for ${quote.cost} crowns and fits the part.")
+    }
+    out.push("\n    D sell for 6 crowns in 2 watches. No crate needed.")
+    out
+}
+
+priv fn storm_section(v: isles.Voyage) -> str {
+    let out = "\nStorm relief   /   Crews helped ${v.sheltered.count()}"
+    if !v.is_underway() { return out }
+    let weather = v.weather(v.watch)
+    let end = v.watch + weather.left
+    let .Some(squall) = weather.squall else {
+        out.push("\n  Clear water until watch $end.")
+        return out
+    }
+    out.push("\n  Squall at ${squall.port.name()} until watch $end.")
+    if !squall.distress {
+        out.push(" The crew is safe and the channel sheltered.")
+        return out
+    }
+    out.push(" Bring one ${squall.wants.name()} and one food to ${squall.port.rescue_boat()}.")
+    if squall.port == v.port { out.push("\n  a help the crew (+8 crowns, clears the bar for future storms)") }
+    out
+}

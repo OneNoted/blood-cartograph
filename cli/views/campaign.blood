@@ -1,0 +1,78 @@
+namespace cartograph
+
+pub fn campaign_section(v: isles.Voyage, campaign: isles.Campaign) -> str {
+    let season = campaign.season
+    let out = "\n${season.name()}   /   Season ${season.index() + 1} of 4   /   ${v.total_score()} points this year"
+    for who in isles.SPECIALISTS {
+        if campaign.crew.contains(who) { out.push("\n  ${who.name()} the ${who.trade()}   ${who.effect()}") }
+    }
+    out.push(errand_section(v, campaign))
+    if v.is_ashore() && season.next() is .Some(next) { out.push(hiring_section(v, campaign, next)) }
+    if v.outcome() is .Safe && season is .Winter { out.push("\nFOUR SEASONS HOME. The last mail boat is in port.") }
+    out
+}
+
+priv fn errand_section(v: isles.Voyage, campaign: isles.Campaign) -> str {
+    let errand = v.chart.errand(campaign.season)
+    let pickup = errand.pickup.name()
+    let drop = errand.drop.name()
+    let out = "\nTide clock   /   ${campaign.season.clock_part()}   /   $pickup to $drop"
+    out.push(match campaign.parcel() {
+        .Delivered => "\n  Delivered for six crowns. Home safe adds 25 points.",
+        _ if !v.is_underway() => "\n  Season ended without delivery.",
+        .Aboard => "\n  One slot in use. Press p at $drop to deliver.",
+        .Waiting => "\n  Optional. Press p at $pickup to collect one case.",
+    })
+    if v.clock_strikes() {
+        out.push("\nThe clock strikes four. For the first time in years every harbor answers on the same beat.")
+    }
+    out
+}
+
+priv fn hiring_section(v: isles.Voyage, campaign: isles.Campaign, next: isles.Season) -> str {
+    let out = "\nBefore ${next.name()}, hire one specialist or skip with X."
+    out.push("\nCarry half of your spare crowns into next season, up to eight.")
+    for who in isles.SPECIALISTS {
+        if campaign.crew.contains(who) { continue }
+        let after = v.clone()
+        let status = try { after.apply(.Hire(who))?; "start with ${after.crowns}" } catch { why => why.reason() }
+        out.push("\n  ${isles.Order.Hire(who).key()} hire ${who.trade()}   ${who.wages()} crowns, $status. ${who.effect()}")
+    }
+    let after = v.clone()
+    if (try after.apply(.NextSeason)) is .Ok(_) { out.push("\n  X next season   start with ${after.crowns} crowns") }
+    out
+}
+
+pub fn year_view(journal: isles.Journal) -> str fails { Trouble } {
+    let v = journal.voyage()
+    let campaign = v.campaign ?? fail .Refused(.NoCampaign)
+    let out = "Hearth yearbook   /   Chart ${v.chart.number}   /   ${v.total_score()} points"
+    for i in 0..journal.legs.len() {
+        let leg = journal.legs[i]
+        let season = isles.SEASONS[i]
+        out.push("\n\n${season.name()}   /   ${outcome_name(leg.now.outcome())}   /   orders ${leg.start}–${leg.end}")
+        out.push("\n  ${season.letter()}   Mara, clockmaker")
+        out.push("\n  ${season.clock_part()}   ${parcel_state(leg.now, campaign, season)}")
+        out.push("\n  ${leg.now.watch} watches, ${leg.tally.crossings} crossings, ${leg.tally.handoffs.len()} rescues")
+        let moment = if leg.now.is_underway() { "now" } else { "at close" }
+        out.push("\n  ${leg.departure.crowns} crowns at departure, ${leg.now.crowns} $moment, ${leg.now.score()} points")
+    }
+    if v.clock_strikes() { out.push("\n\nAll four parts are home. The tide clock runs again.") }
+    out
+}
+
+priv fn parcel_state(then: isles.Voyage, campaign: isles.Campaign, season: isles.Season) -> str {
+    if campaign.clock.contains(season) { "delivered" }
+    else if !then.is_underway() { "undelivered" }
+    else if campaign.stowed { "aboard" }
+    else { "at the workshop" }
+}
+
+pub fn outcome_name(outcome: isles.Outcome) -> str {
+    match outcome {
+        .Underway => "underway",
+        .Safe => "home safe",
+        .Fogbound => "fogbound",
+        .Adrift => "adrift",
+    }
+}

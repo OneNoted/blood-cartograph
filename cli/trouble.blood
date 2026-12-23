@@ -1,0 +1,38 @@
+namespace cartograph
+
+@derive(Copy)
+pub enum Trouble {
+    Log(isles.BadLog)
+    Save(isles.BadSave)
+    Refused(isles.Refusal)
+    NoStorm
+    NoLesson
+    NoRoute
+    NoRescue
+    AlreadyThere
+    OnCourse
+    NothingToUndo
+    UnknownPort
+    UnknownRequest
+    CannotEncode
+}
+
+impl std.Show for Trouble {
+    fn show(trouble: Trouble, mut s: str) {
+        s.push(match trouble {
+            .Log(why) => "$why",
+            .Save(why) => "$why",
+            .Refused(why) => "$why",
+            .NoStorm => "choose a storm charter for weather and rescues",
+            .NoLesson => "choose the first voyage on chart 17",
+            .NoRoute => "no safe route on current food and time",
+            .NoRescue => "no safe rescue plan",
+            .AlreadyThere => "already in port",
+            .OnCourse => "already on the lesson route",
+            .NothingToUndo => "no orders to undo",
+            .UnknownPort => "ports run from 0 to 6",
+            .UnknownRequest => "unknown command, try help",
+            .CannotEncode => "cannot encode the file",
+        })
+    }
+}

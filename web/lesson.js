@@ -1,15 +1,6 @@
-function firstVoyage(v) {
-    if (engine.lesson_status(v.seed, input, v.log.length, buffer, 6)) throw Error("No lesson on this chart")
-    const [step, code, waits, checkpoint, detour, complete] = words
-    const key = String.fromCharCode(code)
-    const page = directory.lessons[step]
-    const lesson = { step, key, waits, checkpoint, detour, complete, page }
-    return { journey: directory.training, start: directory.training.orders.length, lesson }
-}
-
-function instruction(v) {
-    const { step, page, detour, complete } = v.lesson
-    const count = directory.lessons.length
+function instruction({ lesson: { step, detour, complete } }) {
+    const count = guide.lessons.length
+    const page = guide.lessons[step]
     const title = complete ? "First voyage complete" : detour ? "Off the lesson route" : page.title
     const note = complete ? "Three lights and a safe return. Try the mail run on a chart of your own." :
         detour ? "Rejoin to undo the detour, or leave the lesson to keep this voyage." : page.detail
@@ -23,20 +14,18 @@ function instruction(v) {
 
 function nextControl(v) {
     if (!v.lesson || v.lesson.complete) return
-    const { key, detour, waits, page } = v.lesson
-    let query
-    if (detour) query = "#mission [data-do=rejoin]"
-    else if (/\d/.test(key)) {
-        if (target !== +key) query = `#ports [data-port="${key}"]`
-        else query = economic && pilot(v, target, true).moves !== ".".repeat(waits) + key ?
-            "#ledger [data-do=switch]" : "#ledger [data-do=sail]"
-    } else {
-        query = target === v.port ? `#ledger [data-key="${key}"]` : "#ledger .back"
-    }
+    const { key, detour, waits, step } = v.lesson
+    const query = detour ? "#mission [data-do=rejoin]" : /\d/.test(key) ? nextSail(v, harbors[key].name, ".".repeat(waits) + key) :
+        target === v.port ? `#ledger [data-key="${key}"]` : "#ledger .back"
     const button = document.querySelector(query)
     button.classList.add("next-step")
     button.setAttribute("aria-current", "step")
-    if (!detour) button.title = "First voyage · " + page.title
+    if (!detour) button.title = "First voyage · " + guide.lessons[step].title
+}
+
+function nextSail(v, port, orders) {
+    if (target !== port) return `#ports [data-port="${port}"]`
+    return economic && v.harbors[port].frugal.log !== orders ? "#ledger [data-do=switch]" : "#ledger [data-do=sail]"
 }
 
 function learnButton() {

@@ -1,0 +1,37 @@
+namespace cartograph
+
+@derive(Copy, Eq)
+pub enum View {
+    Harbor
+    Chart
+    Markets
+    Hint
+    Weather
+    Rescue
+    Field
+    Recap
+    Year
+    Lesson
+    Ledger
+    Report
+    Guide
+}
+
+pub fn View.render(view: View, journal: isles.Journal) -> str fails { Trouble } {
+    let v = journal.voyage()
+    match view {
+        .Harbor => harbor_view(journal),
+        .Chart => chart_view(v),
+        .Markets => markets_view(v)?,
+        .Hint => if v.is_underway() { v.advice().text() } else { fail .Refused(.VoyageOver) },
+        .Weather => weather_view(v)?,
+        .Rescue => rescue_view(v)?,
+        .Field => notebook_view(v)?,
+        .Recap => recap_view(journal),
+        .Year => year_view(journal)?,
+        .Lesson => lesson_view(journal)?,
+        .Ledger => ledger_view(journal)?,
+        .Report => std.json.encode(journal.report()),
+        .Guide => guide_view(),
+    }
+}

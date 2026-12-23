@@ -1,88 +1,74 @@
+const engine = new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob(binary), c => c.charCodeAt(0)))).exports
+engine.__wasm_call_ctors()
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
-const engine = new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob(binary), c => c.charCodeAt(0)))).exports
 const canvas = document.querySelector("canvas")
 const context = canvas.getContext("2d", { alpha: false })
-const size = engine.chart_width() * engine.chart_height()
-const chart = engine.blood_alloc(size * 4, 8)
-const buffer = engine.blood_alloc(544, 8)
-const input = engine.blood_alloc(544, 8)
-const pcmBytes = 72000
-const audioBuffer = engine.blood_alloc(pcmBytes, 8)
-const orders = new Uint8Array(engine.memory.buffer, input, 544)
-const cells = new Uint8Array(engine.memory.buffer, buffer, 544)
-const words = new Uint32Array(engine.memory.buffer, buffer, 136)
-const pixels = new Uint8ClampedArray(engine.memory.buffer, chart, size * 4)
-const image = new ImageData(pixels, canvas.width, canvas.height)
-const seas = new Map()
-const { goods, ports, hints, errors } = directory
-const beacons = ports.filter(port => port.lamp)
+const area = canvas.width * canvas.height
+const longestText = 600
+const longestReply = 1 << 16
+const longestSound = 40000
+const reserve = bytes => engine.blood_alloc(bytes, 16) >>> 0
+const text = reserve(longestText)
+const reply = reserve(longestReply)
+const picture = reserve(area * 4)
+const sound = reserve(longestSound * 2)
+const seas = []
+const view = (Type, at, length) => new Type(engine.memory.buffer, at, length)
 
-function fill(text) {
-    const bytes = encoder.encode(text)
-    if (bytes.length > 512) throw Error("Voyage log too long")
-    orders.set(bytes)
+function send(orders) {
+    const bytes = typeof orders === "string" ? encoder.encode(orders) : orders
+    if (bytes.length > longestText) throw Error("Too long for a voyage")
+    view(Uint8Array, text, longestText).set(bytes)
     return bytes.length
 }
 
-function decodeRow() {
-    const [, , watch, tide, port, crowns, food, oil, glass, wick, lights, visited, result, limit, hold, stores] = words
-    return { watch, tide, port, crowns, food, cargo: [oil, glass, wick], lights, visited, result, limit, hold, stores }
+function ask(question, ...details) {
+    const length = engine[question](...details, reply, longestReply)
+    if (length > longestReply) throw Error("Reply too long")
+    return JSON.parse(decoder.decode(view(Uint8Array, reply, length)))
 }
 
-function readVoyage(seed, log) {
-    const code = engine.snapshot(seed, input, fill(log), buffer, 16)
-    if (code) throw Error("Order " + (code >> 8) + " refused. " + (errors[code & 255] || "Invalid entry"))
-    const state = decodeRow()
-    engine.island_centers(seed, buffer, 14)
-    const centers = ports.map((_, i) => words.slice(i * 2, i * 2 + 2))
-    engine.harbor_board(seed, input, log.length, buffer, 98)
-    const markets = ports.map((_, i) => words.slice(i * 14, i * 14 + 14))
-    const advice = !engine.advise(seed, input, log.length, buffer, 3) ? cells.slice(0, 3) : null
-    const outlook = !engine.outlook(seed, input, log.length, buffer, 126)
-        ? ports.map((_, i) => cells.slice(i * 18, i * 18 + 18)) : []
-    const v = { seed, log, ...state, centers, markets, advice, outlook }
-    return { ...v, ...expedition(v) }
+const guide = ask("guide")
+const goods = guide.goods
+const harbors = guide.ports.map((port, key) => ({ ...port, key: String(key) }))
+const ports = Object.fromEntries(harbors.map(port => [port.name, port]))
+const beacons = harbors.filter(port => port.needs.length)
+
+function open({ voyage: v, refused }) {
+    if (refused) throw Object.assign(Error((refused.order ? "Order " + refused.order + " refused. " : "") + titleCase(refused.why)), refused)
+    const lit = [...v.lit, ...v.finds.filter(f => f.state === "Fitted" || f.state === "Sold").map(f => f.port)]
+    const journey = v.year ? guide.campaign : v.lesson ? guide.lesson : v.charter
+    const chart = Object.fromEntries(harbors.map((port, i) => [port.name, v.harbors[i]]))
+    return { ...v, journey, harbors: chart, marked: lit, over: v.outcome !== "Underway", front: v.fronts[0] }
 }
+
+const readVoyage = (chart, log) => open(ask("voyage", chart, text, send(log)))
+const restored = bytes => open(ask("resume", text, send(bytes)))
 
 function peek(v, key) {
-    const code = engine.preview(v.seed, input, fill(v.log), key.charCodeAt(0), buffer, 16)
-    return code ? { blocked: errors[code & 255] || "Invalid order" } : decodeRow()
+    try { return readVoyage(v.chart, v.log + key) }
+    catch (error) { return { blocked: error.why } }
 }
 
-function pilot(v, dest, lean) {
-    if (engine.passage_plan(v.seed, input, fill(v.log), dest, lean, buffer, 35)) return null
-    return { moves: decoder.decode(cells.slice(3, 3 + cells[0])), time: cells[1], cost: cells[2] }
+function show(paint, v, ...details) {
+    if (!engine[paint](v.chart, text, send(v.log), ...details, picture, area)) throw Error("Could not paint the " + paint)
+    return new ImageData(view(Uint8ClampedArray, picture, area * 4), canvas.width, canvas.height)
 }
 
-function arrivalMarket(v, dest, route) {
-    const arrival = v.watch + route.time
-    if (engine.forecast(v.seed, arrival, v.port, buffer, 98)) throw Error("No forecast")
-    return words.slice(14 * dest + 8, 14 * dest + 14)
-}
-
-function sealed(v) {
-    const n = engine.seal(v.seed, input, fill(v.log), buffer, 544)
-    if (!n) throw Error("Cannot encode this voyage.")
-    return decoder.decode(cells.slice(0, n))
-}
-
-function restored(bytes) {
-    if (bytes.length > orders.length) throw Error("Save file too large.")
-    orders.set(bytes)
-    const length = engine.unseal(input, bytes.length, buffer, 514)
-    if (!length) throw Error("That save is damaged or from a different game.")
-    return readVoyage(cells[0] + 256 * cells[1], decoder.decode(cells.slice(2, length)))
-}
-
-function paint(v, focus, tick, travel) {
-    const key = v.seed * 4 + v.tide
-    if (!seas.has(key)) {
-        if (engine.raster(v.seed, v.watch, chart, size)) throw Error("Chart failed")
-        if (seas.size === 4) seas.clear()
-        seas.set(key, pixels.slice())
+function waters(v) {
+    const key = v.chart + ":" + v.tide
+    let sea = seas.find(sea => sea.key === key)
+    if (!sea) {
+        sea = seas.length < 4 ? { at: reserve(area * 4) } : seas.shift()
+        sea.key = key
+        engine.paint_water(v.chart, v.watch, sea.at, area)
+        seas.push(sea)
     }
-    pixels.set(seas.get(key))
-    if (engine.scene(v.seed, input, fill(v.log), focus, tick, travel, chart, size)) throw Error("Scene failed")
-    context.putImageData(image, 0, 0)
+    return sea.at
+}
+
+function paint(v, toward, frugal, tick, travel) {
+    const port = toward === v.port ? harbors.length : ports[toward].key
+    context.putImageData(show("paint_scene", v, port, frugal, tick, travel, waters(v), area), 0, 0)
 }

@@ -1,0 +1,35 @@
+namespace cartograph.wasm
+
+test "a reply is a voyage or the reason there is none" {
+    assert describe(17, b"ow6l").voyage.get()?.crowns == 16
+    let refused = describe(17, b"ow6l2")
+    assert refused.voyage is .None
+    let rejection = refused.refused.get()?
+    assert rejection.order == 5 && rejection.why == "no direct lane"
+    assert describe(17, b"\xff").refused is .Some(_)
+}
+
+test "a save opens the same voyage" {
+    let voyage = describe(17, b"ow6l").voyage.get()?
+    assert restore(voyage.save).voyage.get()?.log == "ow6l"
+    assert restore(b"WICK1/17/ow6l/1\n").refused.get()?.why == "damaged save"
+}
+
+test "a reply that does not fit reports the room it needs" {
+    let small = [7u8; 8]
+    let large = [0u8; 65536]
+    let needed = send(describe(17, b""), mut small)
+    assert needed > 8 && needed == send(describe(17, b""), mut large)
+    let text = std.text.from_utf8_slice(large[..needed.to_u64()])?
+    assert std.json.decode<Reply>(text)?.voyage is .Some(_)
+}
+
+test "pictures and sounds never overrun a short buffer" {
+    let pixels = [7u32; 64]
+    let samples = [7i16; 64]
+    let art = isles.paint.Canvas.blank(16, 4)
+    assert show(art, mut pixels) && pixels[63] == 0
+    assert !show(isles.paint.Canvas.blank(16, 5), mut pixels)
+    let journal = isles.Journal.open(isles.Chart { number: 17 }, "ow6l")?
+    assert play(isles.sound.event(journal), mut samples) == 0 && samples[0] == 7
+}

@@ -1,8 +1,10 @@
 [tasks.check]
 run = "blood check"
 
+[tasks.lint]
+run = "blood lint isles cli wasm web"
+
 [tasks.test]
-depends = ["check"]
 run = "blood test"
 
 [tasks.build]
@@ -11,53 +13,16 @@ run = ["mkdir -p build", "blood build cartograph.main -o build/cartograph"]
 [tasks.run]
 run = "blood run cartograph.main --"
 
-[tasks.oracle]
-depends = ["build"]
-run = ["python3 tools/voyages.py", "python3 tools/surveys.py", "python3 tools/pilot.py", "python3 tools/relief.py", "python3 tools/seasons.py"]
-
 [tasks.wasm]
-run = ["mkdir -p build", "blood build cartograph --target wasm32-unknown-unknown --emit cdylib -o build/cartograph.wasm"]
-
-[tasks.differential]
-depends = ["build", "wasm"]
-run = "node tools/compare.mjs"
-
-[tasks.postcard]
-depends = ["wasm"]
-run = "node tools/postcard.mjs"
-
-[tasks."test-chart"]
-depends = ["wasm"]
-run = "node tools/check_chart.mjs"
-
-[tasks.voyage-card]
-depends = ["wasm"]
-run = "node tools/postcard.mjs --voyage"
-
-[tasks.field-card]
-depends = ["wasm"]
-run = "node tools/postcard.mjs --field"
-
-[tasks.year-card]
-depends = ["wasm"]
-run = "node tools/postcard.mjs --year"
-
-[tasks.sound]
-depends = ["wasm"]
-run = "node tools/sound.mjs"
-
-[tasks.music]
-depends = ["wasm"]
-run = "node tools/sound.mjs --music"
-
-[tasks.test-sound]
-depends = ["wasm"]
-run = "node tools/sound_checks.mjs"
+run = [
+    "mkdir -p build",
+    "blood build cartograph.wasm --target wasm32-unknown-unknown --emit cdylib --opt z -o build/cartograph.wasm",
+]
 
 [tasks.game]
-depends = ["build", "wasm"]
-run = "node tools/game.mjs"
+depends = ["wasm"]
+run = "blood run cartograph.page.main -- web build/cartograph.wasm build/cartograph.html"
 
-[tasks."test-game"]
+[tasks.test-page]
 depends = ["game"]
-run = "node tools/game_checks.mjs"
+run = "node tests/page/play.mjs"

@@ -2,17 +2,16 @@ let player = null
 let accompaniment = true
 let volume = 0.45
 
+const rate = 16000
+const bars = 16
+
 function soundBuffer(device, v, bar = null) {
-    const length = fill(v.log)
-    if (bar === null && engine.event_info(v.seed, input, length, buffer, 4)) return null
-    const frames = bar === null ? words[2] : engine.bar_frames()
-    const offset = bar === null ? 0 : bar * frames
-    const render = bar === null ? engine.event_wave : engine.music_wave
-    if (frames * 2 > pcmBytes || render(v.seed, input, length, offset, audioBuffer, frames * 2)) return null
-    const clip = device.createBuffer(1, frames, engine.music_rate())
-    const channel = clip.getChannelData(0)
-    const data = new Int16Array(engine.memory.buffer, audioBuffer, frames)
-    for (let i = 0; i < frames; i++) channel[i] = data[i] / 32768
+    const length = send(v.log)
+    const frames = bar === null ? engine.play_event(v.chart, text, length, sound, longestSound)
+        : engine.play_bar(v.chart, text, length, bar, sound, longestSound)
+    if (!frames) return null
+    const clip = device.createBuffer(1, frames, rate)
+    clip.copyToChannel(Float32Array.from(view(Int16Array, sound, frames), n => n / 32768), 0)
     return clip
 }
 
@@ -54,7 +53,7 @@ function nextBar() {
     const at = Math.max(player.at, device.currentTime + 0.045)
     playSample(score, clip, at)
     player.at = at + clip.duration
-    player.bar = (player.bar + 1) % (engine.music_frames() / engine.bar_frames())
+    player.bar = (player.bar + 1) % bars
 }
 
 function audioStatus() {

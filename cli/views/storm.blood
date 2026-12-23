@@ -1,0 +1,43 @@
+namespace cartograph
+
+pub fn weather_view(v: isles.Voyage) -> str fails { Trouble } {
+    if !v.charter.storms() { fail .NoStorm }
+    if !v.is_underway() { fail .Refused(.VoyageOver) }
+    let bell = v.last_bell()
+    let out = "Weather signal   /   ${v.port.name()} at watch ${v.watch}   /   Last bell $bell"
+    out.push("\nA squall closes one inlet and slows exposed crossings by a watch.")
+    out.push("\nHelp a crew with their requested crate and one food to shelter the port.")
+    out.push("\nWatch   Harbor    Distress signal")
+    let start = v.watch
+    while start < bell {
+        let weather = v.weather(start)
+        let end = std.num.min(start + weather.left, bell)
+        let span = if end > start + 1 { "$start-${end - 1}" } else { "$start" }
+        out.push("\n${padded(span, 5)}   ")
+        if weather.squall is .Some(squall) {
+            out.push(padded(squall.port.name(), 10))
+            out.push(if squall.distress { "${squall.wants.name()} + food   /   ${squall.port.rescue_boat()}" } else { "sheltered" })
+        } else { out.push("Fair weather") }
+        start = end
+    }
+    out
+}
+
+pub fn rescue_view(v: isles.Voyage) -> str fails { Trouble } {
+    if !v.charter.storms() { fail .NoStorm }
+    if !v.is_underway() { fail .Refused(.VoyageOver) }
+    let .Some(plans) = v.rescues() else { return "No rescue within current food, funds and time." }
+    let out = "Fastest   ${plan_line(v, plans.fastest)}"
+    if plans.cheapest.price() < plans.fastest.price() { out.push("\nCheapest  ${plan_line(v, plans.cheapest)}") }
+    out
+}
+
+priv fn plan_line(v: isles.Voyage, plan: isles.Rescue) -> str {
+    let good = plan.wants.name()
+    let out = "${plan.log}   help ${plan.port.name()} at ${v.watch + plan.elapsed}"
+    out.push("   spend ${plan.food} food and ${plan.price()} crowns")
+    if plan.purchase is .Some(shop) { out.push("\n  Buy $good in ${shop.port.name()} at watch ${shop.watch}.") }
+    else { out.push("\n  Take $good from the hold.") }
+    out.push(" The crew pays eight crowns on rescue.")
+    out
+}

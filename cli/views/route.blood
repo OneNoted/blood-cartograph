@@ -1,0 +1,44 @@
+namespace cartograph
+
+pub fn route_view(v: isles.Voyage, to: isles.Port) -> str fails { Trouble } {
+    if !v.is_underway() { fail .Refused(.VoyageOver) }
+    let plot = v.plot()
+    let out = "Pilot to ${to.name()} from ${v.port.name()} at watch ${v.watch}"
+    let .Some(fastest) = plot.route(to, .Fastest) else {
+        out.push("\nNo safe route on current food and time.")
+        return out
+    }
+    if fastest.log.is_empty() {
+        out.push("\nAlready in port.")
+        return out
+    }
+    out.push("\nFastest   ${describe(v, fastest)}")
+    if plot.route(to, .LeastFood) is .Some(frugal) && frugal.food < fastest.food {
+        out.push("\nFrugal    ${describe(v, frugal)}")
+    }
+    out
+}
+
+priv fn describe(v: isles.Voyage, route: isles.Route) -> str {
+    let out = "${route.log}   arrive ${v.watch + route.elapsed}   spend ${route.food} food"
+    let from = v.port
+    let watch = v.watch
+    let wait: u64 = 0
+    for order in isles.orders_in(route.log) {
+        let .Sail(to) = order else {
+            wait += 1
+            continue
+        }
+        watch += wait
+        let .Some(leg) = v.passage(watch, from, to) else { continue }
+        out.push("\n  ${from.name()}")
+        if wait > 0 { out.push("  wait $wait") }
+        out.push("  leave $watch  >  ${to.name()} ${watch + leg.duration}")
+        if leg.rough { out.push("   heavy seas") }
+        if v.has_channel(from, to) { out.push("   survey channel") }
+        watch += leg.duration
+        from = to
+        wait = 0
+    }
+    out
+}

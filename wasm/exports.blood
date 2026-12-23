@@ -1,0 +1,102 @@
+namespace cartograph.wasm
+
+@derive(std.Json)
+pub struct Reply {
+    pub voyage: Option<isles.Report> = .None
+    pub refused: Option<Rejection> = .None
+}
+
+@derive(std.Json)
+pub struct Rejection { pub order: u64 = 0, pub why: str }
+
+priv fn open(chart: u32, log: [u8]) -> isles.Journal fails { isles.BadLog, std.Malformed } {
+    isles.Journal.open(isles.Chart { number: chart.to_u16() }, std.text.from_utf8_slice(log)?)?
+}
+
+priv fn refuse(order: u64, why: str) -> Reply { Reply { refused: .Some(Rejection { order, why: why.clone() }) } }
+
+pub fn describe(chart: u32, log: [u8]) -> Reply {
+    try { Reply { voyage: .Some(open(chart, log)?.report()) } } catch {
+        isles.BadLog.Refused { order, why } => refuse(order, why.reason()),
+        isles.BadLog.TooLong => refuse(0, "too many orders"),
+        std.Malformed { .. } => refuse(0, "orders must be text"),
+    }
+}
+
+pub fn restore(file: [u8]) -> Reply {
+    try { Reply { voyage: .Some(isles.Journal.from_save(std.text.from_utf8_slice(file)?)?.report()) } } catch {
+        std.Malformed { .. } => refuse(0, "damaged save"),
+        why => refuse(0, "$why"),
+    }
+}
+
+priv fn send<T: std.Json>(value: T, mut out: [u8]) -> u32 {
+    let length: u64 = 0
+    value.to_json(mut out, mut length)
+    length.to_u32()
+}
+
+priv fn show(art: isles.paint.Canvas, mut pixels: [u32]) -> bool {
+    pixels.len() >= art.pixels.len() && pixels.copy_from(art.pixels) > 0
+}
+
+priv fn play(clip: isles.sound.Clip, mut samples: [i16]) -> u32 {
+    if samples.len() < clip.frames { return 0 }
+    samples.copy_from(clip.samples()).to_u32()
+}
+
+@export("guide")
+pub fn export_guide(mut out: [u8]) -> u32 { send(isles.guide(), mut out) }
+
+@export("voyage")
+pub fn export_voyage(chart: u32, log: [u8], mut out: [u8]) -> u32 { send(describe(chart, log), mut out) }
+
+@export("resume")
+pub fn export_resume(file: [u8], mut out: [u8]) -> u32 { send(restore(file), mut out) }
+
+@export("paint_water")
+pub fn export_paint_water(chart: u32, watch: u32, mut pixels: [u32]) -> bool {
+    show(isles.paint.water_chart(isles.Chart { number: chart.to_u16() }, watch.to_u64()), mut pixels)
+}
+
+@export("paint_scene")
+pub fn export_paint_scene(
+    chart: u32, log: [u8], toward: u32, frugal: bool, tick: u32, travel: u32, water: [u32], mut pixels: [u32],
+) -> bool {
+    let journal = open(chart, log) ?? return false
+    if water.len() != isles.paint.AREA { return false }
+    let art = isles.paint.Canvas.over(water)
+    art.scene(journal, isles.paint.Moment {
+        tick: tick.to_u64(),
+        travel: std.num.min(travel, 256).to_u64(),
+        toward: if toward.to_u64() < isles.PORTS.len() { .Some(isles.PORTS[toward.to_u64()]) } else { .None },
+        goal: if frugal { .LeastFood } else { .Fastest },
+    })
+    show(art, mut pixels)
+}
+
+@export("paint_field")
+pub fn export_paint_field(chart: u32, log: [u8], mut pixels: [u32]) -> bool {
+    let journal = open(chart, log) ?? return false
+    show(isles.paint.field_sheet(journal.voyage()), mut pixels)
+}
+
+@export("paint_year")
+pub fn export_paint_year(chart: u32, log: [u8], mut pixels: [u32]) -> bool {
+    let journal = open(chart, log) ?? return false
+    let v = journal.voyage()
+    let campaign = v.campaign ?? return false
+    show(isles.paint.year_sheet(v, campaign), mut pixels)
+}
+
+@export("play_event")
+pub fn export_play_event(chart: u32, log: [u8], mut samples: [i16]) -> u32 {
+    let journal = open(chart, log) ?? return 0
+    play(isles.sound.event(journal), mut samples)
+}
+
+@export("play_bar")
+pub fn export_play_bar(chart: u32, log: [u8], bar: u32, mut samples: [i16]) -> u32 {
+    let journal = open(chart, log) ?? return 0
+    play(isles.sound.harbor_bar(journal.voyage(), bar.to_u64()), mut samples)
+}

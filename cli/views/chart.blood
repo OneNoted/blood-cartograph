@@ -1,0 +1,47 @@
+namespace cartograph
+
+priv fn contour(height: u64, water: u64) -> str {
+    if height == 0 { " " }
+    else if height <= water { "~" }
+    else if height <= 4 { "." }
+    else if height <= 7 { "+" }
+    else if height <= 10 { "#" }
+    else { "^" }
+}
+
+pub fn chart_view(v: isles.Voyage) -> str {
+    let out = "THE WICK ISLES   /   Chart ${v.chart.number}   /   Watch ${v.watch}   /   Tide ${isles.tide(v.watch)} of 3\n"
+    let lands = [v.chart.island(port) for port in isles.PORTS]
+    for row in 0..isles.HEIGHT / 2 {
+        for x in 0..isles.WIDTH { out.push(symbol_at(v, lands, x, row * 2)) }
+        out.push("\n")
+    }
+    out.push("~ shoal   . sand   + heath   # rock   ^ ridge\n")
+    out.push("Passages in watches (destination:travel, +wait before sailing)")
+    for from in isles.PORTS {
+        out.push("\n${from.index()} ${padded(from.name(), 10)}")
+        for to in isles.PORTS {
+            let .Some(leg) = v.passage(v.watch, from, to) else { continue }
+            out.push(" ${to.index()}:${leg.duration}")
+            if leg.wait > 0 { out.push("+${leg.wait}") }
+        }
+    }
+    out
+}
+
+priv fn symbol_at(v: isles.Voyage, lands: [isles.Island], x: u64, y: u64) -> str {
+    let mark = " "
+    for port in isles.PORTS {
+        let land = lands[port.index()]
+        if x == land.x && y == land.y / 2 * 2 { return "${port.index()}" }
+        let height = v.chart.height_at(land, x, y)
+        if height > 0 { mark = contour(height, isles.tide(v.watch)) }
+    }
+    mark
+}
+
+pub fn padded(text: str, width: u64) -> str {
+    let out = text.clone()
+    for _ in text.len()..width { out.push(" ") }
+    out
+}
