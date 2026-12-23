@@ -6,10 +6,9 @@ The mail fleet is due in 32 watches. Light three beacons before the sound fills 
 
 ## Play offline
 
-Install [mise](https://mise.jdx.dev/). It builds the pinned [Transfusion](https://github.com/AfkaraLP/transfusion) interpreter once. Use Node.js 22.23 or newer for the browser build.
+Install [Blood](https://github.com/anomalyco/blood) and [mise](https://mise.jdx.dev/).
 
 ```sh
-mise install
 mise run game
 ```
 
@@ -25,7 +24,7 @@ Start by buying oil and wick in Hearth. Select Vesper on the map and follow the 
 * Press U to undo one order or J for the logbook. The logbook offers new charts, local save files, the previous voyage and reduced motion.
 * Progress is kept in browser storage when available. Moving or replacing the HTML file can affect local storage. Export a save for keeps or to play in the terminal.
 
-The build embeds an import-free Blood WebAssembly module and its field guide. Blood paints the chart, runs the pilot and checks each order. The browser handles input, the ledger and storage. `mise run test-game` exercises the single file in an isolated Chromium profile. Set `CHROMIUM` to choose a different Chromium executable.
+The build embeds an import-free Blood WebAssembly module and its field guide. Blood paints the chart, runs the pilot and checks each order. The browser handles input, the ledger and storage. `mise run test-page` plays the single file in an isolated Chromium profile and needs Node.js. Set `CHROMIUM` to choose a different Chromium executable.
 
 ## Open a terminal chart
 
@@ -34,18 +33,18 @@ Use a terminal at least 80 columns wide.
 ```sh
 mise run test
 mise run run -- chart 17
-mise run run -- chart 17 2
+mise run run -- chart 17 ..
 ```
 
-The first number is the chart seed. The optional second number is the watch, starting at zero. Both accept 0 through 65535. Digits mark the ports. Read a row of the passage table from the departure harbor. On chart 17 at watch 2, Hearth's `3:1+1` means wait one watch and then sail one watch to Limekiln.
+The number is the chart, from 0 through 65535. The optional orders after it move the boat and the clock. Each `.` waits one watch. Digits mark the ports. Read a row of the passage table from the departure harbor. On chart 17 at watch 2, Hearth's `3:1+1` means wait one watch and then sail one watch to Limekiln.
 
 The tide runs from 0 to 3 and back over six watches. The outer ring of harbors and one dredged inlet to Hearth stay open. Other inlets have a minimum departure tide. Travel time depends on the wind at departure, including after any wait. The table shows the earliest departure on each lane. Only marked lanes are navigable, regardless of the visible coastline.
 
 ## Print an illustrated chart
 
-With Node.js 22.23 or newer, `mise run postcard -- 17 3` draws a 640 by 384 pixel map to `build/chart-17-3.png`. Compare it with watch 0 to see exposed reefs and sand. Blood renders the pixels and the Node task packages them as PNG. Run `mise run test-chart` to check the tide cycle and drawing bounds.
+`mise run run -- paint 17 ... -o chart.png` draws a 640 by 384 pixel map at watch 3. Compare it with watch 0 to see exposed reefs and sand.
 
-Use `mise run voyage-card -- 17 ow6l 2` to paint a voyage after lighting Vesper, with the pilot's course to Gannet in gold. The output is `build/voyage-17-3.png`. Omit the destination to show just the current lanes. Both image commands replace their own output for the same chart and watch.
+Use `mise run run -- paint 17 ow6l --to gannet -o voyage.png` to paint a voyage after lighting Vesper, with the pilot's course to Gannet in gold. Omit the destination to show just the current lanes.
 
 ## Play at the helm
 
@@ -62,7 +61,7 @@ mise run run -- resume morning.wick
 mise run run -- resume examples/vesper.wick
 ```
 
-Ask for a `hint` at the helm or run `mise run run -- hint 17 ow`. The first mate considers the supplies aboard and which unlit beacons you could still reach. This is local advice, so check the return passage yourself. Type `guide` to meet the keepers and read about each harbor's trade. `mise run run -- guide --json` exposes the directory to other programs.
+Ask for a `hint` at the helm or run `mise run run -- hint 17 ow`. The first mate considers the supplies aboard and which unlit beacons you could still reach. This is local advice, so check the return passage yourself. Type `guide` to meet the keepers and read about each harbor's trade. `mise run run -- report 17 ow` prints everything about a voyage as JSON for other programs.
 
 ## Take a coastal survey
 
@@ -74,7 +73,7 @@ A cargo rack holds six crates. A drift net brings in six food in one watch. An i
 
 Every survey opens a two-watch channel in both directions. Tarn opens the cut to Limekiln, Limekiln to Thimble and Thimble back to Tarn. These routes bypass the rocky headlands at every tide. Try `mise run run -- plan 17 3 s..1D` and compare the result with `mise run run -- plan 17 3 s..1`.
 
-Open `field` at the helm or run `mise run run -- field 17 s..1od3gd5wd` to read the recovered notes. Use `mise run field-card -- 17 s..1od3gd5wd` for a transparent PNG of the finds. Two new ribbons reward fitting or selling all three parts before you bring the cutter home.
+Open `field` at the helm or run `mise run run -- field 17 s..1od3gd5wd` to read the recovered notes. Use `mise run run -- paint 17 s..1od3gd5wd --sheet field -o field.png` for a transparent PNG of the finds. Two new ribbons reward fitting or selling all three parts before you bring the cutter home.
 
 ## Answer a distress call
 
@@ -109,7 +108,7 @@ Before the next voyage, hire one specialist or type `next season`. Pay wages onc
 
 Try `mise run run -- helm 17 cowg6l1o+2l3g4wl.....0` to start with spring safely behind you. Type `hire cook`, check the provisions, then `undo` to compare another hire. Save the whole year with `save year.wick`. The 512-order limit applies to the whole campaign.
 
-Open **Yearbook** with Y or type `year` at the helm to read Mara’s letters, compare the season accounts and see which cases arrived. For structured results, use `mise run run -- year 17 cowg6l1po+2pl3g4wl.....0 --json`. The four leg records give order boundaries and the rewards earned in each season. The ordinary `recap` command focuses on the current leg.
+Open **Yearbook** with Y or type `year` at the helm to read Mara’s letters, compare the season accounts and see which cases arrived. For structured results, use `mise run run -- report 17 cowg6l1po+2pl3g4wl.....0`. Its leg records give order boundaries and the rewards earned in each season. The ordinary `recap` command focuses on the current leg.
 
 Choose **Retry** after a loss or type `retry` at the helm to restart the current season. Earlier scores, supplies for the new season and the current hire survive. Use `undo` at the start of a new season to revisit the hire. [The tide clock](docs/releases/v0.6.0.md) covers the four-season ending.
 
@@ -119,7 +118,7 @@ Every season brings a different sealed case. The manifest lists its workshop and
 
 ![Yearbook portraits and the completed tide clock](docs/clockmaker.png)
 
-Use `mise run year-card -- 17 c` to print a transparent PNG of the crew and empty clock cabinet. Give the task a longer campaign log to see the cases installed. The fixture `examples/clockmaker.wick` is one homeward crossing from a complete clock.
+Use `mise run run -- paint 17 c --sheet year -o year.png` to print a transparent PNG of the crew and empty clock cabinet. Give it a longer campaign log to see the cases installed. The fixture `examples/clockmaker.wick` is one homeward crossing from a complete clock.
 
 On chart 17, type `owg6l1po+2pl3g4wl.....0` after starting a campaign. The first `p` picks up the brass hands at Tarn and the second delivers them at Gannet. Spring ends with 289 points and 17 crowns.
 
@@ -165,22 +164,20 @@ Run `mise run run -- recap 17 owg6l1o+2l3g4wl.....0` or type `recap` at the helm
 
 ## Inspect a run
 
-`mise run run -- trace 17 ow6l` prints CSV. Row zero is the departure state. Later rows include the order's ASCII number. In the lights column, bits 0, 1 and 2 mark Gannet, Rime and Vesper. In visited, bit N marks port N. Results are 0 underway, 1 home safe, 2 fogbound and 3 adrift. Bad logs exit with status 2 and no partial table.
+`mise run run -- trace 17 ow6l` prints CSV. Row zero is the departure state. Later rows include the order's key. The lit and visited columns count beacons and ports. Bad logs exit with status 2 and no partial table.
 
-Run `mise run oracle` with Python 3 to compare complete ledgers against an independent circuit planner, exercise save files in a temporary directory and verify routes, distress calls and campaign accounts. See the [first release notes](docs/releases/v0.1.0.md) for a guided trip.
+`mise run test` checks the pilot and the rescue planner against an exhaustive search. See the [first release notes](docs/releases/v0.1.0.md) for a guided trip.
 
 ## Sound
 
 Click the speaker or press M to turn on sound. The logbook offers a volume slider and an option to play effects alone. Audio starts off on each page load and pauses while the tab is hidden.
 
-The harbor tune is in 6/8. A 16-bar whistle melody runs above plucked strings, bass and surf. Each chart changes the picking pattern. Storms bring a low horn, night drops the melody an octave and beacons answer with bells. `mise run music -- 17 b` writes a full storm loop to `build/harbor-17.wav`.
+The harbor tune is in 6/8. A 16-bar whistle melody runs above plucked strings, bass and surf. Each chart changes the picking pattern. Storms bring a low horn, night drops the melody an octave and beacons answer with bells. `mise run run -- listen 17 b --music -o harbor.wav` writes a full storm loop.
 
-`mise run sound -- 17 ow6l` writes Vesper’s bell to `build/event-17-6.wav`. Use another replay to hear the last accepted order or the voyage ending. `mise run run -- cue 17 ow6l 1320` prints a 16-sample window at frame 1320 as JSON. The cue generator runs entirely in Blood. `mise run test-sound` compares native and WebAssembly output and checks the bell pitch.
+`mise run run -- listen 17 ow6l -o bell.wav` writes Vesper’s bell. Use another replay to hear the last accepted order or the voyage ending.
 
 ## Engine
 
-Run `mise run wasm` to build an import-free WebAssembly library. The [embedding guide](docs/wasm.md) describes replay, forecasts and routing. Run `mise run differential` with Node.js to compare it with native Blood.
+Run `mise run wasm` to build an import-free WebAssembly library. The [embedding guide](docs/wasm.md) describes its functions.
 
-Use `island(seed, port)` and `relief(seed, island, x, y)` on the 80 by 48 survey grid. The terminal chart samples every other row. `passage(seed, watch, from, to)` returns the travel duration, minimum tide and wait before departure. A zero duration means no lane. Ports run from 0 through 6. All functions use integers and need no clock, files or randomness from the host.
-
-`voyage(seed)` creates a fresh state. `act(mut state, key)` applies one ASCII command and returns zero on success. Rejections leave state alone. Use `outcome(state)` after each move or `replay(seed, log)` to run a whole sequence.
+In Blood, the `isles` package holds the rules. `isles.Voyage.begin(chart)` starts a voyage and `voyage.apply(order)` carries out one order or fails with the reason. A refused order changes nothing. `isles.Journal.open(chart, log)` replays a whole log.
