@@ -1,5 +1,6 @@
 Package {
     name: "cartograph.page"
+    version: "0.8.0"
     entry: "cartograph.page.main"
     caps: [.Env, .Fs, .Stdio]
     deps: [

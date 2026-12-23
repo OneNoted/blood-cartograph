@@ -1,5 +1,6 @@
 Package {
     name: "isles"
+    version: "0.8.0"
     caps: []
     test_deps: [Dep { name: "verify", source: .Blood }]
 }

@@ -1,5 +1,6 @@
 Package {
     name: "cartograph"
+    version: "0.8.0"
     src: "cli"
     entry: "cartograph.main"
     caps: [.Env, .Fs, .Stdio]

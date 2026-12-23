@@ -1,5 +1,7 @@
 namespace cartograph
 
+const VERSION: str = "cartograph 0.8.0"
+
 const EXAMPLES: str = """
     Examples:
       cartograph helm                          sail chart 17 from Hearth
@@ -144,7 +146,7 @@ pub fn Cartograph.run(command: Cartograph) needs { std.sys.Stdio, std.sys.Fs } f
 }
 
 pub fn launch(args: Vec<str>) -> u8 needs { std.sys.Stdio, std.sys.Fs } {
-    let spec = cli.with_after_help(cli.describe<Cartograph>("cartograph"), EXAMPLES)
+    let spec = cli.with_version(cli.with_after_help(cli.describe<Cartograph>("cartograph"), EXAMPLES), VERSION)
     let command = try { cli.parse_spec<Cartograph>(move spec, args)? } catch { usage => return cli.report(usage) }
     try {
         command.run()?

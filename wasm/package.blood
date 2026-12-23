@@ -1,5 +1,6 @@
 Package {
     name: "cartograph.wasm"
+    version: "0.8.0"
     caps: []
     deps: [Dep { name: "isles", source: .Path { path: "../isles" } }]
     ffi: Ffi { symbols: ["guide", "voyage", "resume", "paint_*", "play_*"] }
