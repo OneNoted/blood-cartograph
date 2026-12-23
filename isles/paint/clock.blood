@@ -1,0 +1,175 @@
+namespace isles.paint
+
+const WALNUT: u32 = 0x7d3e32
+const POLISH: u32 = 0xbc6139
+
+pub fn tide_hand(watch: u64) -> u64 { (16 + watch % 6 * 32 / 6) % 32 }
+
+pub fn year_sheet(v: isles.Voyage, campaign: isles.Campaign) -> Canvas {
+    let art = Canvas.blank(WIDTH, 160)
+    art.miniature(40, .Ada, campaign.crew.contains(.Carpenter))
+    art.miniature(136, .Pimm, campaign.crew.contains(.Cook))
+    art.miniature(232, .Orla, campaign.crew.contains(.Keeper))
+    art.miniature(328, .Mara, false)
+    for season in isles.SEASONS {
+        art.part_stamp(40 + season.index().to_i64() * 96, season, campaign.clock.contains(season))
+    }
+    art.cabinet(512)
+    if campaign.clock.contains(.Autumn) {
+        art.bob(478, 88, 26)
+        art.bob(546, 88, 19)
+    }
+    art.clock_face(512, v, campaign.clock)
+    art
+}
+
+priv fn Canvas.bronze_bell(mut art: Canvas, x: i64, y: i64) {
+    art.oval(x, y - 11, 4, 4, WALNUT)
+    art.oval(x, y - 11, 2, 2, SUN)
+    art.oval(x, y + 10, 4, 4, BEAM)
+    art.oval(x, y + 10, 3, 3, BRASS)
+    art.oval(x, y - 2, 10, 10, BEAM)
+    art.oval(x, y - 2, 9, 9, BRASS)
+    art.oval(x - 2, y - 3, 6, 8, SUN)
+    for q in 0i64..10 {
+        let w = 9 + q * q / 18
+        art.rect(x - w, y + q - 2, w * 2 + 1, 1, WALNUT)
+        art.rect(x - w + 1, y + q - 2, w * 2 - 4, 1, BRASS)
+        art.rect(x - w + 2, y + q - 2, w + 1, 1, SUN)
+        art.rect(x - w + 4, y + q - 2, 2, 1, PLASTER)
+    }
+    art.rect(x - 15, y + 6, 31, 5, BEAM)
+    art.rect(x - 14, y + 6, 29, 3, BRASS)
+    art.rect(x - 14, y + 6, 22, 1, PLASTER)
+}
+
+priv fn Canvas.bob(mut art: Canvas, x: i64, y: i64, length: i64) {
+    art.rect(x - 1, y, 3, length + 4, BEAM)
+    art.rect(x, y, 1, length + 4, SUN)
+    let low = y + length
+    art.rect(x - 5, low, 11, 17, NAVY)
+    art.rect(x - 4, low + 1, 9, 14, 0x617b89)
+    art.rect(x - 3, low + 1, 2, 14, 0x9ac4c3)
+    for t in [0i64, 13] {
+        art.rect(x - 5, low + t, 11, 3, BRASS)
+        art.rect(x - 4, low + t, 6, 1, SUN)
+    }
+}
+
+priv fn Canvas.needle(mut art: Canvas, x: i64, y: i64, phase: u64, length: i64) {
+    let tip = radial(phase, length)
+    let end = radial(phase + 16, 5)
+    let a = radial(phase, length - 4)
+    for q in -1i64..=1 {
+        art.stroke(x + end.x + q, y + end.y + 1, x + tip.x + q, y + tip.y + 1, BEAM)
+    }
+    art.stroke(x + end.x, y + end.y, x + tip.x, y + tip.y, SUN)
+    art.oval(x + a.x, y + a.y, 3, 3, BRASS)
+    art.oval(x + a.x - 1, y + a.y - 1, 1, 1, PLASTER)
+}
+
+priv fn Canvas.lens(mut art: Canvas, x: i64, y: i64, radius: i64) {
+    art.oval(x, y, radius, radius, 0x1e6e81)
+    art.oval(x, y + 2, radius - 3, radius - 4, 0x18546b)
+    for i in 0..8 {
+        let q = radial(24 + i, radius - 5)
+        let r = radial(25 + i, radius - 5)
+        art.stroke(x + q.x, y + q.y, x + r.x, y + r.y, 0x69c4c6)
+    }
+    art.stroke(x - 4, y - 9, x - 10, y - 3, 0x93d7d4)
+    art.stroke(x + 1, y - 11, x - 9, y - 1, 0x93d7d4)
+}
+
+priv fn Canvas.part_stamp(mut art: Canvas, x: i64, season: isles.Season, delivered: bool) {
+    let y: i64 = 120
+    art.oval(x, y, 32, 32, NAVY)
+    art.oval(x, y - 1, 30, 30, if delivered { SUN } else { 0x9b8b75 })
+    art.oval(x, y, 28, 28, if delivered { 0x127c79 } else { 0x465964 })
+    match season {
+        .Spring => {
+            art.needle(x, y, 4, 24)
+            art.needle(x, y, 27, 21)
+            art.oval(x, y, 3, 3, SUN)
+        },
+        .Summer => {
+            art.oval(x, y, 21, 21, BRASS)
+            art.lens(x, y, 19)
+        },
+        .Autumn => {
+            art.bob(x - 7, y - 17, 15)
+            art.bob(x + 7, y - 17, 7)
+        },
+        .Winter => art.bronze_bell(x, y),
+    }
+    if delivered { return }
+    for row in 88i64..153 {
+        for col in x - 32..x + 33 {
+            if art.pixels[art.offset(col, row)] != 0 { art.wash(col, row, 0x3e5365, 164) }
+        }
+    }
+}
+
+priv fn Canvas.cabinet(mut art: Canvas, x: i64) {
+    art.oval(x, 147, 90, 7, 0xbfaa7b)
+    art.rect(x - 52, 65, 105, 78, BEAM)
+    art.rect(x - 49, 65, 99, 73, WALNUT)
+    art.rect(x - 42, 87, 85, 50, 0x43283a)
+    for side in [-1i64, 1] {
+        let p = x + side * 52
+        art.rect(p - 6, 62, 13, 82, BEAM)
+        art.rect(p - 5, 65, 10, 74, POLISH)
+        art.rect(p - 3, 65, 3, 74, BRASS)
+        art.rect(p + 2, 65, 2, 74, WALNUT)
+        for level in [66i64, 123] {
+            art.rect(p - 8, level, 17, 8, BEAM)
+            art.rect(p - 7, level + 1, 15, 5, BRASS)
+            art.rect(p - 6, level + 1, 9, 1, SUN)
+        }
+        for i in 0i64..3 {
+            let end = p + side * (i * 8 + 7)
+            let y = 53 + i * 10
+            art.oval(end, y, 10, 10, BEAM)
+            art.oval(end, y - 1, 8, 8, BRASS)
+            art.oval(end - 2, y - 3, 5, 5, SUN)
+            art.oval(end, y, 4, 4, WALNUT)
+        }
+    }
+    for i in 0i64..3 {
+        let offset = i * 4
+        art.rect(x - 62 - offset, 132 + offset, 125 + 2 * offset, 8, BEAM)
+        art.rect(x - 60 - offset, 133 + offset, 121 + 2 * offset, 4, POLISH)
+        art.rect(x - 60 - offset, 133 + offset, 121 + 2 * offset, 1, BRASS)
+    }
+}
+
+priv fn Canvas.clock_face(mut art: Canvas, x: i64, v: isles.Voyage, clock: std.Flags<isles.Season>) {
+    let y: i64 = 67
+    art.oval(x, y + 1, 50, 50, BEAM)
+    art.oval(x, y, 48, 48, BRASS)
+    art.oval(x - 1, y - 1, 47, 47, SUN)
+    art.oval(x, y, 45, 45, NAVY)
+    art.oval(x, y, 40, 40, BRASS)
+    art.oval(x, y, 38, 38, 0x30293c)
+    if clock.contains(.Summer) { art.lens(x, y, 37) }
+    for i in 0..32 {
+        let a = radial(i, 43)
+        let b = radial(i, if i % 4 == 0 { 32 } else { 38 })
+        art.stroke(x + a.x, y + a.y, x + b.x, y + b.y, if i % 4 == 0 { SUN } else { PLASTER })
+        if i % 4 == 0 { art.oval(x + b.x, y + b.y, 2, 2, SUN) }
+    }
+    if clock.contains(.Spring) {
+        art.needle(x, y, if v.clock_strikes() { tide_hand(v.watch) } else { 5 }, 33)
+        art.needle(x, y, 26, 22)
+    }
+    art.oval(x, y, 6, 6, BEAM)
+    art.oval(x, y - 1, 4, 4, BRASS)
+    art.oval(x - 1, y - 2, 2, 2, SUN)
+    if clock.contains(.Winter) { art.bronze_bell(x, 16) }
+    if v.clock_strikes() {
+        for side in [-1i64, 1] {
+            for r in 0i64..3 {
+                art.stroke(x + 22 * side, 11 + 5 * r, x + (31 + 2 * r) * side, 5 + 6 * r, WALNUT)
+            }
+        }
+    }
+}

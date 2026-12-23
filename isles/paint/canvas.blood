@@ -1,0 +1,96 @@
+namespace isles.paint
+
+pub const WIDTH: i64 = 640
+pub const HEIGHT: i64 = 384
+pub const AREA: u64 = 245760
+
+pub struct Canvas {
+    pub width: i64
+    pub height: i64
+    pub pixels: Vec<u32>
+}
+
+pub fn Canvas.blank(width: i64, height: i64) -> Canvas {
+    Canvas { width, height, pixels: [0u32 for _ in 0..(width * height).to_u64()] }
+}
+
+pub fn Canvas.over(water: [u32]) -> Canvas requires water.len() == AREA {
+    Canvas { width: WIDTH, height: HEIGHT, pixels: water.to_vec() }
+}
+
+pub fn ink(rgb: u32) -> u32 { 0xff000000 | (rgb & 0xff) << 16 | rgb & 0xff00 | rgb >> 16 & 0xff }
+
+pub fn blend(a: u32, b: u32, weight: u64) -> u32 {
+    let n = weight.to_u32()
+    let k = 256 - n
+    let red_blue = (a & 0xff00ff) * k + (b & 0xff00ff) * n
+    let green = (a & 0x00ff00) * k + (b & 0x00ff00) * n
+    red_blue >> 8 & 0xff00ff | green >> 8 & 0x00ff00
+}
+
+pub fn Canvas.contains(art: Canvas, x: i64, y: i64) -> bool {
+    x >= 0 && y >= 0 && x < art.width && y < art.height
+}
+
+pub fn Canvas.offset(art: Canvas, x: i64, y: i64) -> u64 { (y * art.width + x).to_u64() }
+
+pub fn Canvas.rgb_at(art: Canvas, x: i64, y: i64) -> u32 { ink(art.pixels[art.offset(x, y)]) & 0xffffff }
+
+pub fn Canvas.dot(mut art: Canvas, x: i64, y: i64, rgb: u32) {
+    if art.contains(x, y) { art.pixels[art.offset(x, y)] = ink(rgb) }
+}
+
+pub fn Canvas.wash(mut art: Canvas, x: i64, y: i64, tint: u32, weight: u64) {
+    if art.contains(x, y) { art.dot(x, y, blend(art.rgb_at(x, y), tint, weight)) }
+}
+
+pub fn Canvas.rect(mut art: Canvas, x: i64, y: i64, width: i64, height: i64, rgb: u32) {
+    let left = std.num.max(x, 0)
+    let right = std.num.min(x + width, art.width)
+    if left >= right { return }
+    let color = ink(rgb)
+    for row in std.num.max(y, 0)..std.num.min(y + height, art.height) {
+        for at in art.offset(left, row)..art.offset(right, row) { art.pixels[at] = color }
+    }
+}
+
+pub fn Canvas.stroke(mut art: Canvas, x0: i64, y0: i64, x1: i64, y1: i64, rgb: u32) {
+    let x = x0
+    let y = y0
+    let dx = (x1 - x0).abs()
+    let dy = (y1 - y0).abs()
+    let error = dx - dy
+    loop {
+        art.dot(x, y, rgb)
+        if x == x1 && y == y1 { break }
+        let twice = error * 2
+        if twice > -dy {
+            error -= dy
+            x += if x0 < x1 { 1 } else { -1 }
+        }
+        if twice < dx {
+            error += dx
+            y += if y0 < y1 { 1 } else { -1 }
+        }
+    }
+}
+
+pub fn Canvas.oval(mut art: Canvas, x: i64, y: i64, rx: i64, ry: i64, rgb: u32) {
+    for line in -ry..=ry {
+        let half = rx
+        while half > 0 && half * half * ry * ry + line * line * rx * rx > rx * rx * ry * ry { half -= 1 }
+        art.rect(x - half, y + line, half * 2 + 1, 1, rgb)
+    }
+}
+
+pub fn Canvas.halo(mut art: Canvas, center: isles.Point, radius: i64, tint: u32, weight: u64) {
+    let edge = radius * radius
+    for y in -radius..=radius {
+        for x in -radius..=radius {
+            let reach = edge - x * x - y * y
+            if reach <= 0 { continue }
+            let fade = reach * reach * weight.to_i64() / (edge * edge)
+            art.wash(center.x + x, center.y + y, tint, fade.to_u64())
+        }
+    }
+}

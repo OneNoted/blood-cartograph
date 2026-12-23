@@ -1,0 +1,120 @@
+namespace isles.paint
+
+const CHARTS: [u16; 4] = [0, 17, 42, 65535]
+
+test "every island is high ground in deep water with room for its quay" {
+    for number in CHARTS {
+        let chart = isles.Chart { number }
+        for port in isles.PORTS {
+            let land = chart.island(port)
+            let c = land.anchor()
+            let seed = number.to_u64()
+            assert c.x >= 80 && c.x <= 560 && c.y >= 72 && c.y <= 312
+            assert altitude(seed, land, c.x, c.y) > waterline(3) + 60
+            assert altitude(seed, land, c.x - 75, c.y - 49) < waterline(0)
+            let quay = pier_end(c)
+            assert quay.y > c.y && quay.y + 32 < HEIGHT && quay.x > 48 && quay.x + 48 < WIDTH
+        }
+    }
+}
+
+test "boats and clouds find room beside every harbor" {
+    for number in CHARTS {
+        for port in isles.PORTS {
+            let c = isles.Chart { number }.island(port).anchor()
+            let boat = lifeboat_at(c)
+            let cloud = thunderhead(c)
+            assert port is .Hearth || (boat.x - c.x).abs() >= 55 && boat.x > 15 && boat.x < WIDTH - 15
+            assert port is .Hearth || cloud.x > 44 && cloud.x < WIDTH - 44 && cloud.y > 19
+            let hull = hulk_at(c)
+            assert hull.x > 18 && hull.x < WIDTH - 18
+        }
+    }
+}
+
+test "a lane starts and ends at its berths and reads the same both ways" {
+    let chart = isles.Chart { number: 17 }
+    let hearth = chart.island(.Hearth).anchor()
+    let vesper = chart.island(.Vesper).anchor()
+    let out = Lane.between(hearth, vesper)
+    let back = Lane.between(vesper, hearth)
+    assert out.at(0) == mooring(hearth) && out.at(256) == mooring(vesper)
+    for i in 0..=16 { assert out.at(i * 16) == back.at(256 - i * 16) }
+}
+
+test "a crossing keeps clear of both islands and of the frame" {
+    let chart = isles.Chart { number: 8 }
+    let from = chart.island(.Hearth).anchor()
+    for port in isles.PORTS {
+        if port is .Hearth { continue }
+        let to = chart.island(port).anchor()
+        let lane = Lane.between(from, to)
+        for i in 0..=16 {
+            let p = lane.at(i * 16)
+            assert (p.x - from.x).abs() + (p.y - from.y).abs() >= 37 && (p.x - to.x).abs() + (p.y - to.y).abs() >= 37
+            assert p.x > 20 && p.x < WIDTH - 20 && p.y > 32 && p.y < HEIGHT - 5
+        }
+    }
+}
+
+test "a surveyed channel bends around the outer light and the town" {
+    for number in CHARTS {
+        let v = isles.Voyage.begin(isles.Chart { number })
+        v.surveyed = std.Flags.of(isles.Port.Tarn).with(.Limekiln).with(.Thimble)
+        for reef in isles.REEFS {
+            let end = reef.channel().get()?
+            let lane = Lane.of(v, reef, end)
+            let light = v.chart.island(isles.PORTS[reef.index() + 1]).anchor()
+            let town = v.chart.island(.Hearth).anchor()
+            for i in 0..=16 {
+                let p = lane.at(64 + i * 8)
+                assert p == Lane.of(v, end, reef).at(192 - i * 8)
+                for c in [light, town] {
+                    let dx = p.x - c.x
+                    let dy = p.y - c.y
+                    assert dx * dx + dy * dy * 2 >= 2500
+                }
+            }
+        }
+    }
+}
+
+test "fog lifts from a reef only on the first landfall" {
+    let start = Motion.of(isles.Journal.open(isles.Chart { number: 17 }, "s")?)
+    assert start.veil(.Tarn, 256) == 256 && start.veil(.Gannet, 0) == 0
+    let landing = Motion.of(isles.Journal.open(isles.Chart { number: 17 }, "s..1")?)
+    assert landing.landfall && landing.veil(.Tarn, 0) == 256 && landing.veil(.Tarn, 256) == 0
+    assert landing.veil(.Tarn, 160) > 0 && landing.veil(.Tarn, 160) < 256 && landing.veil(.Limekiln, 256) == 256
+    let back = Motion.of(isles.Journal.open(isles.Chart { number: 17 }, "s..1D31")?)
+    assert !back.landfall && back.veil(.Tarn, 0) == 0
+}
+
+test "a boat lost at sea stops halfway" {
+    let lost = Motion.of(isles.Journal.open(isles.Chart { number: 17 }, "6161")?)
+    assert lost.from is .Vesper && lost.to is .Tarn && lost.progress(256) == 128
+    let waiting = Motion.of(isles.Journal.open(isles.Chart { number: 17 }, "ow")?)
+    assert waiting.from == waiting.to && waiting.progress(256) == 256
+}
+
+test "the storm day runs from dawn to night in sixteen watches" {
+    assert isles.darkness(0) > isles.darkness(4) && isles.darkness(0) < isles.darkness(12)
+    let sea = ink(0x227e8a)
+    for watch in 0..16 {
+        assert dimmed(sea, watch) == dimmed(sea, watch + 16) && dimmed(sea, watch) >> 24 == 255
+        assert dimmed(ink(ROUTE_GOLD), watch) == ink(ROUTE_GOLD)
+    }
+    assert dimmed(sea, 4) & 255 > dimmed(sea, 12) & 255
+}
+
+test "windmills, lamps and the tide hand turn full circles" {
+    for angle in 0..32 {
+        let a = radial(angle, 16)
+        let b = radial(angle + 16, 16)
+        assert a.x + b.x == 0 && a.y + b.y == 0 && radial(angle + 32, 16) == a
+    }
+    assert beam_angle(0) == beam_angle(512) && beam_angle(0).y < -90 && beam_angle(128).x > 90
+    for watch in 0..32 {
+        assert tide_hand(watch) == tide_hand(watch + 6)
+        assert (radial(tide_hand(watch), 29).y > 0) == (isles.tide(watch) < 2)
+    }
+}

@@ -1,0 +1,116 @@
+namespace isles.paint
+
+pub struct Lane {
+    pub from: isles.Point
+    pub to: isles.Point
+    pub heading: u64
+    pub start: isles.Point
+    pub end: isles.Point
+    pub bend: isles.Point
+}
+
+priv fn bearing(a: isles.Point, b: isles.Point) -> u64 {
+    let facing: u64 = 0
+    let best = std.i64.MIN
+    for angle in 0..32 {
+        let ray = radial(angle, 100)
+        let score = ray.x * (b.x - a.x) * 2 + ray.y * (b.y - a.y) * 3
+        if score > best {
+            best = score
+            facing = angle
+        }
+    }
+    facing
+}
+
+priv fn berth_angle(c: isles.Point) -> u64 { if pier_side(c) == 1 { 12 } else { 20 } }
+
+priv fn around(c: isles.Point, angle: u64) -> isles.Point {
+    let a = radial(angle / 64, 100)
+    let b = radial(angle / 64 + 1, 100)
+    let far = (angle % 64).to_i64()
+    let near = 64 - far
+    isles.Point {
+        x: c.x + (a.x * near + b.x * far) * 59 / 6400,
+        y: c.y + (a.y * near + b.y * far) * 42 / 6400,
+    }
+}
+
+pub fn mooring(c: isles.Point) -> isles.Point { around(c, berth_angle(c) * 64) }
+
+pub fn Lane.between(from: isles.Point, to: isles.Point) -> Lane {
+    let westward = from.x > to.x || from.x == to.x && from.y > to.y
+    let heading = if westward { (bearing(to, from) + 16) % 32 } else { bearing(from, to) }
+    let start = around(from, heading * 64)
+    let end = around(to, (heading + 16) * 64)
+    let bend = isles.Point { x: (start.y - end.y).abs(), y: -(start.x - end.x).abs() }
+    Lane { from, to, heading, start, end, bend }
+}
+
+pub fn Lane.of(v: isles.Voyage, from: isles.Port, to: isles.Port) -> Lane {
+    let lane = Lane.between(v.chart.island(from).anchor(), v.chart.island(to).anchor())
+    if !v.has_channel(from, to) { return lane }
+    let reef = if from.channel() == .Some(to) { from } else { to }
+    let light = v.chart.island(isles.PORTS[reef.index() + 1]).anchor()
+    let town = v.chart.island(.Hearth).anchor()
+    lane.bend = isles.Point {
+        x: (light.x + town.x - lane.start.x - lane.end.x) * 5,
+        y: (light.y + town.y - lane.start.y - lane.end.y) * 5,
+    }
+    lane
+}
+
+priv fn clear_shore(c: isles.Point, heading: u64, progress: u64) -> isles.Point {
+    let dock = berth_angle(c)
+    let swing = ((heading + 48 - dock) % 32).to_i64() - 16
+    around(c, ((dock.to_i64() + 32) * 64 + swing * progress.to_i64()).to_u64())
+}
+
+pub fn Lane.at(lane: Lane, progress: u64) -> isles.Point {
+    if progress <= 64 { return clear_shore(lane.from, lane.heading, progress) }
+    if progress >= 192 { return clear_shore(lane.to, lane.heading + 16, 256 - progress) }
+    let far = progress.to_i64() - 64
+    let near = 128 - far
+    isles.Point {
+        x: (lane.start.x * near + lane.end.x * far) / 128 + lane.bend.x * far * near / 40960,
+        y: (lane.start.y * near + lane.end.y * far) / 128 + lane.bend.y * far * near / 40960,
+    }
+}
+
+@derive(Copy)
+priv enum LaneStyle { Closed, Open, Chosen }
+
+priv fn Canvas.lane(mut art: Canvas, lane: Lane, style: LaneStyle, tick: u64) {
+    let length = (lane.start.x - lane.end.x).abs() + (lane.start.y - lane.end.y).abs()
+    let count = (length / 7).to_u64() + 1
+    for i in 0..count {
+        let progress = 64 + i * 128 / count
+        let p = lane.at(progress)
+        match style {
+            .Closed => art.dot(p.x, p.y, 0x7bbec2),
+            .Open => {
+                let q = lane.at(progress + 48 / count)
+                art.stroke(p.x, p.y, q.x, q.y, 0xc3eece)
+            },
+            .Chosen => {
+                let shine = (count + i - tick / 2 % count) % count
+                art.oval(p.x, p.y, 3, 3, 0x285868)
+                art.oval(p.x, p.y, 2, 2, if shine < 3 { ROUTE_SHINE } else { ROUTE_GOLD })
+            },
+        }
+    }
+}
+
+pub fn Canvas.lanes(mut art: Canvas, v: isles.Voyage, course: Option<isles.Route>, tick: u64) {
+    for to in isles.PORTS {
+        let .Some(leg) = v.passage(v.watch, v.port, to) else { continue }
+        art.lane(Lane.of(v, v.port, to), if leg.wait == 0 { .Open } else { .Closed }, tick)
+    }
+    let .Some(route) = course else { return }
+    let from = v.port
+    for order in isles.orders_in(route.log) {
+        let .Sail(to) = order else { continue }
+        art.lane(Lane.of(v, from, to), .Chosen, tick)
+        from = to
+    }
+}

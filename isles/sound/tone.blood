@@ -1,0 +1,85 @@
+namespace isles.sound
+
+pub const RATE: u64 = 16000
+
+@derive(Copy, Eq)
+pub enum Voice { Bell, Pluck, Horn, Surf, Pipe }
+
+@derive(Copy)
+pub struct Note {
+    pub voice: Voice
+    pub tone: u64
+    pub start: u64 = 0
+    pub length: u64
+    pub gain: i64
+}
+
+pub struct Clip {
+    pub notes: Vec<Note> = []
+    pub frames: u64 = 0
+}
+
+pub fn Clip.of(notes: [Note]) -> Clip {
+    let clip = Clip {}
+    for note in notes { clip.add(note) }
+    clip
+}
+
+pub fn Clip.add(mut clip: Clip, note: Note) {
+    clip.frames = std.num.max(clip.frames, note.start + note.length)
+    clip.notes.push(note)
+}
+
+pub fn Clip.sample(clip: Clip, frame: u64) -> i16 {
+    let sum: i64 = 0
+    for note in clip.notes { sum += note.sample(frame) }
+    std.num.clamp(sum, -32768, 32767).to_i16()
+}
+
+pub fn Clip.samples(clip: Clip) -> Vec<i16> { [clip.sample(frame) for frame in 0..clip.frames] }
+
+const SCALE: [u64; 7] = [1468, 1648, 1746, 1960, 2200, 2469, 2616]
+
+pub fn pitch(step: u64) -> u64 { SCALE[step % 7] << step / 7 }
+
+priv fn Note.sample(note: Note, frame: u64) -> i64 {
+    if frame < note.start || frame >= note.start + note.length { return 0 }
+    let age = frame - note.start
+    note.voice.wave(note.tone, age) * note.voice.level(age, note.length) * note.gain / 1073676289
+}
+
+pub fn oscillate(tenths: u64, frame: u64) -> i64 {
+    let phase = frame * tenths % 160000
+    let x = phase % 80000
+    let arc = x * (80000 - x) * 32767 / 1600000000
+    let height = (arc * (25395 + arc * 7372 / 32767) / 32767).to_i64()
+    if phase < 80000 { height } else { -height }
+}
+
+priv fn froth(seed: u64, frame: u64, stride: u64) -> i64 {
+    let at = frame / stride
+    let past = frame % stride
+    let mix = isles.noise(seed, at) * (stride - past) + isles.noise(seed, at + 1) * past
+    (mix / stride).to_i64() - 32768
+}
+
+priv fn Voice.wave(voice: Voice, tone: u64, age: u64) -> i64 {
+    match voice {
+        .Bell => (oscillate(tone, age) * 6 + oscillate(tone * 201 / 100, age) * 2 + oscillate(tone * 409 / 100, age)) / 9,
+        .Pluck => (oscillate(tone, age) * 4 + oscillate(tone * 2, age) * 2 + oscillate(tone * 3, age)) / 7,
+        .Horn => (oscillate(tone, age) * 4 + oscillate(tone + 23, age) * 3 + oscillate(tone * 3, age)) / 8,
+        .Surf => froth(tone, age, 11) / 2 + froth(tone + 7, age, 3) / 4 + froth(tone, age, 1) / 8,
+        .Pipe => (oscillate(tone, age) * 7 + oscillate(tone * 2, age)) / 8,
+    }
+}
+
+priv fn Voice.level(voice: Voice, age: u64, length: u64) -> i64 {
+    let slow = voice is .Surf | .Horn | .Pipe
+    let rise = if slow { length / 6 } else { 72 }
+    if age < rise { return (age * 32767 / rise).to_i64() }
+    let tail = length - age - 1
+    let fade = if slow { (length - rise) / 2 } else { length - rise }
+    if tail >= fade { return 32767 }
+    let level = tail * 32767 / fade
+    if slow { level.to_i64() } else { (level * level / 32767).to_i64() }
+}

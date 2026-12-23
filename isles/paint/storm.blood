@@ -1,0 +1,122 @@
+namespace isles.paint
+
+pub fn thunderhead(c: isles.Point) -> isles.Point {
+    isles.Point { x: c.x - pier_side(c) * 33, y: c.y - 58 }
+}
+
+pub fn lifeboat_at(c: isles.Point) -> isles.Point {
+    isles.Point { x: c.x - pier_side(c) * 60, y: c.y - 10 }
+}
+
+priv fn Canvas.swell(mut art: Canvas, c: isles.Point, seed: u64, tick: u64) {
+    for i in 0..68 {
+        let n = isles.noise(seed, i + 13700)
+        let a = radial(n % 32, 63 + (n / 32 % 31).to_i64())
+        let w = (n + tick) % 38
+        if w >= 25 { continue }
+        let x = c.x + a.x + w.to_i64() / 2 - 7
+        let y = c.y + a.y * 3 / 5 + wave(i + tick) / 80
+        let extent = 1 + (13 - (12 - w.to_i64()).abs()) / 2
+        let foam: u32 = if w < 8 || w > 16 { 0x5ca9ae } else { 0xc3ebdc }
+        art.rect(x - extent, y + 1, extent * 2 + 1, 1, 0x226681)
+        art.rect(x - extent, y, extent * 2, 1, foam)
+        if w >= 10 && w <= 15 { art.rect(x - 1, y - 1, 4, 1, foam) }
+    }
+}
+
+priv fn Canvas.cloud(mut art: Canvas, at: isles.Point, tick: u64) {
+    let cx = at.x + wave(tick / 5) / 32
+    let cy = at.y + wave(tick / 4) / 55
+    let layers: [u32; 5] = [0x93bdc7, 0x789bac, 0x456482, 0x314973, 0x273b62]
+    let crests: [i64; 7] = [0, -3, -9, -6, -2, -3, 0]
+    for layer in 0..5 {
+        for i in 0..7 {
+            let billow = wave(tick / 3 + i * 6)
+            let x = cx + i.to_i64() * 11 - 33 + billow / 46
+            let y = cy + crests[i] + layer.to_i64() * 2
+            let width = if i == 0 || i == 6 { 10 } else { 15 }
+            art.oval(x, y, width, width * 2 / 3 + billow / 81, layers[layer])
+        }
+    }
+    for i in 0i64..5 {
+        let x = cx - 30 + i * 14
+        let y = cy + i % 3 * 3
+        art.oval(x, y, 11, 6, 0x354e74)
+        art.oval(x + 1, y + 2, 11, 6, 0x2a4065)
+    }
+}
+
+priv fn Canvas.downpour(mut art: Canvas, c: isles.Point, seed: u64, tick: u64) {
+    let top = thunderhead(c)
+    let side = pier_side(c)
+    for i in 0..125 {
+        let n = isles.noise(seed, 14100 + i)
+        let speed = 3 + n % 4
+        let age = (n + speed * tick) % 96
+        let x = top.x + (n / 4 % 92).to_i64() - 46 + side * age.to_i64() / 2
+        let y = top.y + age.to_i64()
+        if age >= 87 {
+            art.rect(x, y - 1, 3, 1, 0x6ab8c5)
+            continue
+        }
+        let color: u32 = if n % 7 == 0 { 0xd7e9d8 } else { 0x88afc6 }
+        for drop in 0..=speed.to_i64() { art.wash(x + side * drop / 2, y + drop, color, 142) }
+    }
+    art.cloud(top, tick)
+}
+
+priv fn Canvas.lifeboat(mut art: Canvas, at: isles.Point, tick: u64) {
+    let x = at.x
+    let y = at.y + wave(tick) / 52
+    art.oval(x, at.y + 3, 14, 3, 0x143956)
+    for i in 0i64..3 {
+        let px = x + i * 5 - 5
+        art.rect(px - 2, y - 7, 5, 6, if i == 1 { BRICK } else { STRAW })
+        art.rect(px - 1, y - 10, 3, 3, if i == 1 { 0x9d6454 } else { 0xf3b568 })
+        art.rect(px - 2, y - 11, 5, 2, PLASTER)
+        art.rect(px - 1, y - 12, 3, 1, SUN)
+    }
+    for i in 0i64..6 {
+        let paint = if i == 0 { SUN } else if i < 4 { 0xd24b36 } else { BEAM }
+        art.rect(x - 12 + i, y - 4 + i, 25 - 2 * i, 1, paint)
+    }
+    art.rect(x - 9, y - 17, 1, 14, BEAM)
+    art.flag(x - 9, y - 15, 0xf3783b, tick)
+    art.rect(x - 8, y - 23, 5, 1, PLASTER)
+    let flare = isles.Point { x: x - 9, y: y - 27 }
+    art.halo(flare, 10, 0xff7845, 150)
+    art.oval(flare.x, flare.y, 3, 3, 0xff7546)
+    art.oval(flare.x, flare.y, 1, 1, 0xffffbd)
+    art.rect(x - 9, at.y + 3, 12, 1, 0xa2d7d1)
+}
+
+priv fn Canvas.clear_signal(mut art: Canvas, at: isles.Point, tick: u64) {
+    let x = at.x
+    let y = at.y
+    art.oval(x, y, 6, 2, 0x226578)
+    art.rect(x - 2, y - 12, 5, 11, BEAM)
+    art.rect(x - 1, y - 12, 2, 11, STRAW)
+    art.flag(x, y - 10, 0x29b990, tick)
+    art.rect(x + 2, y - 19, 3, 2, PLASTER)
+    art.halo(isles.Point { x, y: y - 22 }, 7, 0x9dffc0, 132)
+    art.oval(x, y - 22, 2, 2, 0xe7ffe0)
+}
+
+pub fn Canvas.storm(mut art: Canvas, motion: Motion, travel: u64, tick: u64) {
+    let v = motion.now
+    let seed = v.chart.number.to_u64()
+    art.nightfall(motion, travel, tick)
+    if v.weather(v.watch).squall is .Some(squall) {
+        let c = v.chart.island(squall.port).anchor()
+        if squall.distress {
+            art.swell(c, seed, tick)
+            art.downpour(c, seed, tick)
+            art.lifeboat(lifeboat_at(c), tick)
+        } else { art.cloud(thunderhead(c), tick) }
+    }
+    for port in isles.PORTS {
+        let c = v.chart.island(port).anchor()
+        if v.lit.contains(port) { art.sweep(c, tick + port.index() * 73, isles.darkness(v.watch)) }
+        if v.sheltered.contains(port) { art.clear_signal(lifeboat_at(c), tick + port.index()) }
+    }
+}

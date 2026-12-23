@@ -1,0 +1,46 @@
+namespace isles.sound
+
+const LOGS: [str; 10] = ["", "w", "oO", "f", ".", "s..1D", "6161", "ow6l", "owg6l1o+2l3g4wl.....0", "cowg6l1p"]
+
+priv fn heard(log: str) -> Clip fails { isles.BadLog } { event(isles.Journal.open(isles.Chart { number: 17 }, log)?) }
+
+test "every sound starts and ends in silence and is heard in between" {
+    for log in LOGS {
+        let clip = heard(log)?
+        assert clip.sample(0) == 0 && clip.sample(clip.frames - 1) == 0
+        assert clip.sample(127) != 0 || clip.sample(250) != 0
+    }
+}
+
+test "the end of a voyage sounds louder than the last order" {
+    assert heard("ow6")?.notes[0].voice is .Surf
+    assert heard("ow6l")?.notes[0].voice is .Bell && heard("ow6l")?.notes.len() == 2
+    assert heard("owg6l1o+2l3g4wl.....0")?.notes.len() == 4
+    assert heard("6161")?.notes[1].tone == 734 && heard("................................")?.notes[1].tone == 1100
+}
+
+test "an oscillator crosses zero twice in each cycle" {
+    assert oscillate(4000, 0) == 0 && oscillate(4000, 10) == 32767
+    assert oscillate(4000, 20) == 0 && oscillate(4000, 30) == -32767
+    for frame in 0..40 { assert oscillate(4000, frame) == oscillate(4000, frame + 40) }
+}
+
+test "the harbor tune is sixteen whole bars" {
+    let v = isles.Voyage.begin(isles.Chart { number: 17 })
+    for index in 0..BARS {
+        let bar = harbor_bar(v, index)
+        assert bar.frames == BAR && bar.notes.len() >= 6 && bar.sample(0) == 0 && bar.sample(BAR - 1) == 0
+        for note in bar.notes { assert note.start + note.length <= BAR && note.length > 2000 }
+    }
+}
+
+test "lights, weather and discoveries change the instruments" {
+    let mail = isles.Voyage.begin(isles.Chart { number: 17 })
+    let plain = harbor_bar(mail, 0)
+    let storm = harbor_bar(isles.Journal.open(mail.chart, "b")?.voyage(), 0)
+    assert storm.notes[0].gain > plain.notes[0].gain
+    assert harbor_bar(isles.Journal.open(mail.chart, "s..1D")?.voyage(), 0).notes.len() > plain.notes.len()
+    mail.lit.insert(.Gannet)
+    assert harbor_bar(mail, 0).notes.len() > plain.notes.len()
+    assert harbor_bar(isles.Voyage.begin(isles.Chart { number: 18 }), 0).notes[0].tone != plain.notes[0].tone
+}

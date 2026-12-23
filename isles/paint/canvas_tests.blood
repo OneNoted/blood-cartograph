@@ -1,0 +1,48 @@
+namespace isles.paint
+
+test "ink is RGBA in memory order with full alpha" {
+    assert ink(0x123456) == 0xff563412
+    assert blend(0x120044, 0x00ff00, 128) == 0x097f22 && blend(0xff00ff, 0xffffff, 256) == 0xffffff
+    let art = Canvas.blank(4, 4)
+    art.dot(1, 2, 0x123456)
+    assert art.pixels[9] == ink(0x123456) && art.rgb_at(1, 2) == 0x123456
+}
+
+test "shapes stop at the edge instead of wrapping into the next row" {
+    let art = Canvas.blank(16, 4)
+    art.stroke(-3, 0, 3, 0, 0xffa321)
+    art.rect(14, 0, 9, 9, 0xffffff)
+    art.rect(5, 5, -2, 3, 0xffffff)
+    art.halo(isles.Point { x: 0, y: 3 }, 9, 0xffc448, 96)
+    art.oval(15, 3, 6, 6, 0x112233)
+    assert art.rgb_at(0, 0) != 0 && art.rgb_at(3, 0) != 0 && art.pixels[4] == 0
+    assert art.rgb_at(15, 0) != 0 && art.pixels[16 + 9] == 0
+}
+
+test "a sheet and a scene are painted the same way every time" {
+    let journal = isles.Journal.open(isles.Chart { number: 17 }, "bgw..1oo2l..a")?
+    let v = journal.voyage()
+    let art = water_chart(v.chart, v.watch)
+    art.scene(journal, Moment { tick: 8, toward: .Some(.Thimble) })
+    assert digest(art) == "scene"
+    let survey = isles.Journal.open(isles.Chart { number: 17 }, "s..1od3gd")?
+    assert digest(field_sheet(survey.voyage())) == "field"
+    let year = isles.Journal.open(isles.Chart { number: 17 }, "cowg6l1po+2pl3g4wl.....0C")?.voyage().to_owned()
+    assert digest(year_sheet(year, year.campaign.get()?)) == "year"
+}
+
+priv fn digest(art: Canvas) -> str {
+    let bytes = std.bytes.Bytes.with_capacity(art.pixels.len() * 4)
+    for pixel in art.pixels { bytes.push_u32_le(pixel) }
+    std.enc.hex_str(std.crypto.sha256(bytes)[..8])
+}
+
+test "paint stays opaque whatever happens to the voyage" {
+    for log in ["", "6161", "................................", "r..1od3gdga5wd", "s"] {
+        let journal = isles.Journal.open(isles.Chart { number: 17 }, log)?
+        let art = water_chart(journal.voyage().chart, journal.voyage().watch)
+        art.scene(journal, Moment { tick: 37, travel: 120 })
+        assert art.pixels.len() == AREA
+        for pixel in art.pixels { if pixel >> 24 != 255 { fail isles.Refusal.UnknownOrder } }
+    }
+}

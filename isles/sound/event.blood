@@ -1,0 +1,76 @@
+namespace isles.sound
+
+pub fn event(journal: isles.Journal) -> Clip {
+    let v = journal.voyage()
+    let last: Option<isles.Order> = if journal.log.is_empty() { .None }
+        else { isles.Order.from_key(journal.log.byte(journal.log.len() - 1)) }
+    match v.outcome() {
+        .Safe => return homecoming(if v.clock_strikes() { 6200 } else { 2150 }),
+        .Fogbound => return lost(1100),
+        .Adrift => return lost(734),
+        .Underway => {},
+    }
+    let .Some(order) = last else { return chord(.Bell, 4) }
+    match order {
+        .Sail(_) => cast_off(v),
+        .Wait => Clip.of([Note { voice: .Pluck, tone: pitch(4 + isles.tide(v.watch)), length: 1440, gain: 6100 }]),
+        .Buy(good) => coins(good, false),
+        .Sell(good) => coins(good, true),
+        .Light => beacon(v.port),
+        .Provision | .Fish => Clip.of([
+            Note { voice: .Pluck, tone: pitch(3), length: 2350, gain: 6500 },
+            Note { voice: .Pluck, tone: pitch(7), start: 1020, length: 2500, gain: 7200 },
+        ]),
+        .Fit | .Salvage => chord(.Pluck, 3 + v.port.index()),
+        .Aid => chord(.Bell, 7),
+        .Parcel => chord(.Pluck, if v.campaign is .Some(campaign) && campaign.stowed { 4 } else { 9 }),
+        .Hire(_) | .NextSeason => chord(.Pipe, if v.campaign is .Some(campaign) { 5 + campaign.season.index() } else { 4 }),
+        .Choose(_) | .Campaign => chord(.Bell, 4),
+    }
+}
+
+priv fn homecoming(gap: u64) -> Clip {
+    let steps: [u64; 4] = [7, 11, 13, 14]
+    let bells = Clip {}
+    for i in 0..4 { bells.add(Note { voice: .Bell, tone: pitch(steps[i]), start: i * gap, length: 15600, gain: 8950 }) }
+    bells
+}
+
+priv fn lost(tone: u64) -> Clip {
+    Clip.of([
+        Note { voice: .Horn, tone: 1468, length: 8800, gain: 7800 },
+        Note { voice: .Horn, tone, start: 6200, length: 14600, gain: 11500 },
+        Note { voice: .Surf, tone: 520, length: 22200, gain: 2600 },
+    ])
+}
+
+priv fn chord(voice: Voice, step: u64) -> Clip {
+    Clip.of([
+        Note { voice, tone: pitch(step), length: 7700, gain: 7600 },
+        Note { voice, tone: pitch(step + 4), start: 1650, length: 7600, gain: 6600 },
+        Note { voice, tone: pitch(step + 7), start: 3400, length: 10200, gain: 6500 },
+    ])
+}
+
+priv fn coins(good: isles.Good, sold: bool) -> Clip {
+    let step = 14 + good.index() * 2
+    Clip.of([
+        Note { voice: .Bell, tone: pitch(step), length: 1730, gain: 4800 },
+        Note { voice: .Bell, tone: pitch(if sold { step + 2 } else { step - 3 }), start: 760, length: 2490, gain: 5600 },
+    ])
+}
+
+priv fn cast_off(v: isles.Voyage) -> Clip {
+    Clip.of([
+        Note { voice: .Surf, tone: v.chart.draw(v.port.index()), length: 8120, gain: 5000 },
+        Note { voice: .Horn, tone: pitch(4 + v.port.index()), start: 1460, length: 4280, gain: 2400 },
+    ])
+}
+
+priv fn beacon(port: isles.Port) -> Clip {
+    let step = 8 + port.index()
+    Clip.of([
+        Note { voice: .Bell, tone: pitch(step), length: 15200, gain: 10200 },
+        Note { voice: .Bell, tone: pitch(step + 4), start: 2590, length: 11700, gain: 6500 },
+    ])
+}

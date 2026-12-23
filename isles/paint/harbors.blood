@@ -1,0 +1,131 @@
+namespace isles.paint
+
+priv fn Canvas.woodland(mut art: Canvas, chart: isles.Chart, port: isles.Port) {
+    let land = chart.island(port)
+    let c = land.anchor()
+    let seed = chart.number.to_u64()
+    for row in 0..4 {
+        for i in 0..6 {
+            let n = isles.noise(seed + port.index() * 73, 9017 + 6 * row + i)
+            let x = c.x + i.to_i64() * 12 - 32 + (n % 7).to_i64()
+            let y = c.y + row.to_i64() * 6 - 20 + (n / 7 % 4).to_i64()
+            if (c.x - x).abs() < 14 && row > 0 { continue }
+            if altitude(seed, land, x, y + 7) < 40 { continue }
+            if port is .Limekiln && n % 3 != 0 { continue }
+            art.pine_tree(x, y, 9 + (n / 28 % 11).to_i64(), port is .Rime)
+        }
+    }
+}
+
+priv fn Canvas.pier(mut art: Canvas, c: isles.Point) {
+    let end = pier_end(c)
+    for i in 0i64..15 {
+        let x = end.x - 4 - (end.x - c.x) * i / 23
+        let y = end.y - i * 2
+        art.rect(x, y, 10, 2, BEAM)
+        art.rect(x, y, 9, 1, 0xe8a565)
+        art.rect(x, y + 1, 9, 1, 0xbb7d4c)
+        if i % 4 == 0 {
+            art.rect(x - 1, y - 2, 2, 6, BEAM)
+            art.rect(x + 8, y - 2, 2, 6, BEAM)
+            art.rect(x - 1, y - 2, 2, 1, PLASTER)
+            art.rect(x + 8, y - 2, 2, 1, PLASTER)
+        }
+    }
+    art.rect(end.x - 5, end.y + 3, 5, 1, 0xc4eeee)
+    art.rect(end.x + 6, end.y + 1, 5, 1, 0xaaf2e4)
+}
+
+priv fn Canvas.hearth(mut art: Canvas, c: isles.Point, tick: u64) {
+    let x = c.x
+    let y = c.y
+    art.cottage(x - 13, y - 10, SLATE, 0xf2bc73)
+    art.cottage(x + 12, y - 11, BRICK, PLASTER)
+    art.rect(x - 8, y - 35, 16, 34, 0x95644c)
+    art.rect(x - 7, y - 35, 10, 34, PLASTER)
+    art.rect(x - 6, y - 31, 8, 8, BEAM)
+    art.oval(x - 2, y - 26, 3, 3, STRAW)
+    art.rect(x - 5, y - 24, 7, 1, 0xffec94)
+    art.cone(x, y - 36, 10, CERULEAN)
+    art.flag(x, y - 46, BRICK, tick)
+    art.cottage(x - 17, y + 3, BRICK, PLASTER)
+    art.cottage(x - 2, y + 2, BRICK, PLASTER)
+    art.cottage(x + 16, y + 3, SLATE, 0xf5c575)
+    art.barrel(x - 9, y + 8)
+    art.barrel(x - 3, y + 9)
+}
+
+priv fn Canvas.tarn(mut art: Canvas, c: isles.Point, tick: u64) {
+    let x = c.x
+    let y = c.y
+    art.cottage(x - 12, y - 7, SLATE, 0xeda446)
+    art.mill(x + 7, y - 4, tick, BRICK)
+    art.cottage(x - 12, y + 4, 0x315369, PLASTER)
+    for i in 0i64..3 { art.barrel(x - 2 + i * 6, y + 3) }
+    art.barrel(x + 2, y + 8)
+}
+
+priv fn Canvas.limekiln(mut art: Canvas, c: isles.Point, tick: u64) {
+    let y = c.y - 6
+    for i in 0..3 {
+        let x = c.x + i.to_i64() * 14 - 15
+        let tall = if i == 1 { 32 } else { 23 }
+        art.rect(x - 4, y - tall, 8, tall, 0x854337)
+        art.rect(x - 3, y - tall, 4, tall, 0xc36a43)
+        art.rect(x - 5, y - tall, 10, 3, BEAM)
+        art.rect(x - 5, y - tall + 4, 10, 2, 0xedb96b)
+        art.oval(x, y - 4, 8, 9, 0xa65534)
+        art.oval(x, y, 4, 6, BEAM)
+        art.rect(x - 3, y - 2, 6, 3, BRICK)
+        let flame = ((tick / 3 + i) % 3).to_i64()
+        art.rect(x - 2, y - 1 - flame, 4, flame + 1, 0xffce52)
+        for puff in 0..4 {
+            let age = ((tick + puff * 4 + i * 7) % 16).to_i64()
+            let radius = 3 - age / 6
+            art.oval(x + age / 2, y - tall - age - 3, radius, radius, 0xcbd6bd)
+        }
+    }
+    art.cottage(c.x - 6, c.y + 7, CERULEAN, 0xf5cd90)
+}
+
+priv fn Canvas.thimble(mut art: Canvas, c: isles.Point, tick: u64) {
+    for i in 0i64..5 {
+        let y = c.y + i * 3 - 10
+        art.stroke(c.x - 5, y + 1, c.x + 21, y - 3, 0xb68234)
+        art.stroke(c.x - 5, y, c.x + 21, y - 4, 0xffda73)
+    }
+    art.mill(c.x - 8, c.y - 6, tick + 9, CERULEAN)
+    art.cottage(c.x + 11, c.y - 6, STRAW, PLASTER)
+    art.cottage(c.x - 13, c.y + 5, BRICK, PLASTER)
+    art.flag(c.x + 16, c.y + 3, PLASTER, tick + 6)
+}
+
+priv fn Canvas.lighthouse(mut art: Canvas, c: isles.Point, port: isles.Port, lit: bool, tick: u64) {
+    let roof = if port is .Gannet { BRICK } else if port is .Rime { SLATE } else { STRAW }
+    let side = pier_side(c)
+    art.lantern(c, port, lit, tick)
+    art.cottage(c.x - 14 * side, c.y + 3, roof, PLASTER)
+    if port is .Rime {
+        art.pine_tree(c.x - 15, c.y + 3, 20, true)
+        art.pine_tree(c.x - 21, c.y, 13, true)
+    } else {
+        art.flag(c.x + 13 * side, c.y - 1, roof, tick)
+        art.barrel(c.x + 4, c.y + 5)
+    }
+}
+
+pub fn Canvas.harbors(mut art: Canvas, chart: isles.Chart, lit: std.Flags<isles.Port>, tick: u64) {
+    for port in isles.PORTS {
+        let c = chart.island(port).anchor()
+        let phase = tick + port.index() * 17
+        art.woodland(chart, port)
+        art.pier(c)
+        match port {
+            .Hearth => art.hearth(c, phase),
+            .Tarn => art.tarn(c, phase),
+            .Limekiln => art.limekiln(c, phase),
+            .Thimble => art.thimble(c, phase),
+            .Gannet | .Rime | .Vesper => art.lighthouse(c, port, lit.contains(port), phase),
+        }
+    }
+}

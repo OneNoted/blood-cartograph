@@ -1,0 +1,31 @@
+namespace isles.paint
+
+pub const BEAM: u32 = 0x4c3b38
+pub const PINE: u32 = 0x174a45
+pub const BRICK: u32 = 0xd35438
+pub const SLATE: u32 = 0x325171
+pub const PLASTER: u32 = 0xffedb5
+pub const STRAW: u32 = 0xe9a33e
+pub const CERULEAN: u32 = 0x26848d
+pub const NAVY: u32 = 0x153844
+pub const BRASS: u32 = 0xe59a42
+pub const SUN: u32 = 0xffdc77
+
+const SINE: [i64; 9] = [0, 20, 38, 56, 71, 83, 92, 98, 100]
+
+pub fn wave(angle: u64) -> i64 {
+    let phase = angle % 32
+    let height = SINE[std.num.min(phase % 16, 16 - phase % 16)]
+    if phase < 16 { height } else { -height }
+}
+
+pub fn radial(angle: u64, radius: i64) -> isles.Point {
+    isles.Point { x: wave(angle) * radius / 100, y: wave(angle + 24) * radius / 100 }
+}
+
+pub fn pier_side(c: isles.Point) -> i64 { if c.x > 380 { -1 } else { 1 } }
+
+pub fn pier_end(c: isles.Point) -> isles.Point {
+    let span = if c.y < 130 { 14 } else { 22 }
+    isles.Point { x: c.x + pier_side(c) * span, y: c.y + 30 }
+}

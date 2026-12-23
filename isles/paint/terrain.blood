@@ -1,0 +1,108 @@
+namespace isles.paint
+
+pub fn waterline(watch: u64) -> i64 { 2 + isles.tide(watch).to_i64() * 5 }
+
+pub fn altitude(seed: u64, land: isles.Island, x: i64, y: i64) -> i64 {
+    let c = land.anchor()
+    let u = (x + 128).to_u64()
+    let v = (y + 96).to_u64()
+    let sway = grain(seed + 19, u, v, 14).to_i64() - 128
+    let roll = grain(seed + 53, u, v, 12).to_i64() - 128
+    let fine = grain(seed, u, v, 4).to_i64() - 128
+    let dx = x - c.x + sway / 13 + fine / 48
+    let dy = (y - c.y) * 3 / 2 + roll / 13
+    let radius = land.radius.to_i64() * 6 + 5
+    let summit = 126 - 132 * (dx * dx + dy * dy) / (radius * radius)
+    let ex = dx - (land.spur_x.to_i64() - land.x.to_i64()) * 8
+    let ey = dy - (land.spur_y.to_i64() - land.y.to_i64()) * 9
+    let spur = 77 - (ex * ex + ey * ey) / 8
+    std.num.max(summit, spur) + fine / 9
+}
+
+priv fn reef_color(height: i64, texture: u64) -> u32 {
+    if height < -124 { 0x218fa1 }
+    else if height < -84 { 0x2d9fa7 }
+    else if height < -52 { 0x3db0b1 }
+    else if height < -27 { 0x57c6b7 }
+    else if height < -14 { 0x80d6bd }
+    else if height < -5 { 0xa2e1c7 }
+    else if height < 0 { 0xe9f9d6 }
+    else if height < 8 { 0xf3da91 }
+    else if texture < 35 { 0xe7be77 }
+    else { 0xf7e5a5 }
+}
+
+priv fn turf_color(port: isles.Port, height: i64, texture: u64) -> u32 {
+    let green: u32 = match port {
+        .Hearth => 0x90b956,
+        .Tarn => 0x679f58,
+        .Gannet => 0xa5bc60,
+        .Limekiln => 0xc3ac59,
+        .Rime => 0x85ae91,
+        .Thimble => 0x92be55,
+        .Vesper => 0x7aad61,
+    }
+    if height < 34 { blend(green, 0xedcc73, 108) }
+    else if texture < 48 { blend(green, 0x284f43, 62) }
+    else if texture > 205 { blend(green, 0xfbf28d, 56) }
+    else if height > 90 { blend(green, 0xe8ec85, 42) }
+    else { green }
+}
+
+priv fn Canvas.shore(mut art: Canvas, chart: isles.Chart, port: isles.Port, watch: u64) {
+    let seed = chart.number.to_u64()
+    let land = chart.island(port)
+    let c = land.anchor()
+    for row in 0..121 {
+        let y = c.y + row.to_i64() - 60
+        for col in 0..169 {
+            let x = c.x + col.to_i64() - 84
+            if x < 0 || x >= art.width { continue }
+            let height = altitude(seed, land, x, y)
+            let above = height - waterline(watch)
+            if above < -170 { continue }
+            let texture = fleck(seed + port.index(), col, row)
+            if height < 24 {
+                let rgb = reef_color(above, texture)
+                if above < -90 { rgb = blend(art.rgb_at(x, y), rgb, ((above + 170) * 3).to_u64()) }
+                art.dot(x, y, rgb)
+                continue
+            }
+            let top = y - 4 - height / 23
+            art.rect(x, top + 1, 1, y - top, if texture < 90 { 0x74594a } else { 0x9f7454 })
+            art.dot(x, top + 1, if height > 33 { blend(turf_color(port, height, 90), 0x244d40, 90) } else { 0x456840 })
+            art.dot(x, top, turf_color(port, height, grain(seed, col, row, 5) * 2 / 3 + texture / 3))
+        }
+    }
+}
+
+priv fn Canvas.sea_stacks(mut art: Canvas, chart: isles.Chart, port: isles.Port, watch: u64) {
+    let c = chart.island(port).anchor()
+    for i in 0..3 {
+        let n = chart.draw(4213 + port.index() * 3 + i)
+        let offset = 52 + (n / 2 % 21).to_i64()
+        let x = if n % 2 == 0 { c.x + offset } else { c.x - offset }
+        let y = c.y + (n / 42 % 53).to_i64() - 34
+        let peak = 1 + (n / 2226 % 6).to_i64() - isles.tide(watch).to_i64()
+        art.oval(x, y, 7, 2, 0x49b2b1)
+        if peak <= 0 {
+            art.rect(x - 3, y, 5, 1, 0x9adde0)
+            continue
+        }
+        art.rect(x - 4, y, 8, 1, 0xd5efcf)
+        art.oval(x, y - 1, 4, 1, 0x356272)
+        art.oval(x, y - 1 - peak / 2, 3, peak / 2, 0x556773)
+        art.stroke(x - 3, y - 1, x, y - peak - 1, 0xb4a487)
+        art.rect(x, y - peak, 2, 1, 0xf6d994)
+    }
+}
+
+pub fn water_chart(chart: isles.Chart, watch: u64) -> Canvas {
+    let art = Canvas.blank(WIDTH, HEIGHT)
+    art.sea(chart.number.to_u64())
+    for port in isles.PORTS {
+        art.shore(chart, port, watch)
+        art.sea_stacks(chart, port, watch)
+    }
+    art
+}

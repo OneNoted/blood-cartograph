@@ -1,0 +1,105 @@
+namespace isles.paint
+
+pub fn Motion.veil(motion: Motion, port: isles.Port, travel: u64) -> u64 {
+    let v = motion.now
+    if !v.charter.surveys() || port.product() is .None { return 0 }
+    if !v.visited.contains(port) { return 256 }
+    if !motion.landfall || port != motion.to || travel >= 224 { return 0 }
+    std.num.min((224 - travel) * 2, 256)
+}
+
+pub fn Canvas.mist_pin(mut art: Canvas, c: isles.Point, tick: u64) {
+    let x = c.x
+    let y = c.y - 7 + wave(tick / 2) / 46
+    art.oval(x, y, 15, 15, 0x5cabab)
+    art.oval(x, y, 14, 14, 0x315367)
+    art.oval(x, y, 13, 13, 0xffc662)
+    art.oval(x, y, 11, 11, 0x1d5266)
+    art.rect(x - 3, y - 7, 6, 2, PLASTER)
+    art.rect(x - 5, y - 5, 3, 3, PLASTER)
+    art.rect(x + 2, y - 5, 3, 5, PLASTER)
+    art.rect(x, y - 1, 4, 2, PLASTER)
+    art.rect(x - 1, y + 1, 3, 2, PLASTER)
+    art.rect(x - 1, y + 5, 3, 3, PLASTER)
+}
+
+priv fn Canvas.veil(mut art: Canvas, c: isles.Point, fog: u64, seed: u64, tick: u64) {
+    let drift = tick / 3 % 65536
+    for row in 0..114 {
+        let y = c.y + row.to_i64() - 66
+        let dy = row.to_i64() - 57
+        let edge = grain(seed, drift, row * 2, 19).to_i64() / 32
+        for col in 0..169 {
+            let x = c.x + col.to_i64() - 84
+            let dx = col.to_i64() - 87 + edge
+            let distance = dx * dx + dy * dy * 2
+            if distance > 6800 { continue }
+            let cloud = grain(seed, col + drift, row * 3, 29)
+            let density = 412 + cloud.to_i64() / 2 - distance / 12
+            if density < 1 { continue }
+            let power = std.num.min(density, 256).to_u64()
+            let color = blend(0x539da9, 0xe7f4da, cloud / 32 * 25 + power / 4)
+            art.wash(x, y, color, power * fog / 256)
+        }
+    }
+    if fog > 192 { art.mist_pin(c, tick) }
+}
+
+pub fn hulk_at(c: isles.Point) -> isles.Point {
+    isles.Point { x: c.x - pier_side(c) * 63, y: c.y + 22 }
+}
+
+priv fn Canvas.hulk(mut art: Canvas, p: isles.Point, tick: u64) {
+    let x = p.x
+    let y = p.y
+    art.oval(x, y + 1, 16, 5, 0x236e7c)
+    art.oval(x, y + 1, 12, 3, 0x58b8ad)
+    for i in 0i64..5 {
+        let wood = if i % 2 == 0 { BEAM } else { 0x9d6943 }
+        art.stroke(x - 12 + i, y - 7 + i, x + 13 - i, y - 2 + i, wood)
+    }
+    art.stroke(x - 1, y - 3, x + 6, y - 17, BEAM)
+    art.stroke(x - 2, y - 3, x + 5, y - 17, 0xe6a24d)
+    art.stroke(x - 8, y - 14, x + 11, y - 9, BEAM)
+    art.stroke(x - 7, y - 13, x - 9, y - 8, PLASTER)
+    art.stroke(x - 6, y - 13, x - 8, y - 7, PLASTER)
+    art.stroke(x - 5, y - 12, x - 4, y - 10, PLASTER)
+    art.rect(x + 5, y - 18, 8, 3, BRICK)
+    art.rect(x + 5, y - 18, 8, 1, STRAW)
+    let reach = 2 + wave(tick) / 50
+    art.rect(x - 10 - reach, y, 6 + reach, 1, 0xaeebce)
+    art.rect(x + 5, y + 2, 7 + reach, 1, 0xd5f5d6)
+    art.rect(x - 3, y + 5, 8, 1, 0x5bdabc)
+    art.rect(x + 3 - reach, y - 23, 1 + reach * 2, 1, 0xffff9b)
+    art.rect(x + 3, y - 23 - reach, 1, 1 + reach * 2, 0xffff9b)
+}
+
+priv fn Canvas.buoy(mut art: Canvas, p: isles.Point, tick: u64, color: u32) {
+    let x = p.x
+    let y = p.y + wave(tick + 7) / 65
+    art.oval(x, y + 3, 7, 2, 0x195875)
+    art.oval(x, y + 1, 4, 2, BEAM)
+    art.rect(x - 3, y - 1, 7, 3, color)
+    art.rect(x - 2, y - 2, 5, 1, PLASTER)
+    art.rect(x - 1, y - 6, 3, 4, color)
+    art.rect(x - 5, y + 3, 6, 1, 0xbff6de)
+    let bright = tick % 36 < 15
+    if bright { art.oval(x, y - 7, 3, 3, STRAW) }
+    art.oval(x, y - 7, 1, 1, if bright { PLASTER } else { color })
+}
+
+pub fn Canvas.wrecks(mut art: Canvas, motion: Motion, travel: u64, tick: u64) {
+    let v = motion.now
+    for port in isles.REEFS {
+        let c = v.chart.island(port).anchor()
+        let phase = tick + port.index() * 11
+        let fog = motion.veil(port, travel)
+        if fog > 0 { art.veil(c, fog, v.chart.number.to_u64() + port.index(), phase) }
+        else if !v.surveyed.contains(port) { art.hulk(hulk_at(c), phase) }
+        else if port.channel() is .Some(end) {
+            let lane = Lane.of(v, port, end)
+            art.buoy(lane.at(99), phase, 0xef4e3e)
+            art.buoy(lane.at(157), phase + 18, 0x39be87)
+        }
+    }
+}

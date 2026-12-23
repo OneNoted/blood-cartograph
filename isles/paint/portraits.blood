@@ -1,0 +1,239 @@
+namespace isles.paint
+
+@derive(Copy, Eq)
+pub enum Sitter { Ada, Pimm, Orla, Mara }
+
+@derive(Copy)
+priv struct Portrait {
+    skin: u32
+    shade: u32
+    cheek: u32
+    hair: u32
+    gleam: u32
+    coat: u32
+    back: u32
+}
+
+priv fn Sitter.portrait(who: Sitter) -> Portrait {
+    match who {
+        .Ada => Portrait {
+            skin: 0xc07b53, shade: 0x7d4138, cheek: 0xd27553,
+            hair: 0x302036, gleam: 0x694052, coat: 0x17616a, back: 0x64c1b6,
+        },
+        .Pimm => Portrait {
+            skin: 0xf2bc92, shade: 0xc47761, cheek: 0xeb8d76,
+            hair: 0xbbc5c6, gleam: 0xfff1cf, coat: 0x245276, back: 0x719cb8,
+        },
+        .Orla => Portrait {
+            skin: 0xf0af75, shade: 0xb06952, cheek: 0xdf805e,
+            hair: 0x893837, gleam: 0xdf693c, coat: 0x46405d, back: 0xf0c16b,
+        },
+        .Mara => Portrait {
+            skin: 0xe7a272, shade: 0x985444, cheek: 0xd57956,
+            hair: 0x666177, gleam: 0xd8d2c7, coat: 0x883944, back: 0x6ab6be,
+        },
+    }
+}
+
+pub fn Canvas.miniature(mut art: Canvas, x: i64, who: Sitter, joined: bool) {
+    let p = who.portrait()
+    art.oval(x, 40, 37, 37, p.back)
+    art.oval(x - 7, 34, 27, 24, blend(p.back, PLASTER, 78))
+    if who is .Ada { art.curls(x, p, 6, 962) }
+    if who is .Orla { art.curls(x, p, 10, 964) }
+    art.peacoat(x, p, who)
+    art.countenance(x, p, who)
+    match who {
+        .Ada => art.kerchief(x, p),
+        .Pimm => art.fisher(x, p),
+        .Orla => art.peaked_cap(x, p),
+        .Mara => art.silver_hair(x, p),
+    }
+    art.frame(x, if joined { SUN } else { PLASTER })
+}
+
+priv fn Canvas.frame(mut art: Canvas, x: i64, rim: u32) {
+    for y in 0i64..91 {
+        for dx in -40i64..40 {
+            let reach = dx * dx + (y - 40) * (y - 40)
+            let at = art.offset(x + dx, y)
+            if reach > 39 * 39 { art.pixels[at] = 0 }
+            else if reach > 38 * 38 || reach > 35 * 35 && reach <= 36 * 36 { art.pixels[at] = ink(NAVY) }
+            else if reach > 36 * 36 { art.pixels[at] = ink(rim) }
+        }
+    }
+}
+
+priv fn Canvas.curls(mut art: Canvas, x: i64, p: Portrait, drop: i64, seed: u64) {
+    for i in 0..18 {
+        let q = radial(8 + i * 16 / 17, 18)
+        let r = 4 + (isles.noise(i, seed) % 4).to_i64()
+        art.oval(x + q.x, 33 + q.y + drop, r, r, p.hair)
+        art.oval(x + q.x - 1, 31 + q.y + drop, r - 2, r - 2, p.gleam)
+    }
+}
+
+priv fn Canvas.peacoat(mut art: Canvas, x: i64, p: Portrait, who: Sitter) {
+    art.oval(x, 72, 30, 18, NAVY)
+    art.oval(x, 71, 28, 16, p.coat)
+    art.oval(x - 11, 66, 12, 8, blend(p.coat, PLASTER, 30))
+    if who is .Pimm {
+        for row in [65i64, 71] { art.rect(x - 23, row, 46, 3, 0xf4deae) }
+    }
+    art.rect(x - 7, 45, 15, 17, p.shade)
+    let scarf: u32 = if who is .Mara { 0x10888d } else if who is .Orla { 0xc1503b } else { SUN }
+    for side in [-1i64, 1] {
+        let edge = x + side * 13
+        for line in 0i64..7 {
+            let color = if line == 0 { PLASTER } else if line < 5 { scarf } else { blend(scarf, BEAM, 93) }
+            art.stroke(edge, 53 + line, x + side, 62 + line, color)
+        }
+        if who is .Ada {
+            art.rect(edge - 2, 55, 5, 23, 0x813e2b)
+            art.rect(edge - 2, 55, 2, 20, 0xbd7845)
+            art.oval(edge, 62, 1, 1, SUN)
+        }
+    }
+    art.oval(x, 66, 4, 4, BEAM)
+    art.oval(x, 65, 3, 3, BRASS)
+    art.rect(x - 1, 63, 2, 2, PLASTER)
+}
+
+priv fn Canvas.countenance(mut art: Canvas, x: i64, p: Portrait, who: Sitter) {
+    let edge: u32 = 0x352437
+    let rx: i64 = if who is .Pimm { 18 } else { 16 }
+    art.oval(x, 34, rx + 4, 22, p.hair)
+    for side in [-1i64, 1] {
+        let ear = x + side * rx
+        art.oval(ear, 39, 4, 5, p.shade)
+        art.oval(ear, 38, 3, 4, p.skin)
+        art.rect(ear - 1, 38, 2, 3, p.shade)
+        if who is .Ada || who is .Orla {
+            art.oval(ear, 45, 2, 3, BRASS)
+            art.rect(ear - 1, 43, 2, 3, SUN)
+        }
+    }
+    art.oval(x, 36, rx, 20, p.shade)
+    art.oval(x - 1, 35, rx - 1, 19, p.skin)
+    for side in [-1i64, 1] {
+        let at = x + side * 7
+        art.oval(x + side * 10, 41, 4, 2, p.cheek)
+        art.oval(at, 36, 3, 2, PLASTER)
+        art.rect(at - 1, 34, 3, 5, edge)
+        art.dot(at - 1, 35, PLASTER)
+        art.rect(at - 3, 33, 6, 1, edge)
+        let brow = if who is .Pimm { p.gleam } else { p.hair }
+        for n in 0i64..2 {
+            art.stroke(at - 3 * side, 31 + n, at + 2 * side, 29 + n, brow)
+        }
+        if who is .Orla {
+            art.dot(at, 40, p.shade)
+            art.dot(at + 3 * side, 42, p.shade)
+            art.dot(at + 5 * side, 40, p.shade)
+        }
+    }
+    art.oval(x, 41, 2, 2, p.shade)
+    art.oval(x - 1, 40, 2, 2, p.cheek)
+    art.dot(x - 2, 39, PLASTER)
+    art.rect(x - 3, 47, 7, 1, edge)
+    for side in [-1i64, 1] {
+        art.rect(x + side * 4, 46, 2, 1, edge)
+        if who is .Mara {
+            let a = x + 7 * side
+            for i in 0..32 {
+                let t = radial(i, 6)
+                art.dot(a + t.x, 37 + t.y, BEAM)
+            }
+            art.stroke(a - 4, 39, a, 34, PLASTER)
+        }
+    }
+    if who is .Mara { art.rect(x - 1, 36, 3, 1, BEAM) }
+}
+
+priv fn Canvas.kerchief(mut art: Canvas, x: i64, p: Portrait) {
+    for i in 0..8 {
+        let q = radial(i * 4, 8)
+        art.oval(x - 7 + q.x, 12 + q.y, 6, 6, p.hair)
+        art.oval(x - 8 + q.x, 10 + q.y, 3, 2, p.gleam)
+    }
+    art.oval(x, 21, 20, 9, p.hair)
+    art.oval(x, 19, 20, 7, BRASS)
+    art.oval(x - 2, 18, 17, 5, SUN)
+    for i in 0i64..6 {
+        let center = x - 14 + i * 5
+        art.rect(center, 18, 2, 2, PLASTER)
+    }
+    art.oval(x + 15, 17, 5, 4, 0xe26738)
+    art.oval(x + 19, 13, 5, 3, SUN)
+    art.rect(x + 15, 15, 3, 3, PLASTER)
+}
+
+priv fn Canvas.fisher(mut art: Canvas, x: i64, p: Portrait) {
+    for i in 0..13 {
+        let d = radial(9 + i * 14 / 12, 15)
+        let cx = x + d.x
+        let cy = 44 + d.y
+        art.oval(cx, cy, 5, 6, p.hair)
+        art.oval(cx - 1, cy - 2, 4, 6, p.gleam)
+    }
+    art.oval(x, 53, 12, 6, p.gleam)
+    art.oval(x, 48, 5, 2, 0x66383a)
+    for side in [-1i64, 1] {
+        art.oval(x + 6 * side, 45, 6, 3, p.gleam)
+        art.oval(x + 11 * side, 46, 3, 2, p.gleam)
+    }
+    art.oval(x, 17, 20, 11, 0x9a3937)
+    art.oval(x - 2, 16, 17, 9, 0xd44b33)
+    for i in 0i64..7 {
+        let dx = i * 4 - 12
+        art.stroke(x + dx / 2, 10, x + dx, 20, 0xfc7448)
+    }
+    art.rect(x - 21, 19, 43, 9, 0x7e3439)
+    art.rect(x - 21, 19, 43, 7, 0xd95138)
+    for i in 0..14 { art.rect(x - 19 + i.to_i64() * 3, 20, 1, 5, 0xf88348) }
+    art.rect(x + 9, 19, 7, 6, PLASTER)
+    art.rect(x + 11, 21, 3, 3, NAVY)
+    for side in [-1i64, 1] {
+        let cx = x + side * 7
+        art.oval(cx, 30, 5, 2, p.gleam)
+        art.stroke(cx - 3, 36, cx + 2, 36, NAVY)
+        art.rect(cx - 1, 37, 3, 1, PLASTER)
+        art.dot(cx, 37, NAVY)
+    }
+}
+
+priv fn Canvas.peaked_cap(mut art: Canvas, x: i64, p: Portrait) {
+    for side in [-1i64, 1] {
+        let at = x + side * 17
+        for i in 0i64..3 {
+            art.oval(at - side * i * 2, 28 - 4 * i, 4, 6, p.gleam)
+        }
+    }
+    art.oval(x, 19, 23, 12, NAVY)
+    art.oval(x - 2, 17, 20, 9, 0x327480)
+    art.rect(x - 19, 21, 38, 6, NAVY)
+    art.rect(x - 18, 22, 36, 2, BRASS)
+    art.oval(x + 1, 26, 17, 3, 0x25324d)
+    art.oval(x, 17, 5, 5, NAVY)
+    art.rect(x - 1, 13, 2, 8, SUN)
+    art.rect(x - 3, 16, 7, 2, SUN)
+    art.oval(x, 17, 1, 1, PLASTER)
+}
+
+priv fn Canvas.silver_hair(mut art: Canvas, x: i64, p: Portrait) {
+    art.oval(x + 12, 16, 10, 11, p.hair)
+    art.oval(x + 10, 14, 8, 8, p.gleam)
+    art.oval(x - 7, 22, 14, 10, p.hair)
+    art.oval(x - 8, 21, 12, 8, p.gleam)
+    art.oval(x + 9, 22, 11, 7, p.gleam)
+    for q in 0i64..5 {
+        art.stroke(x - 17, 28 + q, x + 3, 14 + q, 0xf4e8d0)
+        art.stroke(x + 4, 17 + q, x + 18, 26 + q, 0xf4e8d0)
+    }
+    for i in 0..8 {
+        let t = radial(i * 4, 5)
+        art.oval(x + 14 + t.x, 20 + t.y, 1, 1, SUN)
+    }
+    art.oval(x + 14, 20, 4, 4, BRASS)
+    art.oval(x + 14, 20, 2, 2, NAVY)
+}

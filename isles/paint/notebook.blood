@@ -1,0 +1,171 @@
+namespace isles.paint
+
+pub fn field_sheet(v: isles.Voyage) -> Canvas {
+    let art = Canvas.blank(WIDTH, 112)
+    let x: i64 = 96
+    for port in isles.REEFS {
+        let .Some(find) = v.find_at(port) else { continue }
+        let found = !(find.state is .Unseen)
+        art.roundel(x, found)
+        if !found { art.mist_pin(isles.Point { x, y: 62 }, 0) }
+        else {
+            match find.part {
+                .Rack => art.rack(x),
+                .Net => art.drift_net(x),
+                .Chest => art.ice_chest(x),
+            }
+        }
+        x += 224
+    }
+    art
+}
+
+priv fn Canvas.roundel(mut art: Canvas, x: i64, found: bool) {
+    art.oval(x, 57, 53, 53, 0x92663f)
+    art.oval(x, 55, 53, 53, NAVY)
+    art.oval(x, 55, 51, 51, BRASS)
+    art.oval(x, 54, 50, 50, PLASTER)
+    art.oval(x, 55, 49, 49, NAVY)
+    art.oval(x, 55, 46, 46, if found { 0x24818a } else { 0x345766 })
+    for i in 0..32 {
+        let p = radial(i, 47)
+        let q = radial(i, if i % 4 == 0 { 41 } else { 45 })
+        art.stroke(x + p.x, 55 + p.y, x + q.x, 55 + q.y, 0x87cebe)
+    }
+    for side in [-1i64, 1] {
+        let edge = x + 53 * side
+        for n in 0i64..8 {
+            let reach = 2 * n + 4
+            art.stroke(edge, 48 + n, edge + side * reach, 55, 0xb77840)
+            art.stroke(edge, 62 - n, edge + side * reach, 55, SUN)
+        }
+        art.oval(edge, 55, 4, 4, NAVY)
+        art.oval(edge, 55, 2, 2, SUN)
+    }
+    art.oval(x, 81, 31, 5, 0x195865)
+}
+
+priv fn Canvas.rack(mut art: Canvas, x: i64) {
+    for d in 0i64..15 {
+        let y = 40 - d / 2
+        art.rect(x - 33 + d, y, 55, 42, BEAM)
+        art.rect(x - 31 + d, y + 1, 51, 39, 0x9b5430)
+    }
+    for i in 0i64..4 {
+        let y = 41 + i * 10
+        art.rect(x - 32, y, 52, 9, 0xc36a37)
+        art.rect(x - 32, y, 52, 2, 0xf6b354)
+        art.rect(x - 17, y + 5, 18, 1, 0xda8641)
+        art.stroke(x + 22, y, x + 34, y - 6, 0xe99c4e)
+        art.stroke(x + 22, y + 8, x + 34, y + 2, BEAM)
+    }
+    for side in [0i64, 44] {
+        let edge = x - 32 + side
+        art.rect(edge, 41, 8, 39, BEAM)
+        art.rect(edge + 1, 41, 5, 39, BRASS)
+        art.rect(edge + 1, 41, 1, 39, SUN)
+        for level in [44i64, 76] { art.oval(edge + 3, level, 1, 1, BEAM) }
+    }
+    for i in 0i64..8 {
+        let shade = if i == 0 || i == 7 { BEAM } else if i < 3 { PLASTER } else { BRASS }
+        let d = i
+        art.stroke(x - 24, 72 + d, x + 11, 42 + d, shade)
+    }
+    for i in 0i64..4 {
+        let start = x - 30 + 13 * i
+        art.stroke(start, 39, start + 11, 33, 0xffce73)
+    }
+    for i in 0i64..3 {
+        let left = x + i * 9 - 5
+        let top = 17 + (1 - i).abs() * 4
+        art.stroke(x + 1, 36, left, top, 0x76ce7a)
+        for j in 0i64..4 {
+            let dx = j % 2 * 2 - 1
+            art.oval(left + dx, top + j * 2, 2, 2, 0xaaa1ed)
+            art.dot(left + dx - 1, top + j * 2, PLASTER)
+        }
+    }
+}
+
+priv fn Canvas.cork_bird(mut art: Canvas, x: i64, y: i64) {
+    art.oval(x, y, 9, 6, NAVY)
+    art.oval(x, y, 8, 5, BRASS)
+    art.oval(x - 2, y - 1, 6, 3, SUN)
+    art.oval(x + 5, y - 5, 4, 4, SUN)
+    art.dot(x + 6, y - 6, NAVY)
+    art.rect(x + 8, y - 5, 4, 2, 0xff8653)
+    art.stroke(x - 8, y, x - 11, y - 4, SUN)
+    art.stroke(x - 2, y - 2, x + 1, y + 1, 0xb67430)
+}
+
+priv fn net_node(x: i64, column: i64, row: i64) -> isles.Point {
+    let a = column * 2 + row % 2 - 7
+    let drop = 9 - a * a / 6
+    isles.Point { x: x + a * (32 - row) / 7, y: 33 + row * 5 + drop }
+}
+
+priv fn Canvas.drift_net(mut art: Canvas, x: i64) {
+    for i in 0i64..8 {
+        for j in 0i64..8 {
+            let col = i
+            let row = j
+            let p = net_node(x, col, row)
+            let q = net_node(x, col, row + 1)
+            art.stroke(p.x, p.y, q.x, q.y, 0xf3db88)
+            if (j % 2 == 0 && i > 0) || (j % 2 == 1 && i < 7) {
+                let b = net_node(x, col - 1 + row % 2 * 2, row + 1)
+                art.stroke(p.x, p.y, b.x, b.y, 0x9ac4ab)
+            }
+            art.dot(p.x, p.y, PLASTER)
+            if j == 0 && i > 0 {
+                let a = net_node(x, col - 1, 0)
+                art.stroke(a.x, a.y, p.x, p.y, PLASTER)
+                art.stroke(a.x, a.y + 1, p.x, p.y + 1, BRASS)
+            }
+            if j == 7 {
+                art.oval(q.x, q.y, 2, 3, NAVY)
+                art.rect(q.x - 1, q.y - 1, 2, 1, 0x73c2be)
+            }
+        }
+    }
+    art.cork_bird(x - 24, 33)
+    art.cork_bird(x + 22, 33)
+    art.cork_bird(x, 40)
+}
+
+priv fn Canvas.ice_chest(mut art: Canvas, x: i64) {
+    art.rect(x - 30, 30, 60, 53, NAVY)
+    art.rect(x - 28, 32, 56, 49, 0x428797)
+    art.rect(x - 26, 34, 52, 18, NAVY)
+    art.rect(x - 25, 36, 50, 15, SLATE)
+    for i in 0i64..8 {
+        let cx = x - 22 + i * 6
+        let cy = 51 - (i * 5) % 8
+        art.oval(cx, cy, 6, 5, 0x7ad7de)
+        art.rect(cx - 3, cy - 4, 6, 4, 0xd9f6e8)
+        art.rect(cx - 4, cy - 2, 2, 5, PLASTER)
+    }
+    let b = x + 5
+    art.rect(b - 3, 23, 7, 18, 0x3498b7)
+    art.rect(b - 2, 20, 5, 6, BRASS)
+    art.rect(b - 5, 25, 11, 3, 0x52bad0)
+    art.oval(b, 44, 9, 9, 0x4599c6)
+    art.oval(b, 45, 7, 6, 0x24649a)
+    art.rect(b - 4, 42, 9, 5, PLASTER)
+    art.rect(b - 6, 38, 2, 6, 0xe4ffff)
+    art.rect(x - 32, 52, 65, 6, NAVY)
+    art.rect(x - 31, 53, 63, 3, 0xc8f7ea)
+    for i in 0i64..3 {
+        let y = 58 + i * 7
+        art.rect(x - 27, y, 54, 6, 0x75cccd)
+        art.rect(x - 26, y, 52, 1, 0xaff6e6)
+    }
+    for side in [-1i64, 1] {
+        art.rect(x + side * 24 - 2, 54, 5, 27, BRASS)
+        art.rect(x + side * 24 - 1, 54, 1, 27, SUN)
+    }
+    art.rect(x - 5, 54, 11, 10, BEAM)
+    art.rect(x - 4, 55, 9, 8, BRASS)
+    art.rect(x - 3, 55, 7, 2, SUN)
+    art.dot(x, 60, NAVY)
+}

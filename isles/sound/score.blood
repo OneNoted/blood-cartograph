@@ -1,0 +1,62 @@
+namespace isles.sound
+
+const EIGHTH: u64 = 4000
+pub const BAR: u64 = 24000
+pub const BARS: u64 = 16
+
+const ROOTS: [u64; 16] = [0, 6, 3, 0, 2, 6, 4, 0, 0, 3, 6, 4, 2, 3, 6, 0]
+const TUNE: [u64; 48] = [
+    11, 10, 7,   8, 6, 0,   7, 10, 12,  11, 7, 0,
+    9, 11, 14,   13, 0, 8,  8, 7, 6,    7, 0, 0,
+    0, 4, 7,     10, 9, 7,  6, 8, 10,   11, 0, 8,
+    9, 11, 14,   10, 7, 5,  6, 8, 13,   14, 0, 0,
+]
+
+priv fn Clip.whistle(mut bar: Clip, index: u64, night: bool) {
+    let onsets: [u64; 3] = [0, 2, 3]
+    let spans: [u64; 3] = [2, 1, 3]
+    for i in 0..3 {
+        let step = TUNE[index * 3 + i]
+        if step == 0 { continue }
+        let span = if i == 0 && index % 8 == 7 { 5 } else { spans[i] }
+        let tone = if night { pitch(step) / 2 } else { pitch(step) }
+        let gain = if i == 1 { 1700 } else { 2200 }
+        bar.add(Note { voice: .Pipe, tone, start: onsets[i] * EIGHTH, length: span * EIGHTH - 160, gain })
+    }
+}
+
+priv fn Clip.strings(mut bar: Clip, chart: isles.Chart, index: u64) {
+    let rising: [u64; 6] = [0, 4, 7, 2, 4, 7]
+    let falling: [u64; 6] = [0, 2, 4, 7, 4, 2]
+    let rises = chart.draw(1140 + index / 2) % 2 == 0
+    for i in 0..6 {
+        if i == 5 && index % 4 == 3 { continue }
+        let step = if rises { rising[i] } else { falling[i] }
+        let length = if i < 5 { EIGHTH + 2180 } else { EIGHTH }
+        let gain = if i % 3 == 0 { 2040 } else { 1280 }
+        bar.add(Note { voice: .Pluck, tone: pitch(ROOTS[index] + step), start: i * EIGHTH, length, gain })
+    }
+}
+
+pub fn harbor_bar(v: isles.Voyage, bar_number: u64) -> Clip {
+    let index = bar_number % BARS
+    let root = ROOTS[index]
+    let squall = v.distress(v.watch) is .Some(_)
+    let night = v.charter.storms() && isles.darkness(v.watch) > 120
+    let bar = Clip {}
+    bar.add(Note { voice: .Surf, tone: v.chart.draw(1100 + index), length: BAR, gain: if squall { 1940 } else { 720 } })
+    bar.add(Note { voice: .Pipe, tone: pitch(root) / 2, length: BAR, gain: 1780 })
+    if squall { bar.add(Note { voice: .Horn, tone: pitch(root), start: EIGHTH, length: 4 * EIGHTH, gain: 1280 }) }
+    bar.strings(v.chart, index)
+    bar.whistle(index, night)
+    if v.lit.contains(isles.BEACONS[index % 3]) {
+        bar.add(Note { voice: .Bell, tone: pitch(root + 11), length: 4 * EIGHTH, gain: 1980 })
+    }
+    if v.surveyed.contains(isles.REEFS[index % 3]) {
+        bar.add(Note { voice: .Pluck, tone: pitch(root + 9), start: 3 * EIGHTH, length: 3 * EIGHTH, gain: 2160 })
+    }
+    if v.clock_strikes() {
+        bar.add(Note { voice: .Bell, tone: pitch(root + 7), start: 3 * EIGHTH, length: 3 * EIGHTH, gain: 1950 })
+    }
+    bar
+}

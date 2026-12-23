@@ -1,0 +1,114 @@
+namespace isles.paint
+
+pub const ROUTE_GOLD: u32 = 0xffc448
+pub const ROUTE_SHINE: u32 = 0xfffbc3
+
+const DUSK: [u64; 16] = [12, 14, 4, 0, 0, 0, 6, 14, 24, 27, 11, 0, 0, 0, 2, 4]
+
+pub fn dimmed(pixel: u32, watch: u64) -> u32 {
+    if pixel == ink(ROUTE_GOLD) || pixel == ink(ROUTE_SHINE) { return pixel }
+    let dark = isles.darkness(watch).to_u32()
+    let amber = DUSK[watch % 16].to_u32()
+    let red = (pixel & 255) * (240 - dark + 2 * amber) >> 8
+    let green = (pixel >> 8 & 255) * (247 - dark * 4 / 5) >> 8
+    let blue = (pixel >> 16 & 255) * (243 - dark / 3) >> 8
+    0xff0f0404 + amber + (blue << 16) + (green << 8) + red
+}
+
+pub fn beam_angle(tick: u64) -> isles.Point {
+    let a = radial(tick / 16, 100)
+    let b = radial(tick / 16 + 1, 100)
+    let far = (tick % 16).to_i64()
+    let near = 16 - far
+    isles.Point { x: (a.x * near + b.x * far) / 16, y: (a.y * near + b.y * far) / 16 }
+}
+
+pub fn Canvas.sweep(mut art: Canvas, c: isles.Point, tick: u64, dark: u64) {
+    let lamp = isles.Point { x: c.x, y: c.y - 41 }
+    let ray = beam_angle(tick)
+    for y in -63i64..=63 {
+        for x in -96i64..=96 {
+            let length = (x * ray.x + y * ray.y * 3 / 2) / 100
+            if length < 6 || length > 96 { continue }
+            let side = (x * ray.y - y * ray.x * 3 / 2).abs() / 100
+            if side > length / 7 + 1 { continue }
+            art.wash(lamp.x + x, lamp.y + y, 0xffefa0, (96 - length).to_u64() * (dark + 58) / 145)
+        }
+    }
+    art.halo(lamp, 23, 0xffc746, 90 + dark / 3)
+    art.oval(lamp.x, lamp.y, 6, 4, 0xffcb4f)
+    art.oval(lamp.x, lamp.y, 4, 3, 0xfffbc4)
+}
+
+priv fn Canvas.warm_window(mut art: Canvas, x: i64, y: i64, bright: u64) {
+    art.halo(isles.Point { x, y }, 8, 0xff8e32, bright)
+    art.rect(x - 1, y - 1, 3, 3, 0xfeae4f)
+    art.rect(x - 1, y - 1, 2, 2, PLASTER)
+}
+
+priv fn Canvas.lamplight(mut art: Canvas, c: isles.Point, port: isles.Port, bright: u64) {
+    match port {
+        .Hearth => {
+            art.warm_window(c.x - 13, c.y - 2, bright)
+            art.warm_window(c.x + 2, c.y - 3, bright)
+            art.warm_window(c.x + 20, c.y - 2, bright)
+            art.halo(isles.Point { x: c.x - 2, y: c.y - 26 }, 11, SUN, bright)
+        },
+        .Tarn => {
+            art.warm_window(c.x - 8, c.y - 12, bright)
+            art.warm_window(c.x - 8, c.y - 1, bright)
+        },
+        .Limekiln => {
+            for i in 0i64..3 { art.warm_window(c.x + i * 14 - 15, c.y - 7, bright) }
+        },
+        .Thimble => {
+            art.warm_window(c.x + 15, c.y - 11, bright)
+            art.warm_window(c.x - 9, c.y, bright)
+        },
+        .Gannet | .Rime | .Vesper => {
+            art.warm_window(c.x - 14 * pier_side(c) + 4, c.y - 2, bright)
+            art.warm_window(c.x - 1, c.y - 21, bright)
+        },
+    }
+}
+
+priv fn Canvas.reflection(mut art: Canvas, c: isles.Point, bright: u64, tick: u64) {
+    for row in 0..27 {
+        let n = isles.noise(tick / 4, row + 475)
+        if n % 6 == 0 { continue }
+        let x = c.x + wave(tick + row * 3) / 38
+        let span = (n % 4 + row / 5).to_i64()
+        for dx in -span..=span { art.wash(x + dx, c.y + row.to_i64(), 0xffc66c, bright * (27 - row) / 27) }
+    }
+}
+
+priv fn Canvas.moonlight(mut art: Canvas, chart: isles.Chart, dark: u64, tick: u64) {
+    if dark < 120 { return }
+    let moon = (chart.draw(3011) % 70).to_i64() + 282
+    for row in 0..104 {
+        let n = chart.draw(row + 3300)
+        if (n + tick / 4) % 9 < 2 { continue }
+        let y = row.to_i64()
+        let x = moon + (n % (20 + row)).to_i64() - 10 - y / 2
+        let swell = wave(tick + row) / 32
+        let glow = (dark - 110) * (104 - row) / 104 * 2
+        for i in 0..5 + swell + (n % 6).to_i64() { art.wash(x + i, y, 0x94dce1, glow) }
+        if n % 13 == 0 && swell >= 2 {
+            art.rect(x + 3, y - 1, 1, 3, 0xb7e5df)
+            art.rect(x, y, 7, 1, 0x8bc4d1)
+        }
+    }
+}
+
+pub fn Canvas.nightfall(mut art: Canvas, motion: Motion, travel: u64, tick: u64) {
+    let v = motion.now
+    let dark = isles.darkness(v.watch)
+    for pixel in mut art.pixels { pixel = dimmed(pixel, v.watch) }
+    art.moonlight(v.chart, dark, tick)
+    if dark <= 70 { return }
+    for port in isles.PORTS {
+        let c = v.chart.island(port).anchor()
+        if motion.veil(port, travel) == 0 { art.lamplight(c, port, dark * 2 / 3) }
+        if port is .Hearth || v.lit.contains(port) { art.reflection(pier_end(c), dark, tick + port.index()) }
+    }
+}

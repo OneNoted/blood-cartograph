@@ -1,0 +1,130 @@
+namespace isles.paint
+
+pub fn Canvas.flag(mut art: Canvas, x: i64, y: i64, cloth: u32, tick: u64) {
+    let flutter = (tick / 3 % 3).to_i64() - 1
+    art.rect(x, y - 11, 1, 12, BEAM)
+    art.rect(x + 1, y - 10, 5, 4, cloth)
+    art.stroke(x + 4, y - 10, x + 10, y - 10 + flutter, cloth)
+    art.stroke(x + 5, y - 9, x + 8, y - 9 + flutter, cloth)
+    art.stroke(x + 4, y - 7, x + 10, y - 7 + flutter, cloth)
+    art.dot(x, y - 12, 0xffda73)
+}
+
+pub fn Canvas.pine_tree(mut art: Canvas, x: i64, y: i64, height: i64, frost: bool) {
+    let light: u32 = if frost { 0xcce7ce } else { 0x4d9252 }
+    let middle: u32 = if frost { 0x60988d } else { 0x287250 }
+    art.oval(x + 2, y + 1, height / 3, 1, 0x577441)
+    art.rect(x - 1, y - height, 2, height, BEAM)
+    for tier in 0i64..3 {
+        let cap = y - height + (2 - tier) * height / 5
+        let width = height / 4 + 1 - tier
+        for r in 0..width + 3 {
+            let half = r * 2 / 3
+            art.rect(x - half, cap + r, half * 2 + 1, 1, PINE)
+            art.rect(x - half, cap + r, half + 1, 1, middle)
+            if r < width { art.dot(x - half, cap + r, light) }
+        }
+    }
+}
+
+pub fn Canvas.cottage(mut art: Canvas, x: i64, y: i64, tiles: u32, wall: u32) {
+    art.oval(x + 3, y, 11, 3, 0x5d7140)
+    art.rect(x - 8, y - 10, 17, 11, BEAM)
+    art.rect(x - 7, y - 9, 8, 9, wall)
+    art.rect(x + 1, y - 9, 7, 9, blend(wall, BEAM, 91))
+    art.rect(x - 5, y - 5, 3, 5, BEAM)
+    art.dot(x - 4, y - 3, STRAW)
+    art.rect(x + 3, y - 6, 3, 3, SLATE)
+    art.rect(x + 3, y - 5, 2, 1, 0xffd675)
+    for row in 0i64..7 {
+        let r = row * 5 / 6
+        let shade = if row % 2 == 0 { tiles } else { blend(tiles, BEAM, 32) }
+        art.rect(x - 4 - r, y - 15 + row, 9 + r * 2, 1, BEAM)
+        art.rect(x - 4 - r, y - 15 + row, r * 2 + 1, 1, wall)
+        art.rect(x - 3 + r, y - 15 + row, 8, 1, shade)
+    }
+    art.stroke(x - 10, y - 9, x - 4, y - 15, BEAM)
+    art.stroke(x - 4, y - 15, x + 1, y - 9, BEAM)
+    art.rect(x - 4, y - 16, 9, 1, blend(tiles, PLASTER, 120))
+    art.rect(x - 4, y - 11, 2, 2, SLATE)
+    art.rect(x + 3, y - 17, 2, 5, 0x855047)
+    art.rect(x + 2, y - 18, 4, 1, BEAM)
+}
+
+pub fn Canvas.barrel(mut art: Canvas, x: i64, y: i64) {
+    art.rect(x - 3, y - 6, 7, 7, BEAM)
+    art.rect(x - 2, y - 6, 4, 6, 0xac6133)
+    art.rect(x - 2, y - 6, 1, 6, 0xf2bc59)
+    art.rect(x - 3, y - 4, 7, 1, SLATE)
+    art.oval(x, y - 7, 3, 1, 0xeeb15d)
+}
+
+pub fn Canvas.cone(mut art: Canvas, x: i64, y: i64, w: i64, shade: u32) {
+    for i in 0..=w {
+        art.rect(x - i, y - w + i, i * 2 + 1, 1, shade)
+        art.rect(x - i, y - w + i, i, 1, blend(shade, 0xffca79, 90))
+    }
+    art.rect(x - w, y + 1, w * 2 + 1, 1, BEAM)
+}
+
+pub fn Canvas.lantern(mut art: Canvas, c: isles.Point, port: isles.Port, lit: bool, tick: u64) {
+    let x = c.x
+    let y = c.y - 6
+    let stripe = if port is .Rime { CERULEAN } else if port is .Vesper { 0x963c53 } else { BRICK }
+    let roof = if port is .Vesper { 0x873f4c } else { SLATE }
+    art.oval(x + 3, y, 12, 4, 0x567144)
+    for row in 0i64..30 {
+        let r = 8 - row / 9
+        let paint = if row / 6 % 2 == 1 { stripe } else { 0xfff4ce }
+        art.rect(x - r, y - row, r * 2 + 1, 1, 0x394657)
+        art.rect(x - r + 1, y - row, r * 2 - 1, 1, paint)
+        art.rect(x + r / 3, y - row, r * 2 / 3, 1, blend(paint, SLATE, 105))
+    }
+    art.rect(x - 4, y - 7, 5, 8, BEAM)
+    art.rect(x - 3, y - 6, 3, 5, 0x904731)
+    art.rect(x - 2, y - 16, 2, 4, SLATE)
+    art.rect(x - 2, y - 26, 2, 4, SLATE)
+    art.rect(x - 8, y - 31, 17, 3, BEAM)
+    art.rect(x - 8, y - 31, 17, 1, PLASTER)
+    art.rect(x - 5, y - 40, 11, 10, SLATE)
+    if lit {
+        art.oval(x, y - 35, 7, 5, if tick % 16 < 8 { 0xffbf39 } else { 0xffd443 })
+        art.oval(x, y - 35, 4, 4, 0xffffc4)
+        for side in [-1i64, 1] {
+            art.stroke(x + side * 10, y - 35, x + side * 18, y - 36, 0xffe786)
+            art.stroke(x + side * 10, y - 32, x + side * 14, y - 31, 0xffe786)
+        }
+    } else {
+        art.rect(x - 4, y - 39, 8, 7, 0x25445d)
+        art.rect(x - 3, y - 38, 2, 5, 0x78a9b5)
+        art.rect(x + 1, y - 38, 1, 5, 0x4e7893)
+    }
+    art.cone(x, y - 41, 7, roof)
+    art.rect(x, y - 52, 1, 5, BEAM)
+    art.rect(x - 1, y - 53, 3, 2, STRAW)
+}
+
+pub fn Canvas.mill(mut art: Canvas, x: i64, y: i64, tick: u64, roof: u32) {
+    art.oval(x + 3, y, 11, 3, 0x617141)
+    for i in 0i64..24 {
+        let w = 9 - i / 6
+        art.rect(x - w, y - i, 2 * w, 1, 0x957049)
+        art.rect(x - w + 1, y - i, w + 2, 1, 0xf0cd88)
+    }
+    art.rect(x - 4, y - 8, 5, 9, BEAM)
+    art.cone(x, y - 25, 10, roof)
+    for arm in 0..4 {
+        let angle = tick / 2 % 32 + arm * 8
+        let tip = radial(angle, 19)
+        let root = radial(angle, 7)
+        art.stroke(x, y - 23, x + tip.x, y - 23 + tip.y, BEAM)
+        for i in 1i64..5 {
+            let side = radial(angle + 8, i)
+            let hub_x = x + side.x
+            let hub_y = y - 23 + side.y
+            art.stroke(hub_x + root.x, hub_y + root.y, hub_x + tip.x, hub_y + tip.y, PLASTER)
+        }
+    }
+    art.oval(x, y - 23, 3, 3, BEAM)
+    art.dot(x - 1, y - 24, STRAW)
+}
