@@ -2,7 +2,8 @@ namespace cartograph
 
 const UNREACHED: u64 = 255
 
-copy struct Stop {
+@derive(Copy)
+struct Stop {
     food: u64 = UNREACHED,
     prior: u64 = 0,
 }
@@ -12,7 +13,8 @@ struct Plot {
     horizon: u64,
 }
 
-copy struct Route {
+@derive(Copy)
+struct Route {
     found: bool = false,
     elapsed: u64 = 0,
     food: u64 = 0,

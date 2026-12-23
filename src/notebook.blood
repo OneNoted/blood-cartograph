@@ -5,7 +5,8 @@ const FOUND: u64 = 1
 const FITTED: u64 = 2
 const SOLD: u64 = 3
 
-copy struct Entry {
+@derive(Copy)
+struct Entry {
     part: u64 = 0,
     state: u64 = UNSEEN,
 }

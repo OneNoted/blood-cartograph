@@ -1,6 +1,7 @@
 namespace cartograph
 
-copy struct Response {
+@derive(Copy)
+struct Response {
     found: bool = false,
     port: u64 = 0,
     item: u64 = 0,
@@ -138,7 +139,6 @@ pub fn responses(v: Voyage) -> Responses {
     options
 }
 
-@export
 pub fn relief_plan(seed: u32, log: [u8], cheap: bool, mut out: [u8]) -> u32 {
     if out.len() < 41 { return BAD_REQUEST }
     let v = voyage(seed.to_u64())

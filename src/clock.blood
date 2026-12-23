@@ -4,7 +4,8 @@ const ANNUAL_SIZE: u64 = 102400
 const WALNUT: u32 = 0x7d3e32u32
 const POLISH: u32 = 0xbc6139u32
 
-copy struct Dial {
+@derive(Copy)
+struct Dial {
     hands: bool,
     glass: bool,
     weights: bool,
@@ -184,7 +185,6 @@ fn clock_face(mut pixels: [u32], x: i64, d: Dial) {
     }
 }
 
-@export
 pub fn annual_plate(seed: u32, log: [u8], mut pixels: [u32]) -> u32 {
     if pixels.len() < ANNUAL_SIZE { return BAD_REQUEST }
     let v = voyage(seed.to_u64())

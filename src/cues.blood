@@ -15,7 +15,8 @@ const FOG_HORN: u64 = 12
 const LOST_HORN: u64 = 13
 const CLOCK_STRIKES: u64 = 14
 
-copy struct Cue {
+@derive(Copy)
+struct Cue {
     kind: u64 = 0,
     frames: u64 = 0,
     count: u64 = 0,
@@ -105,7 +106,6 @@ fn cue_sample(c: Cue, frame: u64) -> i64 {
     combined
 }
 
-@export
 pub fn event_info(seed: u32, log: [u8], mut out: [u32]) -> u32 {
     if out.len() < 4 { return BAD_REQUEST }
     let c = cue(seed.to_u64(), log)
@@ -117,7 +117,6 @@ pub fn event_info(seed: u32, log: [u8], mut out: [u32]) -> u32 {
     0u32
 }
 
-@export
 pub fn event_wave(seed: u32, log: [u8], start: u32, mut out: [u8]) -> u32 {
     let c = cue(seed.to_u64(), log)
     if c.error != 0u32 { return c.error }
@@ -128,18 +127,19 @@ pub fn event_wave(seed: u32, log: [u8], start: u32, mut out: [u8]) -> u32 {
     0u32
 }
 
+@derive(std.Json)
 struct Audition {
     rate: u64,
     kind: u64,
     frames: u64,
     notes: u64,
     offset: u64,
-    samples: [i64; 16],
+    samples: Vec<i64>,
 }
 
 pub fn audition(seed: u64, log: str, offset: u64) -> Audition fails { Invalid } {
     let _ = begin_log(seed, log)?
-    let c = cue(seed, log.view_of())
+    let c = cue(seed, log)
     if c.error != 0u32 {
         let index = c.error / 256u32
         let why = reason(c.error.to_u64() % 256)
@@ -148,8 +148,8 @@ pub fn audition(seed: u64, log: str, offset: u64) -> Audition fails { Invalid } 
     if offset >= c.frames || c.frames - offset < 16 { fail Invalid { why: "sample window outside cue" } }
     let a = Audition {
         rate: AUDIO_RATE, kind: c.kind, frames: c.frames, notes: c.count, offset: offset,
-        samples: [0i64; 16],
+        samples: [],
     }
-    for i in 0..16 { a.samples[i] = cue_sample(c, offset + i) }
+    for i in 0..16 { a.samples.push(cue_sample(c, offset + i)) }
     a
 }

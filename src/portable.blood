@@ -1,6 +1,7 @@
 namespace cartograph
 
-copy struct Envelope {
+@derive(Copy)
+struct Envelope {
     seed: u64 = 0,
     start: u64 = 0,
     end: u64 = 0,
@@ -69,7 +70,6 @@ fn encode(seed: u64, log: [u8], mut out: [u8]) -> u64 {
     pos + 1
 }
 
-@export
 pub fn seal(seed: u32, log: [u8], mut out: [u8]) -> u32 {
     if out.len() < MAX_SAVE { return 0u32 }
     let v = voyage(seed.to_u64())
@@ -77,7 +77,6 @@ pub fn seal(seed: u32, log: [u8], mut out: [u8]) -> u32 {
     encode(v.seed, log, mut out).to_u32()
 }
 
-@export
 pub fn unseal(data: [u8], mut out: [u8]) -> u32 {
     let box = envelope(data)
     if box.start == 0 || out.len() < 2 + box.end - box.start { return 0u32 }

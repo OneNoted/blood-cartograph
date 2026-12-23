@@ -80,7 +80,6 @@ fn keeper(mut pixels: [u32], c: Point, port: u64, lights: u64, tick: u64) {
     }
 }
 
-@export
 pub fn decorate(seed: u32, lights: u32, tick: u32, mut pixels: [u32]) -> u32 {
     if pixels.len() < PIXELS || seed > 65535u32 || lights > 7u32 { return BAD_REQUEST }
     for i in 0..PORTS {

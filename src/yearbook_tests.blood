@@ -25,13 +25,13 @@ test "yearbook boundaries separate voyages from the next hire" {
 
 test "partial accounts give a restart point without awarding success" {
     let log = "cowg6l1po+2pl3g4wl.....0C..1p"
-    let prefix = history(17, log[0..28].view_of())
+    let prefix = history(17, log[0..28])
     assert prefix.error == 0 && prefix.season == 2
     assert prefix.total == 289 && prefix.banked == 289 && prefix.parts == 1
     assert prefix.legs[1].start == 25 && prefix.legs[1].end == 28
     assert prefix.legs[1].score == 0 && prefix.legs[1].status == UNDERWAY
     assert prefix.legs[2].start == 0 && prefix.legs[3].end == 0
-    let spring = history(17, log[0..24].view_of())
+    let spring = history(17, log[0..24])
     assert spring.ashore && spring.total == 289 && spring.banked == 0
     let lost = history(17, b"cowg6l1po+2pl3g4wl.....0C................................")
     assert lost.legs[1].status == FOG && lost.legs[1].score == 0 && !lost.ashore

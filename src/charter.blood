@@ -1,5 +1,6 @@
 namespace cartograph
 
+@derive(std.Json)
 struct Charter {
     name: str,
     orders: str,

@@ -157,7 +157,6 @@ fn cold_plate(mut pixels: [u32], x: i64) {
     dot(mut pixels, x, 60, NAVY)
 }
 
-@export
 pub fn field_plate(seed: u32, log: [u8], mut pixels: [u32]) -> u32 {
     if pixels.len() < PLATE_SIZE { return BAD_REQUEST }
     let v = voyage(seed.to_u64())

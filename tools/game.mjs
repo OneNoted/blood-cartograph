@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs"
 import { execFileSync } from "node:child_process"
 
 const read = name => readFileSync("web/" + name, "utf8")
-const directory = execFileSync("transfusion", ["run", "--", "guide", "--json"], { encoding: "utf8" })
+const directory = execFileSync("build/cartograph", ["guide", "--json"], { encoding: "utf8" })
 const parts = {
     GAME_STYLE: read("game.css"),
     GAME_ICONS: read("icons.svg"),

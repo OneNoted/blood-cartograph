@@ -1,6 +1,7 @@
 namespace cartograph
 
-copy struct SeasonLog {
+@derive(Copy, std.Json)
+struct SeasonLog {
     start: u64 = 0,
     end: u64 = 0,
     key: u8 = 0u8,
@@ -15,7 +16,8 @@ copy struct SeasonLog {
     ribbons: u64 = 0,
 }
 
-copy struct Annual {
+@derive(std.Json)
+struct Annual {
     season: u64 = 0,
     crew: u64 = 0,
     banked: u64 = 0,
@@ -28,7 +30,7 @@ copy struct Annual {
     restored: bool = false,
     lighting: u64 = 0,
     ribbons: u64 = 0,
-    legs: [SeasonLog; 4] = [SeasonLog {}; 4],
+    legs: Vec<SeasonLog> = [],
     error: u32 = 0u32,
 }
 
@@ -42,7 +44,7 @@ fn entry_for(v: Voyage, r: Record, leg: SeasonLog, end: u64) -> SeasonLog {
 
 pub fn history(seed: u64, log: [u8]) -> Annual {
     if seed > 65535 || log.len() > MAX_ORDERS { return Annual { error: BAD_REQUEST } }
-    let a = Annual {}
+    let a = Annual { legs: [SeasonLog {}, SeasonLog {}, SeasonLog {}, SeasonLog {}] }
     let v = voyage(seed)
     let r = Record {}
     let leg = SeasonLog {}
@@ -74,7 +76,6 @@ pub fn history(seed: u64, log: [u8]) -> Annual {
     a
 }
 
-@export
 pub fn yearbook(seed: u32, log: [u8], mut out: [u32]) -> u32 {
     if out.len() < 60 { return BAD_REQUEST }
     let a = history(seed.to_u64(), log)

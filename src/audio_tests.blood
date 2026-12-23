@@ -18,7 +18,7 @@ test "tone oscillators and envelopes cross zero without a click" {
     assert oscillate(4000, 20) == 0 && oscillate(4000, 30) == -32767
     for i in 0..40 { assert oscillate(4000, i) == oscillate(4000, i + 40) }
     for text in ["", "w", "oO", "f", ".", "s..1D", "6161", "ow6l", "owg6l1o+2l3g4wl.....0"] {
-        let c = cue(17, text.view_of())
+        let c = cue(17, text)
         assert c.error == 0 && c.count > 0 && c.frames > 0
         assert cue_sample(c, 0) == 0 && cue_sample(c, c.frames - 1) == 0
         assert cue_sample(c, 127) != 0 || cue_sample(c, 250) != 0

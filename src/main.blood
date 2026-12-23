@@ -39,36 +39,36 @@ fn usage() -> str {
 fn dispatch() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { Invalid, std.sys.IoError, std.Malformed } {
     let cmd = std.sys.Env.arg(0) ?? "--help"
     if cmd == "--help" && std.sys.Env.arg(1) is std.Option.None {
-        std.sys.Stdio.println(usage())
+        say(usage())?
         return 0u8
     }
     if cmd == "guide" && std.sys.Env.arg(2) is .None {
         if std.sys.Env.arg(1) is .None {
-            std.sys.Stdio.println(guidebook())
+            say(guidebook())?
             return 0u8
         }
         if (std.sys.Env.arg(1) ?? "") == "--json" {
-            std.sys.Stdio.println(std.json.encode(directory()))
+            say(std.json.encode(directory()))?
             return 0u8
         }
     }
     if cmd == "lesson" && std.sys.Env.arg(2) is .None {
         let log = std.sys.Env.arg(1) ?? "t"
-        std.sys.Stdio.println(lesson_text(journal(TRAINING_SEED, log)?)?)
+        say(lesson_text(journal(TRAINING_SEED, log)?)?)?
         return 0u8
     }
     if cmd == "cue" && std.sys.Env.arg(4) is .None {
         let seed = number(std.sys.Env.arg(1) ?? "", 65535)?
         let log = std.sys.Env.arg(2) ?? ""
         let first = number(std.sys.Env.arg(3) ?? "0", 65535)?
-        std.sys.Stdio.println(std.json.encode(audition(seed, log, first)?))
+        say(std.json.encode(audition(seed, log, first)?))?
         return 0u8
     }
     if cmd == "year" && std.sys.Env.arg(4) is .None {
         let seed = number(std.sys.Env.arg(1) ?? "", 65535)?
         let log = std.sys.Env.arg(2) ?? ""
-        if std.sys.Env.arg(3) is .None { std.sys.Stdio.println(annual_report(seed, log)?) }
-        else if (std.sys.Env.arg(3) ?? "") == "--json" { std.sys.Stdio.println(std.json.encode(read_year(seed, log)?)) }
+        if std.sys.Env.arg(3) is .None { say(annual_report(seed, log)?)? }
+        else if (std.sys.Env.arg(3) ?? "") == "--json" { say(std.json.encode(read_year(seed, log)?))? }
         else { fail Invalid { why: "expected year SEED LOG [--json]" } }
         return 0u8
     }
@@ -77,31 +77,31 @@ fn dispatch() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { Inv
         let seed = number(std.sys.Env.arg(1) ?? "", 65535)?
         let log = std.sys.Env.arg(2) ?? ""
         if cmd == "recap" {
-            std.sys.Stdio.println(recap(seed, log)?)
+            say(recap(seed, log)?)?
             return 0u8
         }
         let v = replay(seed, log)?
         if cmd == "rescue" {
-            std.sys.Stdio.println(rescue_report(v)?)
+            say(rescue_report(v)?)?
             return 0u8
         }
         if cmd == "weather" {
-            std.sys.Stdio.println(bulletin(v)?)
+            say(bulletin(v)?)?
             return 0u8
         }
         if cmd == "field" {
-            std.sys.Stdio.println(field_book(v)?)
+            say(field_book(v)?)?
             return 0u8
         }
         if outcome(v) != UNDERWAY { fail Invalid { why: reason(OVER) } }
-        std.sys.Stdio.println(advice(suggestion(v)))
+        say(advice(suggestion(v)))?
         return 0u8
     }
     if cmd == "plan" && std.sys.Env.arg(4) is .None {
         let seed = number(std.sys.Env.arg(1) ?? "", 65535)?
         let port = number(std.sys.Env.arg(2) ?? "", PORTS - 1)?
         let v = replay(seed, std.sys.Env.arg(3) ?? "")?
-        std.sys.Stdio.println(itinerary(v, port)?)
+        say(itinerary(v, port)?)?
         return 0u8
     }
     if cmd == "save" && std.sys.Env.arg(4) is std.Option.None {
@@ -109,7 +109,7 @@ fn dispatch() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { Inv
         let seed = number(std.sys.Env.arg(2) ?? "", 65535)?
         let book = journal(seed, std.sys.Env.arg(3) ?? "")?
         save(book, path)?
-        std.sys.Stdio.println("Saved $path")
+        say("Saved $path")?
         return 0u8
     }
     if cmd == "load" || cmd == "resume" {
@@ -119,37 +119,41 @@ fn dispatch() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { Inv
         let book = read_save(std.sys.Env.arg(1) ?? fail Invalid { why: usage() })?
         if cmd == "resume" { return helm(mut book)? }
         let extra = std.sys.Env.arg(2) ?? ""
-        std.sys.Stdio.println(report(journal(book.now.seed, "${book.log}$extra")?.now))
+        say(report(journal(book.now.seed, "${book.log}$extra")?.now))?
         return 0u8
     }
     if (cmd == "play" || cmd == "helm" || cmd == "trace" || cmd == "markets") && std.sys.Env.arg(3) is std.Option.None {
         let seed = number(std.sys.Env.arg(1) ?? "", 65535)?
         let log = std.sys.Env.arg(2) ?? ""
         if cmd == "trace" {
-            std.sys.Stdio.println(trace(seed, log)?)
+            say(trace(seed, log)?)?
             return 0u8
         }
         let book = journal(seed, log)?
         if cmd == "helm" { return helm(mut book)? }
-        if cmd == "markets" { std.sys.Stdio.println(almanac(book.now)?) }
-        else { std.sys.Stdio.println(report(book.now)) }
+        if cmd == "markets" { say(almanac(book.now)?)? }
+        else { say(report(book.now))? }
         return 0u8
     }
     if cmd == "chart" && std.sys.Env.arg(3) is std.Option.None {
         let seed = number(std.sys.Env.arg(1) ?? "", 65535)?
         let watch = number(std.sys.Env.arg(2) ?? "0", 65535)?
-        std.sys.Stdio.println(chart(seed, watch))
+        say(chart(seed, watch))?
         return 0u8
     }
     fail Invalid { why: usage() }
 }
 
 pub fn main() -> u8 {
-    provide { std.sys.SystemStdio, std.sys.SystemEnv, std.sys.SystemFs } {
+    provide { std.sys.Host } {
         try { dispatch()? } catch {
             std.sys.IoError { path, kind } => { std.sys.Stdio.eprintln("$path: $kind"); 1u8 },
             std.Malformed { at } => { std.sys.Stdio.eprintln("Malformed UTF-8 at $at"); 2u8 },
             Invalid { why } => { std.sys.Stdio.eprintln("cartograph: $why"); 2u8 },
         }
     }
+}
+
+fn say(text: str) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("$text\n")?
 }

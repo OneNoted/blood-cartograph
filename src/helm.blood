@@ -2,7 +2,7 @@ namespace cartograph
 
 fn compact(line: str) -> str {
     if line.starts_with("sail ") && line.len() == 6 && line.byte(5) >= '0' && line.byte(5) <= '6' {
-        return line[5..6]
+        return line[5..6].clone()
     }
     match line {
         "wait" => ".",
@@ -28,7 +28,7 @@ fn compact(line: str) -> str {
         "sell oil" => "O",
         "sell glass" => "G",
         "sell wick" => "W",
-        _ => line,
+        _ => line.clone(),
     }
 }
 
@@ -57,10 +57,10 @@ pub fn revise(book: Journal, line: str) -> Journal fails { Invalid } {
     }
     if line == "leave lesson" || line == "rejoin" {
         if !book.now.lesson { fail Invalid { why: "choose the first voyage on chart 17" } }
-        if line == "leave lesson" { return journal(book.now.seed, log[1..log.len()])? }
-        let c = coach(book.now.seed, log.view_of())
+        if line == "leave lesson" { return journal(book.now.seed, log[1..log.len()].clone())? }
+        let c = coach(book.now.seed, log)
         if !c.detour { fail Invalid { why: "already on the lesson route" } }
-        return journal(book.now.seed, log[0..c.checkpoint])?
+        return journal(book.now.seed, log[0..c.checkpoint].clone())?
     }
     if line == "retry" {
         if book.now.lesson { return journal(book.now.seed, "t")? }
@@ -69,11 +69,11 @@ pub fn revise(book: Journal, line: str) -> Journal fails { Invalid } {
             let a = read_year(book.now.seed, log)?
             start = a.legs[a.season - 1].start
         }
-        return journal(book.now.seed, log[0..start])?
+        return journal(book.now.seed, log[0..start].clone())?
     }
     if line == "undo" {
         if log.len() == 0 { fail Invalid { why: "no orders to undo" } }
-        return journal(book.now.seed, log[0..log.len() - 1])?
+        return journal(book.now.seed, log[0..log.len() - 1].clone())?
     }
     journal(book.now.seed, "$log${compact(line)}")?
 }
@@ -95,40 +95,40 @@ fn helm_help() -> str {
 fn enter(mut book: Journal, line: str) -> bool needs { std.sys.Stdio, std.sys.Fs } fails { Invalid, std.sys.IoError } {
     if line == "quit" { return false }
     if line == "help" {
-        std.sys.Stdio.println(helm_help())
+        say(helm_help())?
     } else if line.starts_with("route ") {
         let target = number(line[6..line.len()], PORTS - 1)?
-        std.sys.Stdio.println(itinerary(book.now, target)?)
+        say(itinerary(book.now, target)?)?
     } else if line == "rescue" {
-        std.sys.Stdio.println(rescue_report(book.now)?)
+        say(rescue_report(book.now)?)?
     } else if line == "weather" {
-        std.sys.Stdio.println(bulletin(book.now)?)
+        say(bulletin(book.now)?)?
     } else if line == "field" {
-        std.sys.Stdio.println(field_book(book.now)?)
+        say(field_book(book.now)?)?
     } else if line == "lesson" {
-        std.sys.Stdio.println(lesson_text(book)?)
+        say(lesson_text(book)?)?
     } else if line == "year" {
-        std.sys.Stdio.println(annual_report(book.now.seed, book.log)?)
+        say(annual_report(book.now.seed, book.log)?)?
     } else if line == "recap" {
-        std.sys.Stdio.println(recap(book.now.seed, book.log)?)
+        say(recap(book.now.seed, book.log)?)?
     } else if line == "guide" {
-        std.sys.Stdio.println(guidebook())
+        say(guidebook())?
     } else if line == "hint" {
         if outcome(book.now) != UNDERWAY { fail Invalid { why: reason(OVER) } }
-        std.sys.Stdio.println(advice(suggestion(book.now)))
+        say(advice(suggestion(book.now)))?
     } else if line == "markets" {
-        std.sys.Stdio.println(almanac(book.now)?)
+        say(almanac(book.now)?)?
     } else if line == "chart" {
-        std.sys.Stdio.println(voyage_chart(book.now))
+        say(voyage_chart(book.now))?
     } else if line == "log" {
-        std.sys.Stdio.println("play ${book.now.seed} ${book.log}")
+        say("play ${book.now.seed} ${book.log}")?
     } else if line.starts_with("save ") {
         let path = line[5..line.len()].trim()
         save(book, path)?
-        std.sys.Stdio.println("Saved $path")
+        say("Saved $path")?
     } else {
         book = revise(book, line)?
-        std.sys.Stdio.println(helm_report(book))
+        say(helm_report(book))?
     }
     true
 }
@@ -145,11 +145,11 @@ fn handle_line(mut book: Journal, bytes: [u8]) -> bool needs { std.sys.Stdio, st
 }
 
 fn helm(mut book: Journal) -> u8 needs { std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError } {
-    std.sys.Stdio.println(helm_report(book))
-    std.sys.Stdio.println(helm_help())
+    say(helm_report(book))?
+    say(helm_help())?
     let pending: Vec<u8> = []
     let prompt = "> "
-    std.sys.Stdio.write_out(prompt.view_of())?
+    std.sys.Stdio.write_out(prompt)?
     loop {
         let bytes = std.bytes.Bytes.new()
         let n = std.sys.Stdio.read_in(mut bytes)?
@@ -161,7 +161,7 @@ fn helm(mut book: Journal) -> u8 needs { std.sys.Stdio, std.sys.Fs } fails { std
             if c == 10u8 {
                 if !handle_line(mut book, pending.view_of()) { return 0u8 }
                 pending = []
-                std.sys.Stdio.write_out(prompt.view_of())?
+                std.sys.Stdio.write_out(prompt)?
             } else {
                 if pending.len() >= 1024 {
                     std.sys.Stdio.eprintln("Input line exceeds 1024 bytes")

@@ -1,6 +1,7 @@
 namespace cartograph
 
-copy struct Portrait {
+@derive(Copy)
+struct Portrait {
     skin: u32,
     shade: u32,
     cheek: u32,

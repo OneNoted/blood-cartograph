@@ -1,6 +1,7 @@
 namespace cartograph
 
-copy struct Deal {
+@derive(Copy)
+struct Deal {
     item: u64 = 0,
     crates: u64 = 0,
     profit: u64 = 0,

@@ -1,5 +1,6 @@
 namespace cartograph
 
+@derive(std.Json)
 struct Lesson { title: str, detail: str }
 
 fn training() -> Charter {
@@ -32,7 +33,7 @@ fn lessons() -> Vec<Lesson> {
 
 fn lesson_text(book: Journal) -> str fails { Invalid } {
     if !book.now.lesson { fail Invalid { why: "choose the first voyage on chart 17" } }
-    let c = coach(book.now.seed, book.log.view_of())
+    let c = coach(book.now.seed, book.log)
     if c.complete { return "First voyage complete. Your own mail runs use the same rules." }
     if c.detour { return "Off the lesson route. Type rejoin to undo the detour, or leave lesson to keep exploring." }
     let cards = lessons()
@@ -42,7 +43,7 @@ fn lesson_text(book: Journal) -> str fails { Invalid } {
     if c.key >= '0' && c.key <= '6' { text.push("\n  go ${c.key.to_u64() - 48}") }
     else {
         let key = [c.key]
-        text.push("\n  ${std.text.from_utf8_lossy(key.view_of())}")
+        text.push("\n  ${std.text.from_utf8_lossy(key)}")
     }
     text
 }

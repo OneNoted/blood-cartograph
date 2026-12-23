@@ -12,7 +12,6 @@ fn simulate(mut v: Voyage, log: [u8]) -> u32 {
     0u32
 }
 
-@export
 pub fn snapshot(seed: u32, log: [u8], mut out: [u32]) -> u32 {
     if out.len() < 16 { return BAD_REQUEST }
     let v = voyage(seed.to_u64())
@@ -23,7 +22,6 @@ pub fn snapshot(seed: u32, log: [u8], mut out: [u32]) -> u32 {
     0u32
 }
 
-@export
 pub fn preview(seed: u32, log: [u8], key: u32, mut out: [u32]) -> u32 {
     if out.len() < 16 || key > 255u32 || log.len() >= MAX_ORDERS { return BAD_REQUEST }
     let v = voyage(seed.to_u64())
@@ -52,7 +50,6 @@ fn pack_row(v: Voyage, count: u64, key: u8, mut out: [u32]) {
     out[15] = stores(v).to_u32()
 }
 
-@export
 pub fn forecast(seed: u32, watch: u32, from: u32, mut out: [u32]) -> u32 {
     if out.len() < 98 || seed > 65535u32 || watch > 65535u32 || from.to_u64() >= PORTS {
         return BAD_REQUEST
@@ -64,7 +61,6 @@ pub fn forecast(seed: u32, watch: u32, from: u32, mut out: [u32]) -> u32 {
     0u32
 }
 
-@export
 pub fn harbor_board(seed: u32, log: [u8], mut out: [u32]) -> u32 {
     if out.len() < 98 { return BAD_REQUEST }
     let v = voyage(seed.to_u64())
@@ -96,7 +92,6 @@ fn board(v: Voyage, mut out: [u32]) {
     }
 }
 
-@export
 pub fn passage_plan(seed: u32, log: [u8], dest: u32, frugal: bool, mut out: [u8]) -> u32 {
     if out.len() < 35 || dest.to_u64() >= PORTS { return BAD_REQUEST }
     let v = voyage(seed.to_u64())
@@ -111,7 +106,6 @@ pub fn passage_plan(seed: u32, log: [u8], dest: u32, frugal: bool, mut out: [u8]
     0u32
 }
 
-@export
 pub fn outlook(seed: u32, log: [u8], mut out: [u8]) -> u32 {
     if out.len() < 126 { return BAD_REQUEST }
     let v = voyage(seed.to_u64())

@@ -1,6 +1,7 @@
 namespace cartograph
 
-copy struct Sky {
+@derive(Copy)
+struct Sky {
     dark: u64,
     red: u32,
     green: u32,

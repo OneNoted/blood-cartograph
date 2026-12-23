@@ -1,5 +1,6 @@
 namespace cartograph
 
+@derive(std.Json)
 struct Fitting {
     bit: u64,
     name: str,

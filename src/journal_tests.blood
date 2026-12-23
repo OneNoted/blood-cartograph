@@ -2,7 +2,7 @@ namespace cartograph
 
 test "canonical save restores empty underway and finished logs" {
     for log in ["", "ow6l", "owg6l1o+2l3g4wl.....0", "6161"] {
-        let before = journal(17, log)?
+        let before = journal(17, log.clone())?
         let encoded = serialize(before)
         let after = restore(encoded)?
         assert serialize(after) == encoded && after.log == log
@@ -13,7 +13,7 @@ test "canonical save restores empty underway and finished logs" {
 
 test "reject damaged files and illegal logs even with a matching tally" {
     let bad = "WICK1/17/1"
-    for input in ["", "WICK1/0/", "WICK1/0//0\n", "WICK2/17/1/0\n", "WICK1/65536//0\n", "WICK1/17/6l/0\n", "$bad/${sum_bytes(bad.view_of())}\n"] {
+    for input in ["", "WICK1/0/", "WICK1/0//0\n", "WICK2/17/1/0\n", "WICK1/65536//0\n", "WICK1/17/6l/0\n", "$bad/${sum_bytes(bad)}\n"] {
         let rejected = try { restore(input)?; false } catch { Invalid { .. } => true }
         assert rejected
     }

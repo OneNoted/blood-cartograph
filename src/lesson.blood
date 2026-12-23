@@ -3,7 +3,8 @@ namespace cartograph
 const LESSON_CHART: u64 = 27
 const TRAINING_SEED: u64 = 17
 
-copy struct Coaching {
+@derive(Copy)
+struct Coaching {
     step: u64 = 0,
     key: u8 = 0u8,
     waits: u64 = 0,
@@ -52,7 +53,6 @@ pub fn coach(seed: u64, log: [u8]) -> Coaching {
     Coaching { error: BAD_REQUEST }
 }
 
-@export
 pub fn lesson_status(seed: u32, log: [u8], mut out: [u32]) -> u32 {
     if out.len() < 6 { return BAD_REQUEST }
     let c = coach(seed.to_u64(), log)

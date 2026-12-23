@@ -30,7 +30,7 @@ test "buying and selling has a spread and bounded capacity" {
 test "light each beacon only once and consume its pair of supplies" {
     let v = voyage(17)
     assert act(mut v, 'l') == NO_TOWER
-    for c in ['o', 'w', '6'] { assert act(mut v, c) == OK }
+    for c in b"ow6" { assert act(mut v, c) == OK }
     assert act(mut v, 'l') == OK
     assert v.watch == 3 && v.coins == 16 && load(v) == 0
     assert lit(v, 6) && !lit(v, 4)

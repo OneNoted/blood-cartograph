@@ -11,7 +11,8 @@ const SECURED: u64 = 19
 const NEED_AID: u64 = 20
 const NEED_MEAL: u64 = 21
 
-copy struct Front {
+@derive(Copy)
+struct Front {
     port: u64 = 0,
     remaining: u64 = 0,
     item: u64 = 0,
@@ -88,7 +89,6 @@ fn weather_lane(v: Voyage, watch: u64, from: u64, to: u64, base: Crossing) -> Cr
     leg
 }
 
-@export
 pub fn storm_calendar(seed: u32, log: [u8], mut out: [u8]) -> u32 {
     if out.len() < 132 { return BAD_REQUEST }
     let v = voyage(seed.to_u64())

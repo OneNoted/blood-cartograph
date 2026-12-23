@@ -61,16 +61,12 @@ fn measure(v: Voyage, index: u64) -> Cue {
     bar
 }
 
-@export
 pub fn music_rate() -> u32 { AUDIO_RATE.to_u32() }
 
-@export
 pub fn bar_frames() -> u32 { BAR_FRAMES.to_u32() }
 
-@export
 pub fn music_frames() -> u32 { SONG_FRAMES.to_u32() }
 
-@export
 pub fn music_wave(seed: u32, log: [u8], start: u32, mut out: [u8]) -> u32 {
     let v = voyage(seed.to_u64())
     let code = simulate(mut v, log)

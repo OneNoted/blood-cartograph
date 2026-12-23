@@ -15,7 +15,8 @@ const OFFER_AID: u64 = 11
 const NEED_RESCUE: u64 = 12
 const INTERCEPT: u64 = 13
 
-copy struct Tip {
+@derive(Copy)
+struct Tip {
     kind: u64,
     port: u64 = 0,
     item: u64 = 0,
@@ -108,7 +109,6 @@ pub fn suggestion(v: Voyage) -> Tip {
     Tip { kind: LATE }
 }
 
-@export
 pub fn advise(seed: u32, log: [u8], mut out: [u8]) -> u32 {
     if out.len() < 3 { return BAD_REQUEST }
     let v = voyage(seed.to_u64())

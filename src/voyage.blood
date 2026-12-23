@@ -22,7 +22,8 @@ const NO_TOWER: u64 = 9
 const BURNING: u64 = 10
 const MISSING: u64 = 11
 
-copy struct Voyage {
+@derive(Copy)
+struct Voyage {
     seed: u64,
     port: u64 = 0,
     watch: u64 = 0,
@@ -60,7 +61,8 @@ pub fn tower(port: u64) -> bool {
     port > 0 && port < PORTS && port % 2 == 0
 }
 
-copy struct Shipment {
+@derive(Copy)
+struct Shipment {
     first: u64,
     second: u64,
     lamp: u64,

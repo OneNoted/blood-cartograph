@@ -1,5 +1,6 @@
 namespace cartograph
 
+@derive(std.Json)
 struct Harbor {
     name: str,
     trade: str,
@@ -12,6 +13,7 @@ struct Harbor {
     needs: Vec<u64> = [],
 }
 
+@derive(std.Json)
 struct Directory {
     goods: Vec<str> = [],
     ports: Vec<Harbor> = [],

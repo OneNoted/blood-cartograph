@@ -1,5 +1,6 @@
 namespace cartograph
 
+@derive(std.Json)
 struct Letter {
     title: str,
     case_name: str,
@@ -18,7 +19,7 @@ fn letter(season: u64) -> Letter {
 
 fn read_year(seed: u64, log: str) -> Annual fails { Invalid } {
     let _ = begin_log(seed, log)?
-    let a = history(seed, log.view_of())
+    let a = history(seed, log)
     if a.error == NO_PATH { fail Invalid { why: reason(NO_CAMPAIGN) } }
     if a.error != 0u32 {
         let index = a.error / 256u32

@@ -32,7 +32,7 @@ function probe(clip) {
 }
 
 function native(log, offset) {
-    return JSON.parse(execFileSync("transfusion", ["run", "--", "cue", "17", log, String(offset)], {
+    return JSON.parse(execFileSync("build/cartograph", ["cue", "17", log, String(offset)], {
         encoding: "utf8", timeout: 10000
     }))
 }

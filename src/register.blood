@@ -24,7 +24,6 @@ fn signal_text(port: u64) -> str {
     }
 }
 
-@export
 pub fn rescue_register(seed: u32, log: [u8], mut out: [u8]) -> u32 {
     if out.len() < 19 { return BAD_REQUEST }
     let v = voyage(seed.to_u64())

@@ -1,29 +1,25 @@
-[tools]
-rust = "1.96.1"
-
-[tools."cargo:AfkaraLP/transfusion"]
-version = "rev:543fb88ec255ab785ac9098b5693c81f5394a580"
-locked = true
-install_env = { TRANSFUSION_RUNTIME = "0", CARGO_BUILD_JOBS = "2", CARGO_NET_GIT_FETCH_WITH_CLI = "true" }
-
 [tasks.check]
-run = "transfusion check"
+run = "blood check"
 
 [tasks.test]
 depends = ["check"]
-run = "transfusion test"
+run = "blood test"
+
+[tasks.build]
+run = ["mkdir -p build", "blood build cartograph.main -o build/cartograph"]
 
 [tasks.run]
-run = "transfusion run --"
+run = "blood run cartograph.main --"
 
 [tasks.oracle]
+depends = ["build"]
 run = ["python3 tools/voyages.py", "python3 tools/surveys.py", "python3 tools/pilot.py", "python3 tools/relief.py", "python3 tools/seasons.py"]
 
 [tasks.wasm]
-run = ["mkdir -p build", "transfusion build cartograph.main --target wasm32-unknown-unknown -o build/cartograph.wasm"]
+run = ["mkdir -p build", "blood build cartograph --target wasm32-unknown-unknown --emit cdylib -o build/cartograph.wasm"]
 
 [tasks.differential]
-depends = ["wasm"]
+depends = ["build", "wasm"]
 run = "node tools/compare.mjs"
 
 [tasks.postcard]
@@ -59,7 +55,7 @@ depends = ["wasm"]
 run = "node tools/sound_checks.mjs"
 
 [tasks.game]
-depends = ["wasm"]
+depends = ["build", "wasm"]
 run = "node tools/game.mjs"
 
 [tasks."test-game"]

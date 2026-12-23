@@ -12,7 +12,7 @@ const ptr = engine.blood_alloc(544, 8)
 const log = Buffer.from(engine.memory.buffer, orders, 520)
 const row = new Uint32Array(engine.memory.buffer, ptr, 100)
 const raw = Buffer.from(engine.memory.buffer, ptr, 400)
-const native = (...args) => execFileSync("transfusion", ["run", "--", ...args.map(String)], {
+const native = (...args) => execFileSync("build/cartograph", [...args.map(String)], {
     encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 15000
 }).trimEnd()
 

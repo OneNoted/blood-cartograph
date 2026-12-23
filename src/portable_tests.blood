@@ -16,8 +16,8 @@ test "portable logs are identical to the terminal save format" {
 test "empty, maximal seed and terminal logs survive byte round trips" {
     for log in ["", "................................"] {
         let data = [111u8; 514]
-        let bytes = serialize(journal(65535, log)?)
-        assert unseal(bytes.view_of(), mut data) == (log.len() + 2).to_u32()
+        let bytes = serialize(journal(65535, log.clone())?)
+        assert unseal(bytes, mut data) == (log.len() + 2).to_u32()
         assert data[0] == 255 && data[1] == 255
         assert std.text.from_utf8_slice(data[2..2 + log.len()])? == log
     }

@@ -1,5 +1,6 @@
 namespace cartograph
 
+@derive(std.Json)
 struct Specialist {
     role: u64,
     name: str,

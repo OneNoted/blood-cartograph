@@ -4,7 +4,8 @@ const PORTS: u64 = 7
 const WIDTH: u64 = 80
 const HEIGHT: u64 = 48
 
-copy struct Island {
+@derive(Copy)
+struct Island {
     x: u64,
     y: u64,
     radius: u64,

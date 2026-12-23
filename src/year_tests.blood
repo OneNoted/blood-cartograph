@@ -57,7 +57,7 @@ test "specialists stack with reef fittings without changing ordinary accounts" {
 
 test "the whole year survives save, resume, debrief and undo through a season boundary" {
     let orders = "cowg6l1o+2l3g4wl.....0Cg..1Doo2l3Dgg+4Gwl5Dw6l+0Kgw..1oo2l..a3gg+4Gwl5awo+6l0L..1od3gdga5wdwww6Wol.1o3gg4l.f.32l.0"
-    let year = journal(17, orders)?
+    let year = journal(17, orders.clone())?
     let v = restore(serialize(year))?.now
     assert v.season == 4 && v.charter == WINTER && v.crew == 7
     assert v.sites == 7 && v.gear == 7 && v.shelters != 0 && outcome(v) == SAFE
@@ -65,7 +65,7 @@ test "the whole year survives save, resume, debrief and undo through a season bo
     let recap_text = recap(17, orders)?
     assert recap_text.replace("FOUR SEASONS HOME", "") != recap_text
     let fresh = voyage(17)
-    let last = audit(mut fresh, orders.view_of())
+    let last = audit(mut fresh, orders)
     assert last.error == 0 && last.helped == 1 && last.quays == 7
     assert last.score == 255 && v.banked == 798 && campaign_points(v) == 1053
     let book = journal(17, "cowg6l1o+2l3g4wl.....0Cg..1Doo2l3Dgg+4Gwl5Dw6l+0Kgw..1oo2l..a3gg+4Gwl5awo+6l0")?

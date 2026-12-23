@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 def run(*words, stdin="", status=0):
     proc = subprocess.run(
-        ["transfusion", "run", "--", *map(str, words)],
+        ["build/cartograph", *map(str, words)],
         input=stdin, text=True, capture_output=True, timeout=15,
     )
     assert proc.returncode == status, (words, proc.stdout, proc.stderr)

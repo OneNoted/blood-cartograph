@@ -79,7 +79,6 @@ fn mist(mut pixels: [u32], tick: u64) {
     }
 }
 
-@export
 pub fn scene(seed: u32, log: [u8], focus: u32, tick: u32, travel: u32, mut pixels: [u32]) -> u32 {
     if pixels.len() < PIXELS || focus >= 14u32 || travel > 256u32 { return BAD_REQUEST }
     let plan = motion(seed.to_u64(), log)

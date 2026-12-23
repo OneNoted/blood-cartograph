@@ -1,6 +1,7 @@
 namespace cartograph
 
-copy struct Motion {
+@derive(Copy)
+struct Motion {
     now: Voyage,
     from: u64 = 0,
     to: u64 = 0,

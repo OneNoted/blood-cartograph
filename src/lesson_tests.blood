@@ -7,7 +7,7 @@ test "the highlighted actions follow real pilot routes and win without free supp
     let pages = directory().lessons
     assert pages.len() == 16 && directory().training.orders == "t"
     for index in 0..pages.len() {
-        let prompt = coach(17, log.view_of())
+        let prompt = coach(17, log)
         assert prompt.error == 0 && prompt.step == index && !prompt.detour && !prompt.complete
         assert prompt.checkpoint == log.len() && pages[index].detail.len() > 0
         if prompt.key >= '0' && prompt.key <= '6' {
@@ -17,11 +17,11 @@ test "the highlighted actions follow real pilot routes and win without free supp
             log.push(directions(route))
         } else {
             assert prompt.waits == 0 && act(mut v, prompt.key) == OK
-            log.push(std.text.from_utf8_lossy([prompt.key].view_of()))
+            log.push(std.text.from_utf8_lossy([prompt.key]))
         }
     }
     assert log == "towg.6l.1o+.2l.3g4wl.....0"
-    assert coach(17, log.view_of()).complete && v.watch == 22 && v.food == 3 && outcome(v) == SAFE
+    assert coach(17, log).complete && v.watch == 22 && v.food == 3 && outcome(v) == SAFE
     let ordinary = replay(17, log[1..log.len()])?
     assert ordinary.coins == v.coins && ordinary.food == v.food && ordinary.lights == v.lights
     assert campaign_points(v) == 252
@@ -39,7 +39,7 @@ test "partial tide waits resume inside the same lesson" {
 test "a detour permits real trades, a checkpoint takes them back and a matching state rejoins" {
     let b = journal(17, "towg.")?
     let detour = revise(b, "sell oil")?
-    let point = coach(17, detour.log.view_of())
+    let point = coach(17, detour.log)
     assert point.detour && point.checkpoint == b.log.len() && point.step == 3
     assert detour.now.coins == 6 && detour.now.cargo[0] == 0
     assert revise(detour, "rejoin")?.log == b.log

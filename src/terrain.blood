@@ -4,7 +4,6 @@ fn anchor(site: Island) -> Point {
     Point { x: 24 + site.x.to_i64() * 37 / 5, y: 24 + site.y.to_i64() * 7 }
 }
 
-@export
 pub fn island_centers(seed: u32, mut out: [u32]) -> u32 {
     if seed > 65535u32 || out.len() < PORTS * 2 { return BAD_REQUEST }
     for i in 0..PORTS {
@@ -112,7 +111,6 @@ fn stacks(mut pixels: [u32], seed: u64, port: u64, watch: u64) {
     }
 }
 
-@export
 pub fn raster(seed: u32, watch: u32, mut pixels: [u32]) -> u32 {
     if pixels.len() < PIXELS || seed > 65535u32 || watch > 65535u32 { return BAD_REQUEST }
     sea(mut pixels, seed.to_u64())

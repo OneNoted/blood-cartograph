@@ -1,12 +1,14 @@
 namespace cartograph
 
-copy struct Handoff {
+@derive(Copy)
+struct Handoff {
     port: u64 = 0,
     watch: u64 = 0,
     item: u64 = 0,
 }
 
-copy struct Record {
+@derive(Copy)
+struct Record {
     helped: u64 = 0,
     calls: [Handoff; 6] = [Handoff {}; 6],
     sailing: u64 = 0,
@@ -82,7 +84,6 @@ fn audit(mut v: Voyage, log: [u8]) -> Record {
     r
 }
 
-@export
 pub fn debrief(seed: u32, log: [u8], mut out: [u32]) -> u32 {
     if out.len() < 12 { return BAD_REQUEST }
     let v = voyage(seed.to_u64())
@@ -103,6 +104,7 @@ pub fn debrief(seed: u32, log: [u8], mut out: [u32]) -> u32 {
     0u32
 }
 
+@derive(std.Json)
 struct Ribbon { name: str, goal: str }
 
 fn ribbons() -> Vec<Ribbon> {
@@ -121,7 +123,7 @@ fn ribbons() -> Vec<Ribbon> {
 
 pub fn recap(seed: u64, log: str) -> str fails { Invalid } {
     let v = begin_log(seed, log)?
-    let r = audit(mut v, log.view_of())
+    let r = audit(mut v, log)
     if r.error != 0u32 {
         let index = r.error / 256u32
         let why = reason(r.error.to_u64() % 256)

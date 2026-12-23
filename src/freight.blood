@@ -4,7 +4,8 @@ const NO_CAMPAIGN: u64 = 24
 const WRONG_QUAY: u64 = 25
 const RECEIVED: u64 = 26
 
-copy struct Freight {
+@derive(Copy)
+struct Freight {
     pickup: u64 = 0,
     drop: u64 = 0,
 }

@@ -1,6 +1,7 @@
 namespace cartograph
 
-copy struct Crossing {
+@derive(Copy)
+struct Crossing {
     duration: u64 = 0,
     sill: u64 = 0,
     wait: u64 = 0,

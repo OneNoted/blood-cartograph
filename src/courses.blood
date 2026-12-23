@@ -1,6 +1,7 @@
 namespace cartograph
 
-copy struct Arc {
+@derive(Copy)
+struct Arc {
     a: Point,
     b: Point,
     heading: u64,
