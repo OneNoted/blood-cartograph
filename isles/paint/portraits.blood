@@ -159,10 +159,7 @@ priv fn Canvas.kerchief(mut art: Canvas, x: i64, p: Portrait) {
     art.oval(x, 21, 20, 9, p.hair)
     art.oval(x, 19, 20, 7, BRASS)
     art.oval(x - 2, 18, 17, 5, SUN)
-    for i in 0i64..6 {
-        let center = x - 14 + i * 5
-        art.rect(center, 18, 2, 2, PLASTER)
-    }
+    for i in 0i64..6 { art.rect(x - 14 + i * 5, 18, 2, 2, PLASTER) }
     art.oval(x + 15, 17, 5, 4, 0xe26738)
     art.oval(x + 19, 13, 5, 3, SUN)
     art.rect(x + 15, 15, 3, 3, PLASTER)
@@ -190,7 +187,7 @@ priv fn Canvas.fisher(mut art: Canvas, x: i64, p: Portrait) {
     }
     art.rect(x - 21, 19, 43, 9, 0x7e3439)
     art.rect(x - 21, 19, 43, 7, 0xd95138)
-    for i in 0..14 { art.rect(x - 19 + i.to_i64() * 3, 20, 1, 5, 0xf88348) }
+    for i in 0i64..14 { art.rect(x - 19 + i * 3, 20, 1, 5, 0xf88348) }
     art.rect(x + 9, 19, 7, 6, PLASTER)
     art.rect(x + 11, 21, 3, 3, NAVY)
     for side in [-1i64, 1] {

@@ -68,8 +68,7 @@ priv fn Canvas.rack(mut art: Canvas, x: i64) {
     }
     for i in 0i64..8 {
         let shade = if i == 0 || i == 7 { BEAM } else if i < 3 { PLASTER } else { BRASS }
-        let d = i
-        art.stroke(x - 24, 72 + d, x + 11, 42 + d, shade)
+        art.stroke(x - 24, 72 + i, x + 11, 42 + i, shade)
     }
     for i in 0i64..4 {
         let start = x - 30 + 13 * i
@@ -105,24 +104,22 @@ priv fn net_node(x: i64, column: i64, row: i64) -> isles.Point {
 }
 
 priv fn Canvas.drift_net(mut art: Canvas, x: i64) {
-    for i in 0i64..8 {
-        for j in 0i64..8 {
-            let col = i
-            let row = j
+    for col in 0i64..8 {
+        for row in 0i64..8 {
             let p = net_node(x, col, row)
             let q = net_node(x, col, row + 1)
             art.stroke(p.x, p.y, q.x, q.y, 0xf3db88)
-            if (j % 2 == 0 && i > 0) || (j % 2 == 1 && i < 7) {
+            if row % 2 == 0 && col > 0 || row % 2 == 1 && col < 7 {
                 let b = net_node(x, col - 1 + row % 2 * 2, row + 1)
                 art.stroke(p.x, p.y, b.x, b.y, 0x9ac4ab)
             }
             art.dot(p.x, p.y, PLASTER)
-            if j == 0 && i > 0 {
+            if row == 0 && col > 0 {
                 let a = net_node(x, col - 1, 0)
                 art.stroke(a.x, a.y, p.x, p.y, PLASTER)
                 art.stroke(a.x, a.y + 1, p.x, p.y + 1, BRASS)
             }
-            if j == 7 {
+            if row == 7 {
                 art.oval(q.x, q.y, 2, 3, NAVY)
                 art.rect(q.x - 1, q.y - 1, 2, 1, 0x73c2be)
             }

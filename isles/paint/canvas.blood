@@ -2,7 +2,7 @@ namespace isles.paint
 
 pub const WIDTH: i64 = 640
 pub const HEIGHT: i64 = 384
-pub const AREA: u64 = 245760
+pub const AREA: u64 = 640 * 384
 
 pub struct Canvas {
     pub width: i64
