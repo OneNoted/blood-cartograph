@@ -53,7 +53,8 @@ pub fn year_view(journal: isles.Journal) -> str fails { Trouble } {
         out.push("\n\n${season.name()}   /   ${outcome_name(leg.now.outcome())}   /   orders ${leg.start}–${leg.end}")
         out.push("\n  ${season.letter()}   Mara, clockmaker")
         out.push("\n  ${season.clock_part()}   ${parcel_state(leg.now, campaign, season)}")
-        out.push("\n  ${leg.now.watch} watches, ${leg.tally.crossings} crossings, ${leg.tally.handoffs.len()} rescues")
+        out.push("\n  ${counted(leg.now.watch, "watch", "watches")}, ${counted(leg.tally.crossings, "crossing", "crossings")}")
+        out.push(", ${counted(leg.tally.handoffs.len(), "rescue", "rescues")}")
         let moment = if leg.now.is_underway() { "now" } else { "at close" }
         out.push("\n  ${leg.departure.crowns} crowns at departure, ${leg.now.crowns} $moment, ${leg.now.score()} points")
     }

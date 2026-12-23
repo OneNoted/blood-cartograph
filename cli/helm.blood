@@ -28,7 +28,7 @@ const HELP: str = """
     survey at departure | field for your notes | fit or salvage at a reef | outfit to buy and fit
     storm or winter at departure | weather | aid to help a stranded crew
     rescue to plan | answer for fastest rescue | economize for cheapest
-    route N to plan | go N for fastest | coast N for least food
+    route N to plan | go N for fastest | coast N for least food | N is a port, by number or name
     chart | markets | guide | hint | recap | undo | log | save FILE | help | quit
     """
 
@@ -36,6 +36,7 @@ pub fn Request.parse(line: str) -> Request fails { Trouble } {
     let words = line.split_once(" ") ?? std.text.Pair { before: line.clone(), after: "" }
     let rest = words.after.trim()
     match words.before {
+        "sail" => .Orders(isles.Order.Sail(port_named(rest)?).key()),
         "route" => .Route(port_named(rest)?),
         "go" => .Go { to: port_named(rest)?, goal: .Fastest },
         "coast" => .Go { to: port_named(rest)?, goal: .LeastFood },
@@ -122,8 +123,8 @@ pub fn helm(move journal: isles.Journal) needs { std.sys.Stdio, std.sys.Fs } fai
                 std.sys.Stdio.eprintln("Refused: expected a line of text")
                 continue
             },
-            error => fail error,
             std.io.TooLong { .. } => fail .LineTooLong,
+            error => fail error,
         }
         let .Some(text) = line else { return }
         try {

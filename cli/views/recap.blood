@@ -3,18 +3,17 @@ namespace cartograph
 pub fn recap_view(journal: isles.Journal) -> str {
     let leg = journal.leg()
     let v = journal.voyage()
-    let tally = journal.leg().tally.clone()
-    let out = "Chart ${v.chart.number}   /   Watch ${v.watch}   /   ${journal.log.len()} orders"
+    let out = "Chart ${v.chart.number}   /   Watch ${v.watch}   /   ${counted(journal.log.len(), "order", "orders")}"
     if v.campaign is .Some(campaign) {
         out.push(campaign_section(v, campaign))
         out.push("\nThis season’s accounts")
     }
-    out.push("\nCrossings ${tally.crossings}, harbors ${v.visited.count()}, watches at sea ${tally.sailing}, waiting ${tally.waiting}")
-    out.push("\nCrates bought ${tally.bought}, sold ${tally.sold}. Fishing trips ${tally.fished}, food purchases ${tally.resupplied}.")
-    out.push("\nCrowns received ${tally.received}, spent ${tally.spent}, remaining ${v.crowns}.")
+    out.push("\nCrossings ${leg.tally.crossings}, harbors ${v.visited.count()}, watches at sea ${leg.tally.sailing}, waiting ${leg.tally.waiting}")
+    out.push("\nCrates bought ${leg.tally.bought}, sold ${leg.tally.sold}. Fishing trips ${leg.tally.fished}, food purchases ${leg.tally.resupplied}.")
+    out.push("\nCrowns received ${leg.tally.received}, spent ${leg.tally.spent}, remaining ${v.crowns}.")
     if v.charter.storms() {
-        out.push("\nCrews rescued ${tally.handoffs.len()}, worth 20 points each on safe return.")
-        for handoff in tally.handoffs {
+        out.push("\nCrews rescued ${leg.tally.handoffs.len()}, worth 20 points each on safe return.")
+        for handoff in leg.tally.handoffs {
             let port = handoff.port
             out.push("\n  ${handoff.watch}  /  ${port.name()}  /  ${port.rescue_boat()}  /  ${handoff.good.name()} + food")
             out.push("\n  ${port.thanks()}")
@@ -43,6 +42,8 @@ pub fn ledger_view(journal: isles.Journal) -> str fails { Trouble } {
     }
     out
 }
+
+pub fn counted(n: u64, one: str, many: str) -> str { if n == 1 { "1 $one" } else { "$n $many" } }
 
 priv fn ledger_row(v: isles.Voyage, order: u64, key: str) -> str {
     let line = "\n$order,$key,${v.watch},${isles.tide(v.watch)},${v.port.name()},${v.crowns},${v.food}"

@@ -18,6 +18,7 @@ test "each question about a voyage has an answer" {
             ("markets 17 ow6l1", "4 oil +12"),
             ("plan 8 rime", "Frugal    ...4   arrive 4   spend 1 food"),
             ("plan 8 4", "Fastest   34   arrive 3   spend 3 food"),
+            ("plan 8 Rime", "Fastest   34   arrive 3   spend 3 food"),
             ("hint 17 o", "Load wick for Vesper."),
             ("weather 17 b", "Watch   Harbor    Distress signal"),
             ("rescue 17 b", "Cheapest  "),
@@ -132,6 +133,7 @@ priv fn revised(chart: u16, log: str, line: str) -> str fails { isles.BadLog, Tr
 test "helm requests edit the log" {
     assert revised(8, "ow", "go 4")? == "ow34" && revised(8, "ow", "coast rime")? == "ow...4"
     assert revised(17, "ow6", "undo")? == "ow" && revised(17, "ow", "sail 6")? == "ow6"
+    assert revised(17, "ow", "sail Vesper")? == "ow6" && revised(8, "ow", "go Rime")? == "ow34"
     assert revised(17, "s..1", "outfit")? == "s..1od" && revised(17, "s..1o", "outfit")? == "s..1od"
     assert revised(17, "", "storm")? == "b" && revised(17, "", "winter")? == "r"
     assert revised(17, "bgw..1oo2l..", "answer")? == "bgw..1oo2l..a"

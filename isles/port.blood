@@ -2,19 +2,19 @@ namespace isles
 
 @derive(Copy, Eq, std.BitFlags, std.arena.Ordinal, std.Json, cli.Value)
 pub enum Port {
-    @cli.Value(alias: "0")
+    @cli.Value(alias: "0", case_insensitive: true)
     Hearth
-    @cli.Value(alias: "1")
+    @cli.Value(alias: "1", case_insensitive: true)
     Tarn
-    @cli.Value(alias: "2")
+    @cli.Value(alias: "2", case_insensitive: true)
     Gannet
-    @cli.Value(alias: "3")
+    @cli.Value(alias: "3", case_insensitive: true)
     Limekiln
-    @cli.Value(alias: "4")
+    @cli.Value(alias: "4", case_insensitive: true)
     Rime
-    @cli.Value(alias: "5")
+    @cli.Value(alias: "5", case_insensitive: true)
     Thimble
-    @cli.Value(alias: "6")
+    @cli.Value(alias: "6", case_insensitive: true)
     Vesper
 }
 

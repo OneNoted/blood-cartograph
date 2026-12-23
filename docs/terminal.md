@@ -12,7 +12,7 @@ Type one order per line, such as `buy oil`, `sail 6` or `light`, or several as k
 
 | Type | To |
 | --- | --- |
-| `route 2` | see the ways to Gannet |
+| `route 2` or `route gannet` | see the ways to Gannet |
 | `go 2` or `coast 2` | take the fastest, or the one that saves food |
 | `markets` | compare the prices at the time you could be there |
 | `hint` | ask the first mate |
