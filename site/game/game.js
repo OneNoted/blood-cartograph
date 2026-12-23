@@ -2,10 +2,10 @@ const saveName = "cartograph.wick1"
 const backupName = saveName + ".previous"
 const dialog = el("dialog")
 const motionMedia = matchMedia("(prefers-reduced-motion: reduce)")
-let state = readVoyage(17, ""), target = "Hearth", economic = false
+let state = readVoyage(17, guide.lesson.log), target = "Hearth", economic = false
 let animation = null, tick = 0, last = 0
 let quiet = motionMedia.matches, pending = "", backup = "", canStore = true
-let warning = ""
+let warning = "", afloat = true
 
 function remember() {
     try {
@@ -42,13 +42,14 @@ function draw(now) {
 }
 
 function animate(now) {
+    requestAnimationFrame(animate)
     nextBar()
+    if (!afloat) return
     if (playback?.play && now - playback.now >= 900) seek(playback.step.log.length + 1, true)
     if (!quiet && !dialog.open && now - last >= (animation ? 25 : state.outcome === "Fogbound" ? 300 : 55)) {
         tick = Math.floor(now / 55)
         draw(now)
     }
-    requestAnimationFrame(animate)
 }
 
 function display(message) {
@@ -87,7 +88,7 @@ function update(next, message, legs = []) {
 }
 
 function begin(next) {
-    if (state.log && (state.chart !== next.chart || state.log !== next.log)) backup = state.save
+    if (state.log !== state.journey.log && (state.chart !== next.chart || state.log !== next.log)) backup = state.save
     dialog.close()
     update(next)
 }
@@ -149,6 +150,7 @@ function logbook() {
         <p>${canStore ? "Progress saves in this browser when storage is available." : "Browser storage is off. Save a file before closing."}</p>
         <div class="pair"><button data-do="save" class="order primary">Save file</button>
         <button data-do="load" class="order">Open file</button></div>
+        <button data-do="share" class="order">Copy a link to this voyage</button>
         <p id="file-status" role="status"></p>
         ${voyageForm()}
         ${backup ? '<button class="order" data-do="previous">Return to previous voyage</button>' : ""}
@@ -179,6 +181,35 @@ function download() {
     setTimeout(() => URL.revokeObjectURL(link.href), 5000)
 }
 
+async function share() {
+    const link = `https://onenoted.github.io/blood-cartograph/#${state.chart}/${state.log}`
+    let note = `Link copied. It opens this voyage at watch ${state.watch}.`
+    try { await navigator.clipboard.writeText(link) } catch { note = link }
+    el("file-status").textContent = note
+}
+
+function follow(click) {
+    const [, chart, log] = location.hash.match(/^#(\d+)\/(.*)$/) || []
+    if (log === undefined) return
+    history.replaceState(null, "", location.pathname + location.search)
+    if (playback) live()
+    try {
+        if (chart > 65535) throw Error("Charts run from 0 to 65535.")
+        begin(readVoyage(Number(chart), decodeURIComponent(log)))
+    } catch (error) {
+        announce("This link does not hold a voyage. " + error.message)
+        return
+    }
+    if (click) {
+        document.querySelector(".deck").scrollIntoView({ behavior: quiet ? "instant" : "smooth" })
+        el("ledger").focus({ preventScroll: true })
+    }
+    if (state.over) {
+        review()
+        automatic()
+    }
+}
+
 const actions = {
     sail() {
         const route = state.harbors[target][economic ? "frugal" : "fastest"]
@@ -199,6 +230,7 @@ const actions = {
     prev() { seek(playback.step.log.length - 1) },
     next() { seek(playback.step.log.length + 1) },
     load() { el("import-file").click() },
+    share,
     previous() { begin(restored(encoder.encode(backup))) },
     again() { begin(readVoyage(state.chart, state.log.slice(0, state.start))) },
     undo() { if (state.log !== state.journey.log) update(readVoyage(state.chart, state.log.slice(0, -1))) },
@@ -248,7 +280,7 @@ el("import-file").addEventListener("change", async event => {
 })
 
 document.addEventListener("keydown", event => {
-    if (dialog.open || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return
+    if (!afloat || dialog.open || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return
     const k = event.key
     if (k === "m") {
         event.preventDefault()
@@ -292,4 +324,7 @@ try {
 }
 target = state.port
 display(warning)
+new IntersectionObserver(([entry]) => { afloat = entry.isIntersecting }).observe(canvas)
+addEventListener("hashchange", follow)
+follow()
 requestAnimationFrame(animate)

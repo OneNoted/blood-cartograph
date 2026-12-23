@@ -1,21 +1,37 @@
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { once } from "node:events"
-import { mkdtempSync, rmSync } from "node:fs"
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { createServer } from "node:http"
 import { tmpdir } from "node:os"
-import { join, resolve } from "node:path"
-import { pathToFileURL } from "node:url"
+import { extname, join, resolve } from "node:path"
 
 const flags = ["--headless=new", "--no-first-run", "--no-default-browser-check", "--disable-gpu", "--disable-extensions",
     "--disable-sync", "--disable-background-networking", "--disable-component-update", "--mute-audio",
-    "--autoplay-policy=no-user-gesture-required", "--host-resolver-rules=MAP * ~NOTFOUND", "--remote-debugging-pipe"]
+    "--autoplay-policy=no-user-gesture-required", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1", "--remote-debugging-pipe"]
 
-export async function visit(file, check) {
+const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".wasm": "application/wasm",
+    ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png" }
+
+export async function serve(folder, visitor) {
+    const server = createServer(({ url }, answer) => {
+        const path = new URL(url, "http://site").pathname
+        const file = join(folder, path.replace(/^\/cartograph\//, "").replace(/(^|\/)$/, "$1index.html"))
+        const found = path.startsWith("/cartograph/") && existsSync(file)
+        answer.writeHead(found ? 200 : 404, { "content-type": types[extname(file)] || "application/octet-stream" })
+        answer.end(found ? readFileSync(file) : "")
+    })
+    await once(server.listen(0, "127.0.0.1"), "listening")
+    try { await visitor(`http://127.0.0.1:${server.address().port}/cartograph/`) } finally { server.close() }
+}
+
+export async function visit(address, check) {
     const folder = mkdtempSync(join(tmpdir(), "page-"))
     const chrome = spawn(process.env.CHROMIUM || "chromium", [...flags, "--user-data-dir=" + folder, "about:blank"],
         { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"], env: { ...process.env, XDG_CONFIG_HOME: folder } })
     const deadline = setTimeout(() => chrome.kill("SIGKILL"), 120000)
     const waiting = new Map(), failures = []
+    const home = url => address.startsWith("http") && new URL(url).host === new URL(address).host
     let count = 0, packet = ""
     const giveUp = error => waiting.forEach(call => call.reject(error))
     chrome.once("error", giveUp)
@@ -25,7 +41,8 @@ export async function visit(file, check) {
         packet = messages.pop()
         for (const { id, error, result, method, params } of messages.map(text => JSON.parse(text))) {
             if (method === "Runtime.exceptionThrown") failures.push(params.exceptionDetails.exception?.description)
-            if (method === "Network.requestWillBeSent" && /^https?:/.test(params.request.url)) failures.push(params.request.url)
+            if (method === "Network.requestWillBeSent" && /^https?:/.test(params.request.url) && !home(params.request.url)) failures.push(params.request.url)
+            if (method === "Network.responseReceived" && params.response.status >= 400) failures.push(params.response.url)
             if (error) waiting.get(id)?.reject(Error(error.message))
             else waiting.get(id)?.resolve(result)
             waiting.delete(id)
@@ -42,7 +59,7 @@ export async function visit(file, check) {
         await command("Runtime.enable")
         await command("Network.enable")
         await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] })
-        await check(pageTools(command, pathToFileURL(resolve(file)).href, folder))
+        await check(pageTools(command, address, folder))
         assert.deepEqual(failures, [])
     } finally {
         clearTimeout(deadline)
@@ -67,8 +84,9 @@ function pageTools(command, address, folder) {
         }
         throw Error("Never happened: " + condition)
     }
-    async function load() {
-        await command("Page.navigate", { url: address })
+    async function load(place = "") {
+        await command("Page.navigate", { url: "about:blank" })
+        await command("Page.navigate", { url: address + place })
         await until("document.readyState === 'complete' && !!document.querySelector('#ports .port')")
     }
     async function click(selector) {
@@ -76,7 +94,7 @@ function pageTools(command, address, folder) {
             const node = document.querySelector(${JSON.stringify(selector)})
             if (!node || node.disabled) return null
             node.scrollIntoView({ block: "nearest" })
-            const { x, y, width, height } = node.getBoundingClientRect()
+            const [{ x, y, width, height }] = node.getClientRects()
             return { x: x + width / 2, y: y + height / 2 }
         })()`)
         assert(spot, "Cannot click " + selector)
@@ -95,7 +113,7 @@ function pageTools(command, address, folder) {
         const { root } = await command("DOM.getDocument")
         const { nodeId } = await command("DOM.querySelector", { nodeId: root.nodeId, selector: "#import-file" })
         await command("DOM.setFileInputFiles", { nodeId, files: [resolve(path)] })
-        await until("!dialog.open || !!el('file-status').textContent")
+        await until("!document.querySelector('dialog').open || !!document.querySelector('#file-status').textContent")
     }
     async function downloads() {
         await command("Page.setDownloadBehavior", { behavior: "allow", downloadPath: folder })

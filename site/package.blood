@@ -1,0 +1,9 @@
+Package {
+    name: "cartograph.page"
+    entry: "cartograph.page.main"
+    caps: [.Env, .Fs, .Stdio]
+    deps: [
+        Dep { name: "isles", source: .Path { path: "../isles" } }
+        Dep { name: "image", source: .Blood }
+    ]
+}

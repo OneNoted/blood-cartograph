@@ -1,0 +1,31 @@
+namespace cartograph.page
+
+priv const PARTS: [(str, str); 7] = [
+    ("index.html", "GAME_ICONS<main>GAME_BOARD</main>"),
+    ("offline.html", "<style>GAME_STYLE</style>GAME_BOARD<script>\"GAME_BINARY\";GAME_SCRIPTS</script>"),
+    ("page.css", "main {}"),
+    ("game/board.css", "body {}"),
+    ("game/board.html", "<canvas>"),
+    ("game/icons.svg", "<svg/>"),
+    ("game/load.js", "load"),
+]
+
+test "the site holds both pages, the engine and the pictures" {
+    provide { std.sys.MemFs } {
+        for folder in ["site/game", "site/static"] { std.sys.Fs.make_dir_all(folder)? }
+        for (name, text) in PARTS { std.sys.write_text("site/$name", text)? }
+        for name in SCRIPTS { std.sys.write_text("site/game/$name.js", "/$name/")? }
+        std.sys.write_text("site/static/sitemap.xml", "<urlset/>")?
+        std.sys.write_text("engine.wasm", "wasm")?
+        Site { source: "site", engine: "engine.wasm", out: "out" }.build()?
+
+        assert std.sys.Fs.read_text("out/index.html")? == "<svg/><main><canvas></main>"
+        assert std.sys.Fs.read_text("out/style.css")? == "body {}\nmain {}"
+        assert std.sys.Fs.read_text("out/game.js")?.starts_with("load\n/engine/\n/weather/")
+        assert std.sys.Fs.read_text("out/sitemap.xml")? == "<urlset/>"
+        let offline = std.sys.Fs.read_text("out/offline/index.html")?
+        assert offline.starts_with("<style>body {}</style><canvas><script>\"d2FzbQ==\";/engine/\n")
+        assert offline.ends_with("/game/</script>")
+        for picture in PICTURES { assert std.sys.Fs.read("out/${picture.name}.webp")?[8..12] == b"WEBP" }
+    }
+}

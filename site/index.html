@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'">
+<title>Cartograph: a sailing and trading game in your browser</title>
+<meta name="description" content="Sail a mail boat between seven pixel-art islands, trade oil, glass and wick, light three lighthouses and get home before the fog. Free, no account.">
+<link rel="canonical" href="https://onenoted.github.io/blood-cartograph/">
+<meta name="theme-color" content="#092737">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Cartograph">
+<meta property="og:title" content="Cartograph: a sailing and trading game in your browser">
+<meta property="og:description" content="Seven islands, four crates and 32 watches to light three lighthouses. Plan around tide, wind and food, and get home before the fog.">
+<meta property="og:url" content="https://onenoted.github.io/blood-cartograph/">
+<meta property="og:image" content="https://onenoted.github.io/blood-cartograph/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A pixel-art sea chart: a small cutter beside a lit lighthouse while a squall passes over the next island">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="touch.png">
+<link rel="preload" href="cartograph.wasm" as="fetch" type="application/wasm" crossorigin>
+<link rel="stylesheet" href="style.css">
+<noscript><style>.chart { background: url(chart.webp) center / 100% 100% } #boarding { display: none }</style></noscript>
+<script type="module" src="game.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": ["VideoGame", "WebApplication"],
+      "@id": "https://onenoted.github.io/blood-cartograph/#game",
+      "name": "Cartograph",
+      "url": "https://onenoted.github.io/blood-cartograph/",
+      "description": "A turn-based sailing and trading game. Carry oil, glass and wick between seven islands, light three lighthouses and return before the fog.",
+      "image": "https://onenoted.github.io/blood-cartograph/card.png",
+      "genre": ["Strategy", "Trading", "Puzzle"],
+      "playMode": "https://schema.org/SinglePlayer",
+      "gamePlatform": ["Web browser", "Linux", "macOS"],
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "Any with a web browser",
+      "browserRequirements": "JavaScript and WebAssembly",
+      "inLanguage": "en",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "name": "Cartograph",
+      "codeRepository": "https://github.com/OneNoted/blood-cartograph",
+      "programmingLanguage": "Blood",
+      "targetProduct": { "@id": "https://onenoted.github.io/blood-cartograph/#game" }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+GAME_ICONS
+<main>
+GAME_BOARD
+<article class="story">
+    <section class="band shoal">
+        <div class="rules">
+            <div>
+                <h2>Three lighthouses are dark and the mail is on its way</h2>
+                <p>The fleet arrives in 32 watches. You have a small cutter with room for four crates, 18 crowns and eight meals. Each lighthouse burns two of three goods. Buy them, light all three lamps and tie up in Hearth before the last bell.</p>
+                <p>Nothing moves until you give an order, so there is time to think. A voyage takes about 20 orders. The first one is a lesson: follow the outlined buttons.</p>
+            </div>
+            <dl class="legend">
+                <div><dt><svg aria-hidden="true"><use href="#watch"/></svg>Watch</dt><dd>Sailing, fishing, waiting and lighting a lamp take time. Trading doesn’t.</dd></div>
+                <div><dt><svg aria-hidden="true"><use href="#tide"/></svg>Tide</dt><dd>It rises and falls every six watches. At low water most channels into Hearth are closed.</dd></div>
+                <div><dt><svg aria-hidden="true"><use href="#coin"/></svg>Crowns</dt><dd>Tarn presses oil, Limekiln makes glass and Thimble braids wick. Buy there, sell somewhere else.</dd></div>
+                <div><dt><svg aria-hidden="true"><use href="#food"/></svg>Food</dt><dd>One meal for every watch at sea. Run out between two islands and you drift.</dd></div>
+                <div><dt><svg aria-hidden="true"><use href="#sloop"/></svg>Pilot</dt><dd>Select an island to see the fastest way there and the one that saves food.</dd></div>
+            </dl>
+        </div>
+    </section>
+
+    <section class="band shelf">
+        <div class="sheet">
+            <h2>A voyage is one line of text</h2>
+            <p>Every order is one key. These 21 keys are a whole voyage on chart 17, from the first crate to the last bell. The same keys on the same chart always give the same voyage, so you can undo it, replay it, or send it to somebody as a link.</p>
+            <figure class="passage">
+                <div class="stops">
+                    <span style="--at: 0">Hearth</span>
+                    <span style="--at: 2">Vesper</span>
+                    <span style="--at: 6">Tarn</span>
+                    <span style="--at: 9">Gannet</span>
+                    <span style="--at: 13">Limekiln</span>
+                    <span style="--at: 15">Rime</span>
+                    <span style="--at: 22">Hearth</span>
+                </div>
+                <div class="track" aria-hidden="true">
+                    <i style="--at: 0; --for: 2"></i><b style="--at: 2"><svg><use href="#tower"/></svg></b>
+                    <i style="--at: 3; --for: 3"></i>
+                    <i style="--at: 6; --for: 3"></i><b style="--at: 9"><svg><use href="#tower"/></svg></b>
+                    <i style="--at: 10; --for: 3"></i>
+                    <i style="--at: 13; --for: 2"></i><b style="--at: 15"><svg><use href="#tower"/></svg></b>
+                    <u style="--at: 16; --for: 5"></u>
+                    <i style="--at: 21; --for: 1"></i>
+                    <s style="--at: 22; --for: 10"></s>
+                </div>
+                <svg class="water" viewBox="0 0 32 4" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4V3.6H1V2.6H2V1.6H3V.6H4V1.6H5V2.6H6V3.6H7V2.6H8V1.6H9V.6H10V1.6H11V2.6H12V3.6H13V2.6H14V1.6H15V.6H16V1.6H17V2.6H18V3.6H19V2.6H20V1.6H21V.6H22V1.6H23V2.6H24V3.6H25V2.6H26V1.6H27V.6H28V1.6H29V2.6H30V3.6H31V2.6H32V4z"/></svg>
+                <div class="ruler" aria-hidden="true"><span>0</span><span>8</span><span>16</span><span>24</span><span>32</span></div>
+                <figcaption>The voyage to scale, one step per watch, with the tide below. At Rime the boat waits five watches until there is enough water to get home.</figcaption>
+            </figure>
+            <ol class="orders">
+                <li><code>owg</code>Buy oil, wick and glass in Hearth</li>
+                <li><code>6l</code>Sail to Vesper, light the lamp</li>
+                <li><code>1o+</code>Sail to Tarn for oil and food</li>
+                <li><code>2l</code>Sail to Gannet, light the lamp</li>
+                <li><code>3g</code>Sail to Limekiln for glass</li>
+                <li><code>4wl</code>Sail to Rime, buy wick, light the lamp</li>
+                <li><code>.....0</code>Wait for the tide, sail home</li>
+            </ol>
+            <p class="dare"><a class="press" href="#17/owg6l1o+2l3g4wl.....0">Watch this voyage</a> <span>It scores 252 points. At least 333 are possible: <a href="#17/">sail chart 17 yourself</a>.</span></p>
+        </div>
+    </section>
+
+    <section class="band sea">
+        <div>
+            <h2>Five voyages on 65,536 charts</h2>
+            <p>The number of a chart decides the shape of the islands, the channels, the wind and the prices. Everybody starts on chart 17. To pick another, choose a voyage under the game.</p>
+        </div>
+        <ul class="voyages">
+            <li><img src="mail.webp" width="150" height="190" loading="lazy" alt="Hearth in daylight, with the cutter at the quay"><h3><a href="#17/">Mail run</a></h3><p>Light the three lighthouses and be home by watch 32.</p></li>
+            <li><img src="survey.webp" width="150" height="190" loading="lazy" alt="An island hidden in mist, marked with a question mark"><h3><a href="#17/s">Coastal survey</a></h3><p>Also search three wrecks in the mist. Fit what you find, or sell it.</p></li>
+            <li><img src="relief.webp" width="150" height="190" loading="lazy" alt="A squall over Limekiln, and a small boat firing a flare"><h3><a href="#17/b">Storm relief</a></h3><p>A squall moves every two watches. Bring a crate and a meal to a boat in distress.</p></li>
+            <li><img src="winter.webp" width="150" height="190" loading="lazy" alt="The cutter at night beside Gannet, whose lamp throws a beam over the water"><h3><a href="#17/r">Winter survey</a></h3><p>Lighthouses, wrecks and storms in the same 32 watches.</p></li>
+            <li><img src="clock.webp" width="190" height="160" loading="lazy" alt="A brass tide clock with a bell on top"><h3><a href="#17/c">Four seasons</a></h3><p>All four in one year. Hire a crew and put the tide clock back together.</p></li>
+        </ul>
+    </section>
+
+    <section class="band deep">
+        <div class="pair-up">
+            <div>
+                <h2>It also runs in a terminal</h2>
+                <p>The program has the same rules and opens the same save files. It can also paint any position as a PNG and write the harbor tune to a WAV file.</p>
+                <p>Download it for Linux or macOS from the <a href="https://github.com/OneNoted/blood-cartograph/releases/latest">latest release</a>, or build it with <a href="https://blood-lang.org">Blood</a>:</p>
+                <pre><code>git clone https://github.com/OneNoted/blood-cartograph
+cd blood-cartograph
+mkdir -p build
+blood build -o build/cartograph
+build/cartograph helm</code></pre>
+            </div>
+            <figure>
+                <pre><code><b>$ cartograph plan 17 gannet ow6l</b>
+Pilot to Gannet from Vesper at watch 3
+Fastest   ..12   arrive 9   spend 4 food
+  Vesper  wait 2  leave 5  &gt;  Tarn 7
+  Tarn  leave 7  &gt;  Gannet 9
+Frugal    .0....2   arrive 10   spend 2 food
+  Vesper  wait 1  leave 4  &gt;  Hearth 5
+  Hearth  wait 4  leave 9  &gt;  Gannet 10</code></pre>
+                <figcaption>Two ways to the next lighthouse. The slower one saves two meals. <a href="#17/ow6l">Open this position in the game</a></figcaption>
+            </figure>
+        </div>
+    </section>
+
+    <section class="band abyss">
+        <div class="pair-up">
+            <div>
+                <h2>How it works</h2>
+                <p>The rules, the pilot, the pictures and the music are one library of 4,000 lines, written in Blood, a young compiled language. For the browser it becomes a 200 KB WebAssembly file. There is no picture or sound file in the game. The islands are painted pixel by pixel, and the harbor tune is computed bar by bar.</p>
+                <p>The library remembers nothing. The page sends it the chart number and the whole line of orders, and gets back the harbor, the routes and the picture. An order that isn’t possible is refused with a reason and changes nothing. The tests compare the pilot’s routes with a search through every possible one.</p>
+                <p>To use it in your own page or program, read the <a href="https://github.com/OneNoted/blood-cartograph/blob/main/docs/engine.md">engine guide</a>.</p>
+            </div>
+            <div>
+                <h2>Good to know</h2>
+                <ul class="plain">
+                    <li>The page has no trackers and loads nothing from other hosts. You can <a href="offline/index.html" download="cartograph.html">download the game as one file</a> and play without a connection.</li>
+                    <li>Progress stays in this browser. Save a file from the logbook to keep it, or to go on in the terminal.</li>
+                    <li>You choose the route, not the rudder: there is no steering during a crossing.</li>
+                    <li>All charts have the same seven harbors in about the same places.</li>
+                    <li>It is in English only, and Blood itself is pre-alpha.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+</article>
+</main>
+<footer class="ashore">
+    <ul>
+        <li><a href="https://github.com/OneNoted/blood-cartograph">Source on GitHub</a></li>
+        <li><a href="https://github.com/OneNoted/blood-cartograph/blob/main/docs/playing.md">How to play</a></li>
+        <li><a href="https://github.com/OneNoted/blood-cartograph/blob/main/docs/terminal.md">Terminal guide</a></li>
+        <li><a href="https://github.com/OneNoted/blood-cartograph/blob/main/CHANGELOG.md">Changelog</a></li>
+    </ul>
+    <p>More in Blood: fly the mountain mail in <a href="https://onenoted.github.io/blood-apogee/">Apogee</a>, read real terrain with <a href="https://onenoted.github.io/blood-ridgeline/">Ridgeline</a>, write a tune in <a href="https://onenoted.github.io/blood-soundloom/">Soundloom</a>, or see <a href="https://github.com/OneNoted/blood-transfusions-boogaloo">all 24 projects</a>.</p>
+</footer>
+</body>
+</html>

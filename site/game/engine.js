@@ -1,4 +1,7 @@
-const engine = new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob(binary), c => c.charCodeAt(0)))).exports
+const { instance: { exports: engine } } = await load().catch(error => {
+    document.getElementById("boarding").textContent = "The chart did not load. The game needs a browser with WebAssembly."
+    throw error
+})
 engine.__wasm_call_ctors()
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()

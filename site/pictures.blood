@@ -1,0 +1,48 @@
+namespace cartograph.page
+
+@derive(Copy)
+pub enum Sheet { Chart, Year }
+
+pub struct Picture {
+    pub name: str
+    pub log: str
+    pub sheet: Sheet = .Chart
+    pub x: i64 = 0
+    pub y: i64 = 0
+    pub width: i64 = 150
+    pub height: i64 = 190
+}
+
+pub struct BadPicture { pub name: str }
+
+const FINISHED_YEAR: str =
+    "cowg6l1po+2pl3g4wl.....0Cg..1Doo2l3pDgg+4Gwl5Dw6pl+0Kgw..1oo2l..a3gg+4Gwl5pawo+4p56l0L..1pod3gdga5wdwww6Wol.1o3gg4pl.f.32l.0"
+
+const PICTURES: [Picture; 6] = [
+    Picture { name: "chart", log: "", width: isles.paint.WIDTH, height: isles.paint.HEIGHT },
+    Picture { name: "mail", log: "ow", x: 240, y: 90 },
+    Picture { name: "survey", log: "s", x: 135, y: 190 },
+    Picture { name: "relief", log: "bgw..1oo2l", x: 455, y: 85 },
+    Picture { name: "winter", log: "rgw..1oo2l......", x: 365 },
+    Picture { name: "clock", log: FINISHED_YEAR, sheet: .Year, x: 418, width: 190, height: 160 },
+]
+
+priv fn Picture.paint(picture: Picture) -> isles.paint.Canvas fails { isles.BadLog } {
+    let journal = isles.Journal.open(isles.LESSON_CHART, picture.log)?
+    let v = journal.voyage()
+    if picture.sheet is .Year && v.campaign is .Some(campaign) { return isles.paint.year_sheet(v, campaign) }
+    let art = isles.paint.water_chart(v.chart, v.watch)
+    art.scene(journal, isles.paint.Moment { tick: 8 })
+    art
+}
+
+pub fn Picture.to_webp(picture: Picture) -> Vec<u8> fails { BadPicture } {
+    let art = picture.paint() catch { _ => fail BadPicture { name: picture.name.clone() } }
+    let Picture { x, y, width, height, .. } = picture
+    let pixels = std.bytes.Bytes.with_capacity((4 * width * height).to_u64())
+    for row in y..y + height {
+        for at in art.offset(x, row)..art.offset(x + width, row) { pixels.push_u32_le(art.pixels[at]) }
+    }
+    let cut = image.Image { w: width.to_u32(), h: height.to_u32(), pixels: pixels.into_vec() }
+    image.webp_encode(cut) catch { _ => fail BadPicture { name: picture.name.clone() } }
+}

@@ -2,7 +2,7 @@
 run = "blood check"
 
 [tasks.lint]
-run = "blood lint isles cli wasm web"
+run = "blood lint isles cli wasm site"
 
 [tasks.test]
 run = "blood test"
@@ -19,10 +19,13 @@ run = [
     "blood build cartograph.wasm --target wasm32-unknown-unknown --emit cdylib --opt z -o build/cartograph.wasm",
 ]
 
-[tasks.game]
+[tasks.site]
 depends = ["wasm"]
-run = "blood run cartograph.page.main -- web build/cartograph.wasm build/cartograph.html"
+run = [
+    "rm -rf build/site",
+    "blood run cartograph.page.main -- site build/cartograph.wasm build/site",
+]
 
 [tasks.test-page]
-depends = ["game"]
+depends = ["site"]
 run = "node tests/page/play.mjs"

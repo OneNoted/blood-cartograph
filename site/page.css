@@ -1,0 +1,185 @@
+:root {
+    --deck: calc(100svh - 12px);
+    --chrome: 252px;
+    --foam: #8dd9ce;
+    --cream: #fff4d6;
+}
+.deck { padding-bottom: 28px }
+a { color: var(--gold); text-underline-offset: .18em; text-decoration-thickness: 1px }
+a:hover { text-decoration-thickness: 2px }
+a:focus-visible { outline: 3px solid #fe914e; outline-offset: 3px; border-radius: 3px }
+
+.story { font-size: 17px; line-height: 1.55 }
+.band {
+    position: relative;
+    padding: clamp(40px, 5vw, 68px) 0 clamp(68px, 7vw, 100px);
+    background-color: var(--water);
+}
+.band::before, .band::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 24px;
+    mask: url(shore.svg) repeat-x;
+    background-color: var(--water);
+    top: -23px;
+}
+.band::after { top: -28px; background-color: var(--edge); z-index: 0 }
+.band::before { z-index: 1 }
+.band > * { width: min(1120px, 100% - 48px); margin-inline: auto }
+.shoal { --water: #1a6272; --edge: #6fc7c4 }
+.shelf { --water: #154f61; --edge: #37838f }
+.sea { --water: #103c4e; --edge: #2d6f7f }
+.deep { --water: #0b2d3d; --edge: #225869 }
+.abyss { --water: #071f2c; --edge: #1b4759 }
+
+.story h2 {
+    font-size: clamp(29px, 3.4vw, 44px);
+    line-height: 1.1;
+    letter-spacing: -.02em;
+    color: #ffebba;
+    margin: 0 0 .5em;
+    text-wrap: balance;
+}
+.story p { max-width: 62ch; margin: 0 0 1em }
+.story h3 { display: block; border: 0; padding: 0; color: #ffebba }
+.story li { margin: 0 }
+
+.rules { display: grid; grid-template-columns: 5fr 6fr; gap: clamp(28px, 6vw, 88px); align-items: start }
+.legend { margin: 0; display: grid; font-size: 16px; line-height: 1.45 }
+.legend div { display: grid; grid-template-columns: 118px 1fr; gap: 14px; padding: 13px 0; border-top: 1px solid #ffffff2e }
+.legend div:first-child { border-top: 0; padding-top: 6px }
+.legend dt { display: flex; align-items: center; gap: 10px; font: bold 18px/1.2 var(--serif); color: #ffebba; align-self: start }
+.legend svg { width: 27px; height: 27px }
+.legend dd { margin: 2px 0 0 }
+
+.sheet {
+    color: var(--ink);
+    background: repeating-linear-gradient(88deg, #b9975708 0 1px, transparent 1px 4px) var(--paper);
+    border: 2px solid #ccaf70;
+    border-radius: 14px;
+    box-shadow: inset 0 0 0 4px #eddcac, 0 7px 0 #082b38;
+    padding: clamp(24px, 4vw, 52px);
+}
+.sheet h2 { color: #103e4a }
+.sheet a { color: #0b5f58 }
+.passage { margin: 30px 0 26px }
+.stops, .track { position: relative; --watch: calc(100% / 32) }
+.stops { height: 46px; font: bold 16px/1 var(--sans); color: #103e4a }
+.stops span { position: absolute; left: calc(var(--at) * var(--watch)); bottom: 5px }
+.stops span:nth-child(even) { bottom: 27px }
+.track { height: 34px; border-bottom: 2px solid var(--ink) }
+.track > * { position: absolute; left: calc(var(--at) * var(--watch)); width: calc(var(--for, 1) * var(--watch)); bottom: 0 }
+.track i { height: 12px; background: #d9603b; border-inline: 2px solid var(--paper) }
+.track u { height: 12px; background: radial-gradient(circle at 50% 50%, #9b8a5c 2.4px, transparent 2.8px) 0 0 / calc(100% / 5) 100% }
+.track b { height: 32px; background: #123d4c; border-radius: 5px 5px 0 0 }
+.track b svg { width: 100%; height: 100%; padding: 3px 0; display: block }
+.track s { height: 100%; background: linear-gradient(90deg, transparent, #7f9c9a59) }
+.water { display: block; width: 100%; height: 30px; fill: #2f8794; background: #cfe0cd }
+.ruler {
+    display: flex;
+    justify-content: space-between;
+    padding-top: 13px;
+    background: repeating-linear-gradient(90deg, var(--ink) 0 calc(100% / 32), #fdf6df calc(100% / 32) calc(100% / 16)) 0 0 / 100% 7px no-repeat;
+    border-top: 2px solid var(--ink);
+    font: 700 13px/1 var(--sans);
+    color: var(--soft);
+}
+.ruler span { width: 0; display: flex; justify-content: center }
+.ruler span:first-child { justify-content: start }
+.ruler span:last-child { justify-content: end }
+.sheet figcaption { margin-top: 14px; max-width: 74ch; font-size: 15px; color: var(--soft) }
+.orders { list-style: none; margin: 0 0 30px; padding: 0; display: grid; grid-template-columns: repeat(7, auto); gap: 14px 22px; font-size: 15px; line-height: 1.35 }
+.orders code { display: block; font: 700 23px/1.3 ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace; color: #b8431f; letter-spacing: .02em }
+.sheet .dare { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; max-width: none }
+.sheet .press {
+    padding: 11px 20px;
+    border-radius: 7px;
+    font-weight: 700;
+    text-decoration: none;
+    color: #fff6cd;
+    background: #11635e;
+    border: 1px solid #14474a;
+    box-shadow: inset 0 1px #34867c, 0 2px #123b44;
+}
+.sheet .press:hover { background: #157970 }
+
+.voyages {
+    list-style: none;
+    margin-top: 34px;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+}
+.voyages li { position: relative; padding-right: 22px }
+.voyages img {
+    display: block;
+    width: calc(100% + 22px);
+    height: auto;
+    aspect-ratio: 15 / 19;
+    object-fit: cover;
+    image-rendering: pixelated;
+    margin-bottom: 18px;
+}
+.voyages li:first-child img { border-radius: 12px 0 0 12px }
+.voyages li:last-child { padding-right: 0 }
+.voyages li:last-child img { width: 100%; object-fit: contain; border-radius: 0 12px 12px 0; background: #2b2a45; padding: 0 9% }
+.story .voyages h3 { font-size: 21px; margin-bottom: 6px }
+.voyages a::after { content: ""; position: absolute; inset: 0 }
+.voyages p { font-size: 15.5px; line-height: 1.42; margin: 0 }
+
+.pair-up { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 5vw, 72px); align-items: start }
+.pair-up > * { min-width: 0; margin: 0 }
+.story pre {
+    margin: 0;
+    padding: 18px 20px;
+    overflow-x: auto;
+    background: #051a26;
+    border-radius: 9px;
+    color: #cfe9e2;
+    font: 14.5px/1.6 ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
+}
+.story pre code { font: inherit }
+.story pre b { color: var(--gold); font-weight: 400 }
+.pair-up figcaption { margin-top: 14px; font-size: 15.5px; color: #b5d8d2 }
+.plain { margin: 0; padding-left: 1.1em }
+.plain li { margin-bottom: .7em; max-width: 60ch }
+.plain li::marker { color: var(--sun) }
+
+.ashore { background: #071f2c; padding: 0 0 56px; font-size: 16px; line-height: 1.6; color: #b5d8d2 }
+.ashore > * { width: min(1120px, 100% - 48px); margin: 0 auto; padding: 0 }
+.ashore ul { list-style: none; display: flex; flex-wrap: wrap; gap: 10px 32px; padding-top: 26px; margin-bottom: 18px; border-top: 1px solid #ffffff2e }
+
+@media (max-width: 1000px) {
+    .orders { grid-template-columns: repeat(2, 1fr); gap: 10px 28px }
+    .orders li { display: grid; grid-template-columns: 5.6em 1fr; align-items: baseline }
+    .orders code { font-size: 19px }
+}
+@media (max-width: 840px) {
+    :root { --deck: auto }
+    .deck { padding-bottom: 26px }
+    .rules, .pair-up { grid-template-columns: 1fr }
+    .voyages { grid-template-columns: 1fr; gap: 0 }
+    .voyages li { display: grid; grid-template-columns: 132px 1fr; grid-template-rows: auto 1fr; column-gap: 18px; min-height: 132px; padding: 0 }
+    .voyages li img, .voyages li:last-child img { grid-row: 1 / 3; width: 100%; height: 0; min-height: 100%; aspect-ratio: auto; margin: 0; border-radius: 0 }
+    .voyages li:first-child img { border-radius: 12px 12px 0 0 }
+    .voyages li:last-child img { border-radius: 0 0 12px 12px }
+    .story .voyages h3 { padding-top: 14px }
+    .voyages p { padding-bottom: 14px }
+}
+@media (max-width: 590px) {
+    .story { font-size: 16px }
+    .band > *, .ashore > * { width: calc(100% - 32px) }
+    .band > .sheet { width: calc(100% - 16px) }
+    .sheet { padding: 24px 18px }
+    .legend div { grid-template-columns: 100px 1fr }
+    .legend dt { font-size: 17px; gap: 8px }
+    .legend svg { width: 24px; height: 24px }
+    .stops { font-size: 13px }
+    .track { height: 26px }
+    .track b { height: 24px; margin-left: -4px; width: 18px; z-index: 1 }
+    .orders { grid-template-columns: 1fr }
+    .voyages li { grid-template-columns: 116px 1fr }
+    .story pre { font-size: 12.5px; padding: 14px }
+}

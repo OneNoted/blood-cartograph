@@ -1,3 +1,4 @@
+const besides = ".mast, .atlas, #charter, .chart-id"
 let playback = null
 
 function honor(v) {
@@ -58,7 +59,7 @@ function seek(index, play = false) {
 
 function review(position = state.journey.log.length) {
     dialog.close()
-    for (const part of document.querySelectorAll("header,.atlas,.chart-id")) part.inert = true
+    for (const part of document.querySelectorAll(besides)) part.inert = true
     el("ledger").innerHTML = `<div class="place"><div class="minor">Voyage replay</div>
         <h2>Chart ${state.chart}</h2><p id="step-note" aria-live="polite"></p></div>
         <div class="transport">
@@ -76,7 +77,7 @@ function review(position = state.journey.log.length) {
 
 function live() {
     playback = null
-    for (const part of document.querySelectorAll("header,.atlas,.chart-id")) part.inert = false
+    for (const part of document.querySelectorAll(besides)) part.inert = false
     target = state.port
     animation = null
     display()

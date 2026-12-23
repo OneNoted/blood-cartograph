@@ -1,0 +1,49 @@
+<section class="deck" aria-label="The game">
+    <div class="shell">
+        <div class="mast">
+            <h1><svg aria-hidden="true"><use href="#sloop"/></svg><span>Cartograph<small>Sail and trade between seven islands</small></span></h1>
+            <div class="gauges" role="group" aria-label="Ship's stores and clock" id="gauges"></div>
+            <nav aria-label="Voyage">
+                <button type="button" class="tool" data-do="undo" aria-label="Undo last order" title="Undo last order (U)">
+                    <svg aria-hidden="true"><use href="#undo"/></svg>
+                </button>
+                <button type="button" class="tool" id="sound" data-do="sound" aria-label="Sound" aria-pressed="false" title="Turn sound on (M)">
+                    <svg aria-hidden="true"><use href="#muted"/></svg>
+                </button>
+                <button type="button" class="tool" data-do="help" aria-label="How to play" title="How to play (?)">
+                    <svg aria-hidden="true"><use href="#help"/></svg>
+                </button>
+                <button type="button" class="tool" data-do="book" aria-label="Logbook" title="Logbook (J)">
+                    <svg aria-hidden="true"><use href="#book"/></svg><span>Logbook</span>
+                </button>
+            </nav>
+        </div>
+        <div class="table">
+            <section class="atlas" aria-label="The Wick Isles">
+                <div class="chart">
+                    <canvas width="640" height="384" role="img" aria-label="Live sea chart. Select a harbor by name or number."></canvas>
+                    <div id="ports" role="group" aria-label="Harbors"></div>
+                </div>
+                <div id="mission"></div>
+            </section>
+            <section class="ledger" id="ledger" aria-label="Harbor and sailing orders" tabindex="-1">
+                <div class="place">
+                    <h2>Hearth</h2>
+                    <p>You are at the quay with 18 crowns, eight meals and an empty hold. Buy oil and wick, sail to Vesper and light the first lamp.</p>
+                </div>
+                <p id="boarding">Unrolling the chart.</p>
+                <noscript><p>The game needs JavaScript and WebAssembly. Both run on your own machine.</p></noscript>
+            </section>
+        </div>
+        <div class="log">
+            <div id="news" role="status" aria-live="polite"></div>
+            <button type="button" id="charter" data-do="choose" aria-label="Choose a voyage">Choose a voyage</button>
+            <button type="button" class="chart-id" data-do="book" aria-label="Open the logbook">Chart 17</button>
+        </div>
+    </div>
+</section>
+<dialog id="dialog" aria-labelledby="dialog-title">
+    <article id="details"></article>
+    <button class="dismiss" data-do="close" type="button" aria-label="Close dialog">×</button>
+</dialog>
+<input type="file" id="import-file" accept=".wick,text/plain" aria-label="Open a save file" hidden>

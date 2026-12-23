@@ -1,5 +1,0 @@
-Package {
-    name: "cartograph.page"
-    entry: "cartograph.page.main"
-    caps: [.Env, .Fs, .Stdio]
-}
