@@ -3,15 +3,19 @@ namespace cartograph
 pub fn write_save(path: str, journal: isles.Journal) needs { std.sys.Fs } fails { std.sys.IoError } {
     let file = std.sys.Fs.open(path, .CreateNew)?
     defer std.sys.Fs.close_quiet(move file)
-    std.sys.Fs.write_all(file, journal.to_save())?
+    try { std.sys.Fs.write_all(file, journal.to_save())? } catch {
+        std.sys.IoError { kind, .. } => {
+            std.sys.Fs.remove(path)?
+            fail std.sys.IoError { kind, path: path.clone() }
+        },
+    }
 }
 
 pub fn read_save(path: str) -> isles.Journal needs { std.sys.Fs } fails { Trouble, std.sys.IoError } {
-    let stat = std.sys.Fs.stat(path)?
-    if !(stat.kind is .File) || stat.len > isles.MAX_SAVE { fail Trouble.Save(.NotASave) }
-    let text = try { std.sys.Fs.read_text(path)? } catch {
-        std.Malformed { .. } => fail Trouble.Save(.NotASave),
+    let bytes = try { std.sys.Fs.read_regular_bounded(path, isles.MAX_SAVE)? } catch {
+        std.sys.IoError { kind: .Invalid, .. } => fail Trouble.Save(.NotASave),
         error => fail error,
     }
+    let text = bytes.to_str() ?? fail Trouble.Save(.NotASave)
     try { isles.Journal.from_save(text)? } catch { why => fail Trouble.Save(why) }
 }

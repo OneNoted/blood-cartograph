@@ -81,6 +81,21 @@ test "a line without an end stops the helm" {
     }
 }
 
+layer FullDisk: std.sys.Fs needs { std.sys.Fs } {
+    fn write_all(_fd: std.os.Fd, _bytes: [u8]) fails { std.sys.IoError } {
+        fail std.sys.IoError { kind: .Other { code: 28 }, path: "" }
+    }
+    ..
+}
+
+test "a save that does not fit leaves nothing behind" {
+    provide { std.sys.MemFs, FullDisk } {
+        let seen = run("save a.wick 17 ow6l", "")?
+        assert seen.status == 1 && seen.err.starts_with("cartograph: a.wick: ")
+        assert !std.sys.Fs.exists("a.wick")?
+    }
+}
+
 test "a damaged or oversized save is refused" {
     provide { std.sys.MemFs } {
         for text in ["WICK1/17/ow6l/31708\n", "hello", ""] {
@@ -91,6 +106,8 @@ test "a damaged or oversized save is refused" {
         for _ in 0..600 { long.push("x") }
         std.sys.write_text("bad.wick", long)?
         assert run("load bad.wick", "")?.status == 2
+        std.sys.Fs.make_dir_all("folder.wick")?
+        assert run("load folder.wick", "")?.status == 1
     }
 }
 
