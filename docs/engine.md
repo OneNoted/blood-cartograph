@@ -28,7 +28,7 @@ This prints `Vesper 16`. In a browser, use `fetch` instead of `readFileSync`; [`
 | Function | Result |
 | --- | --- |
 | `guide(reply, size)` | JSON with the harbors, voyages, lessons, letters, specialists and ribbons |
-| `voyage(chart, log, length, reply, size)` | JSON with `voyage`, or `refused` with the number of the order and the reason |
+| `voyage(chart, log, length, reply, size)` | JSON with `voyage`, or `refused` with the reason and the number of the order |
 | `resume(file, length, reply, size)` | The same for the bytes of a save file |
 | `paint_water(chart, watch, pixels, count)` | The islands and the sea at that tide |
 | `paint_scene(chart, log, length, toward, frugal, tick, travel, water, count, pixels, count)` | Everything that moves, over a picture from `paint_water` |
@@ -37,7 +37,7 @@ This prints `Vesper 16`. In a browser, use `fetch` instead of `readFileSync`; [`
 | `play_event(chart, log, length, samples, count)` | The sound of the last order, 16-bit mono at 16,000 Hz |
 | `play_bar(chart, log, length, bar, samples, count)` | One of the sixteen bars of the harbor tune, 24,000 samples |
 
-The JSON functions return the length of the reply. If it is larger than `size`, the reply did not fit. Painting returns 1, or 0 for a bad log or a short buffer. Playing returns the number of samples, or 0. Only the lower 16 bits of a chart number count.
+The JSON functions return the length of the reply. If it is larger than `size`, the reply did not fit. Painting returns 1, or 0 for a bad log or a short buffer. Playing returns the number of samples, or 0. A chart number above 65535 is refused.
 
 Pixels are RGBA words, ready for `ImageData`. A picture is 640 by 384, so `count` is 245,760. `toward` is the number of the harbor whose route is marked, or 7 for none, and `frugal` picks the route that saves food. Advance `tick` about 18 times a second, and run `travel` from 0 to 256 during a crossing.
 
@@ -45,7 +45,7 @@ To see what an order would do, call `voyage` with that order added to the log. `
 
 ## From Blood
 
-The `isles` package declares `caps: []`, so it cannot touch files, network or clock.
+No function of the `isles` package has a `needs` clause, so none of them uses files, the network or the clock. The compiler checks this.
 
 ```sh
 blood pkg add https://github.com/OneNoted/blood-cartograph --branch main --path isles --name isles

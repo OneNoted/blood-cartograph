@@ -18,8 +18,8 @@ function remember() {
 
 function announce(text = "") {
     if (state.lesson && !playback) {
-        const { complete, detour, step } = state.lesson
-        const title = complete ? "First voyage complete." : detour ? "Off course. Rejoin to undo this detour." : "Next step · " + guide.lessons[step].title
+        const { step, task } = state.lesson
+        const title = task === "Done" ? "First voyage complete." : task === "Rejoin" ? "Off course. Rejoin to undo this detour." : "Next step · " + guide.lessons[step].title
         el("news").textContent = text ? text + " " + title : title
         return
     }

@@ -7,26 +7,35 @@ pub struct Reply {
 }
 
 @derive(std.Json)
-pub struct Rejection { pub order: u64 = 0, pub why: str }
+pub struct Rejection { pub order: Option<u64> = .None, pub why: str }
 
-priv fn open(chart: u32, log: [u8]) -> isles.Journal fails { isles.BadLog, std.Malformed } {
-    isles.Journal.open(isles.Chart { number: chart.to_u16() }, std.text.from_utf8_slice(log)?)?
+@derive(Copy)
+priv struct NoChart {}
+
+priv fn numbered(chart: u32) -> isles.Chart fails { NoChart } {
+    if chart > 65535 { fail NoChart {} }
+    isles.Chart { number: chart.to_u16() }
 }
 
-priv fn refuse(order: u64, why: str) -> Reply { Reply { refused: .Some(Rejection { order, why: why.clone() }) } }
+priv fn open(chart: u32, log: [u8]) -> isles.Journal fails { NoChart, isles.BadLog, std.Malformed } {
+    isles.Journal.open(numbered(chart)?, std.text.from_utf8_slice(log)?)?
+}
+
+priv fn refuse(move why: str) -> Reply { Reply { refused: .Some(Rejection { why }) } }
 
 pub fn describe(chart: u32, log: [u8]) -> Reply {
     try { Reply { voyage: .Some(open(chart, log)?.report()) } } catch {
-        isles.BadLog.Refused { order, why } => refuse(order, why.reason()),
-        isles.BadLog.TooLong => refuse(0, "too many orders"),
-        std.Malformed { .. } => refuse(0, "orders must be text"),
+        isles.BadLog.Refused { order, why } => Reply { refused: .Some(Rejection { order: .Some(order), why: why.reason() }) },
+        isles.BadLog.TooLong => refuse("${isles.BadLog.TooLong}"),
+        std.Malformed { .. } => refuse("orders must be text"),
+        NoChart {} => refuse("charts run from 0 to 65535"),
     }
 }
 
 pub fn restore(file: [u8]) -> Reply {
     try { Reply { voyage: .Some(isles.Journal.from_save(std.text.from_utf8_slice(file)?)?.report()) } } catch {
-        std.Malformed { .. } => refuse(0, "damaged save"),
-        why => refuse(0, "$why"),
+        std.Malformed { .. } => refuse("damaged save"),
+        why => refuse("$why"),
     }
 }
 
@@ -56,7 +65,8 @@ pub fn export_resume(file: [u8], mut out: [u8]) -> u32 { send(restore(file), mut
 
 @export("paint_water")
 pub fn export_paint_water(chart: u32, watch: u32, mut pixels: [u32]) -> bool {
-    show(isles.paint.water_chart(isles.Chart { number: chart.to_u16() }, watch.to_u64()), mut pixels)
+    let known = numbered(chart) ?? return false
+    show(isles.paint.water_chart(known, watch.to_u64()), mut pixels)
 }
 
 @export("paint_scene")

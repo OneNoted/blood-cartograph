@@ -1,4 +1,5 @@
-function instruction({ lesson: { step, detour, complete } }) {
+function instruction({ lesson: { step, task } }) {
+    const complete = task === "Done", detour = task === "Rejoin"
     const count = guide.lessons.length
     const page = guide.lessons[step]
     const title = complete ? "First voyage complete" : detour ? "Off the lesson route" : page.title
@@ -13,14 +14,15 @@ function instruction({ lesson: { step, detour, complete } }) {
 }
 
 function nextControl(v) {
-    if (!v.lesson || v.lesson.complete) return
-    const { key, detour, waits, step } = v.lesson
-    const query = detour ? "#mission [data-do=rejoin]" : /\d/.test(key) ? nextSail(v, harbors[key].name, ".".repeat(waits) + key) :
+    if (!v.lesson || v.lesson.task === "Done") return
+    const { step, task } = v.lesson
+    const { key, waits } = task.Next || {}
+    const query = !key ? "#mission [data-do=rejoin]" : /\d/.test(key) ? nextSail(v, harbors[key].name, ".".repeat(waits) + key) :
         target === v.port ? `#ledger [data-key="${key}"]` : "#ledger .back"
     const button = document.querySelector(query)
     button.classList.add("next-step")
     button.setAttribute("aria-current", "step")
-    if (!detour) button.title = "First voyage · " + guide.lessons[step].title
+    if (key) button.title = "First voyage · " + guide.lessons[step].title
 }
 
 function nextSail(v, port, orders) {

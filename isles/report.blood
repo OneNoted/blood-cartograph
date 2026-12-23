@@ -84,10 +84,14 @@ pub struct Front {
 pub struct Instruction {
     pub step: u64
     pub checkpoint: u64
-    pub detour: bool
-    pub complete: bool
-    pub key: str = ""
-    pub waits: u64 = 0
+    pub task: Task
+}
+
+@derive(std.Json)
+pub enum Task {
+    Next { key: str, waits: u64 }
+    Rejoin
+    Done
 }
 
 @derive(std.Json)
@@ -236,17 +240,12 @@ priv fn Voyage.fronts(v: Voyage) -> Vec<Front> {
 
 priv fn Journal.instruction(journal: Journal) -> Option<Instruction> {
     let coaching = journal.coaching()?
-    let instruction = Instruction {
-        step: coaching.step,
-        checkpoint: coaching.checkpoint,
-        detour: coaching.progress is .Detour,
-        complete: coaching.progress is .Complete,
+    let task: Task = match coaching.progress {
+        .Next { order, waits } => .Next { key: order.key(), waits },
+        .Detour => .Rejoin,
+        .Complete => .Done,
     }
-    if coaching.progress is .Next { order, waits } {
-        instruction.key = order.key()
-        instruction.waits = waits
-    }
-    .Some(instruction)
+    .Some(Instruction { step: coaching.step, checkpoint: coaching.checkpoint, task })
 }
 
 priv fn Journal.year(journal: Journal) -> Option<Year> {
