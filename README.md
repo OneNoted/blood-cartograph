@@ -12,7 +12,7 @@ You have a cutter with room for four crates, 18 crowns, eight meals and 32 watch
 
 - **Learn it by playing.** The first voyage is a lesson that outlines the next button. It takes 16 steps and ends with three burning lamps.
 - **Choose a harder one.** Search wrecks in the [Coastal survey](https://onenoted.github.io/blood-cartograph/#17/s), reach boats in distress in [Storm relief](https://onenoted.github.io/blood-cartograph/#17/b), or sail [Four seasons](https://onenoted.github.io/blood-cartograph/#17/c) with a hired crew. See [Voyages](docs/voyages.md).
-- **Send a voyage as a link.** A voyage is a chart number and one key per order. [This link](https://onenoted.github.io/blood-cartograph/#17/owg6l1o+2l3g4wl.....0) replays one that scores 252 points. At least 333 are possible on that chart.
+- **Send a voyage as a link.** A voyage is a chart number and one key per order. [This link](https://onenoted.github.io/blood-cartograph/#17/owg6l1o+2l3g4wl.....0) replays one that scores 252 points. The best mail run on that chart scores 374.
 - **Ask the pilot.** `cartograph plan 17 gannet ow6l` finds the fastest way and the one that saves food, across tides and stops.
 - **Print a chart.** `cartograph paint 17 ow6l --to gannet -o course.png` paints any position. `cartograph listen 17 b --music -o harbor.wav` writes the harbor tune.
 - **Take it with you.** The whole game is also [one HTML file](https://onenoted.github.io/blood-cartograph/offline/) that works without a connection.
@@ -84,7 +84,7 @@ The rules, the pilot, the pictures and the sounds are one library that keeps not
 | [`wasm/`](wasm/) | Nine functions for JavaScript, see [The engine](docs/engine.md) |
 | [`site/`](site/) | The web page, and the program that paints its pictures and puts it together |
 
-If you read [Blood](https://blood-lang.org), start with [`voyage.blood`](isles/voyage.blood) and [`apply.blood`](isles/apply.blood). Orders, harbors and refusals are enums, and `Voyage.apply` fails with the reason and leaves the voyage untouched. One table spells every order as a key and as words. The library declares `caps: []`, so the compiler rules out files, network and clock. Property tests compare the pilot with an exhaustive search on random charts.
+If you read [Blood](https://blood-lang.org), start with [`voyage.blood`](isles/voyage.blood) and [`apply.blood`](isles/apply.blood). Orders, harbors and refusals are enums, and `Voyage.apply` fails with the reason and leaves the voyage untouched. One table spells every order as a key and as words. A function that uses files, the network or the clock has to declare it with `needs`. The compiler checks that, and nothing in the library does. Property tests compare the pilot with an exhaustive search on random charts.
 
 With [mise](https://mise.jdx.dev), `mise run check`, `lint`, `test`, `build` and `site` do what CI does. `mise run test-page` plays every voyage in Chromium and needs Node.
 
