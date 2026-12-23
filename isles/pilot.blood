@@ -34,7 +34,7 @@ priv fn order_between(from: u64, to: u64) -> Order {
 
 pub fn Voyage.plot(v: Voyage) -> Plot {
     let horizon = if v.is_underway() { v.last_bell() - v.watch } else { 0 }
-    let plot = Plot { horizon, hops: [], stops: [Option<Stop>.None for _ in 0..berth(horizon + 1, .Hearth)] }
+    let plot = Plot { horizon, hops: [], stops: Vec.filled(berth(horizon + 1, .Hearth), .None) }
     plot.stops[berth(0, v.port)] = .Some(Stop { food: 0, link: 0 })
     for elapsed in 0..horizon {
         for from in PORTS {
@@ -87,7 +87,7 @@ priv fn orders_to(plot: Plot, end: u64) -> Vec<Order> {
 }
 
 priv fn onward_stops(plot: Plot, end: u64) -> Vec<Option<Stop>> {
-    let rest: Vec<Option<Stop>> = [Option<Stop>.None for _ in plot.stops]
+    let rest: Vec<Option<Stop>> = Vec.filled(plot.stops.len(), .None)
     rest[end] = .Some(Stop { food: 0, link: end })
     for i in 0..plot.hops.len() {
         let hop = plot.hops[plot.hops.len() - 1 - i]

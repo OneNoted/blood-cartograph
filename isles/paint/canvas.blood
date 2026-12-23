@@ -11,7 +11,7 @@ pub struct Canvas {
 }
 
 pub fn Canvas.blank(width: i64, height: i64) -> Canvas {
-    Canvas { width, height, pixels: [0u32 for _ in 0..(width * height).to_u64()] }
+    Canvas { width, height, pixels: Vec.filled((width * height).to_u64(), 0) }
 }
 
 pub fn Canvas.over(water: [u32]) -> Canvas requires water.len() == AREA {
