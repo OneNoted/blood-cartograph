@@ -97,6 +97,33 @@ test "a save that does not fit leaves nothing behind" {
     }
 }
 
+priv const KEYS: str = "0123456.ogwOGWl+fdDapCKLX"
+
+priv fn wandering(chart: isles.Chart, charter: str) -> str {
+    let v = isles.Voyage.begin(chart)
+    let log = ""
+    for i in 0..90 {
+        let key = if i < charter.len() { charter.byte(i) } else { KEYS.byte(chart.draw(20000 + i) % KEYS.len()) }
+        let .Some(order) = isles.Order.from_key(key) else { continue }
+        let after = v.clone()
+        if (try after.apply(order)) is .Err(_) || after.stage is .Adrift { continue }
+        v = after
+        log.push(order.key())
+    }
+    log
+}
+
+test "a shared log means the same voyage as in version 0.7.0" {
+    let ledgers = std.bytes.Bytes.new()
+    for number in 0..60 {
+        let chart = isles.Chart { number: (number * 1097).to_u16() }
+        for charter in ["", "s", "b", "r", "c"] {
+            ledgers.push_str(ledger_view(isles.Journal.open(chart, wandering(chart, charter))?)?)
+        }
+    }
+    assert std.enc.hex_str(std.crypto.sha256(ledgers)[..8]) == "7e890e979abbcee5"
+}
+
 test "a damaged or oversized save is refused" {
     provide { std.sys.MemFs } {
         for text in ["WICK1/17/ow6l/31708\n", "hello", ""] {
