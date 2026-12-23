@@ -21,7 +21,7 @@ const view = (Type, at, length) => new Type(engine.memory.buffer, at, length)
 
 function send(orders) {
     const bytes = typeof orders === "string" ? encoder.encode(orders) : orders
-    if (bytes.length > longestText) throw Error("Too long for a voyage")
+    if (bytes.length > longestText) throw Error("Too long for a voyage.")
     view(Uint8Array, text, longestText).set(bytes)
     return bytes.length
 }
@@ -39,7 +39,7 @@ const ports = Object.fromEntries(harbors.map(port => [port.name, port]))
 const beacons = harbors.filter(port => port.needs.length)
 
 function open({ voyage: v, refused }) {
-    if (refused) throw Object.assign(Error((refused.order ? "Order " + refused.order + " refused. " : "") + titleCase(refused.why)), refused)
+    if (refused) throw Object.assign(Error((refused.order ? "Order " + refused.order + " refused. " : "") + titleCase(refused.why) + "."), refused)
     const lit = [...v.lit, ...v.finds.filter(f => f.state === "Fitted" || f.state === "Sold").map(f => f.port)]
     const journey = v.year ? guide.campaign : v.lesson ? guide.lesson : v.charter
     const chart = Object.fromEntries(harbors.map((port, i) => [port.name, v.harbors[i]]))

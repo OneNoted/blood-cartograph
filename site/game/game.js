@@ -149,7 +149,7 @@ function logbook() {
         ${state.year ? '<button data-do="year" class="order">Read yearbook</button>' : ""}
         ${state.log !== state.journey.log ? '<button data-do="review" class="order">Replay voyage</button>' : ""}
         ${register(state)}
-        <p>${canStore ? "Progress saves in this browser when storage is available." : "Browser storage is off. Save a file before closing."}</p>
+        <p>${canStore ? "Progress is saved in this browser." : "Browser storage is off. Save a file before closing."}</p>
         <div class="pair"><button data-do="save" class="order primary">Save file</button>
         <button data-do="load" class="order">Open file</button></div>
         <button data-do="share" class="order">Copy a link to this voyage</button>
@@ -191,8 +191,8 @@ async function share() {
 }
 
 function follow(click) {
-    const [, chart, log] = location.hash.match(/^#(\d+)\/(.*)$/) || []
-    if (log === undefined) return
+    const [, chart, log] = location.hash.match(/^#(\d+)\/?(.*)$/) || []
+    if (!chart) return
     history.replaceState(null, "", location.pathname + location.search)
     if (playback) live()
     try {
@@ -322,7 +322,6 @@ try {
     if (lastSave) backup = restored(encoder.encode(lastSave)).save
 } catch {
     warning = "Could not restore a local save. Use the logbook to open or save a file."
-    canStore = false
 }
 target = state.port
 display(warning)
