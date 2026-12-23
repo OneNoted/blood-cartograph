@@ -47,7 +47,10 @@ pub enum Cartograph {
     @cli.Command(help: "Open the field notebook of a survey")
     Field { at: Position }
     @cli.Command(help: "Read the current step of the first voyage")
-    Lesson { at: Position }
+    Lesson {
+        @cli.Command(positional: true, help: "Orders so far, starting with t", default: "t")
+        log: str
+    }
     @cli.Command(help: "Tally time, trade, points and ribbons")
     Recap { at: Position }
     @cli.Command(help: "Read the yearbook of a campaign")
@@ -117,7 +120,7 @@ pub fn Cartograph.run(command: Cartograph) needs { std.sys.Stdio, std.sys.Fs } f
         .Weather { at } => show(.Weather, at)?,
         .Rescue { at } => show(.Rescue, at)?,
         .Field { at } => show(.Field, at)?,
-        .Lesson { at } => show(.Lesson, at)?,
+        .Lesson { log } => say(lesson_view(open(isles.LESSON_CHART.number, log)?)?)?,
         .Recap { at } => show(.Recap, at)?,
         .Year { at } => show(.Year, at)?,
         .Trace { at } => show(.Ledger, at)?,

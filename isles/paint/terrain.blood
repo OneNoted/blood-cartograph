@@ -3,20 +3,38 @@ namespace isles.paint
 pub fn waterline(watch: u64) -> i64 { 2 + isles.tide(watch).to_i64() * 5 }
 
 pub fn altitude(seed: u64, land: isles.Island, x: i64, y: i64) -> i64 {
-    let c = land.anchor()
     let u = (x + 128).to_u64()
     let v = (y + 96).to_u64()
-    let sway = grain(seed + 19, u, v, 14).to_i64() - 128
-    let roll = grain(seed + 53, u, v, 12).to_i64() - 128
-    let fine = grain(seed, u, v, 4).to_i64() - 128
-    let dx = x - c.x + sway / 13 + fine / 48
-    let dy = (y - c.y) * 3 / 2 + roll / 13
+    contour(land, x, y, grain(seed + 19, u, v, 14), grain(seed + 53, u, v, 12), grain(seed, u, v, 4))
+}
+
+priv struct Relief { sway: Texture, roll: Texture, fine: Texture }
+
+priv fn Relief.weave(seed: u64) -> Relief {
+    Relief {
+        sway: Texture.weave(seed + 19, 14, 768, 480),
+        roll: Texture.weave(seed + 53, 12, 768, 480),
+        fine: Texture.weave(seed, 4, 768, 480),
+    }
+}
+
+priv fn Relief.altitude(relief: Relief, land: isles.Island, x: i64, y: i64) -> i64 {
+    let u = (x + 128).to_u64()
+    let v = (y + 96).to_u64()
+    contour(land, x, y, relief.sway.at(u, v), relief.roll.at(u, v), relief.fine.at(u, v))
+}
+
+priv fn contour(land: isles.Island, x: i64, y: i64, sway: u64, roll: u64, fine: u64) -> i64 {
+    let c = land.anchor()
+    let grit = fine.to_i64() - 128
+    let dx = x - c.x + (sway.to_i64() - 128) / 13 + grit / 48
+    let dy = (y - c.y) * 3 / 2 + (roll.to_i64() - 128) / 13
     let radius = land.radius.to_i64() * 6 + 5
     let summit = 126 - 132 * (dx * dx + dy * dy) / (radius * radius)
     let ex = dx - (land.spur_x.to_i64() - land.x.to_i64()) * 8
     let ey = dy - (land.spur_y.to_i64() - land.y.to_i64()) * 9
     let spur = 77 - (ex * ex + ey * ey) / 8
-    std.num.max(summit, spur) + fine / 9
+    std.num.max(summit, spur) + grit / 9
 }
 
 priv fn reef_color(height: i64, texture: u64) -> u32 {
@@ -49,7 +67,7 @@ priv fn turf_color(port: isles.Port, height: i64, texture: u64) -> u32 {
     else { green }
 }
 
-priv fn Canvas.shore(mut art: Canvas, chart: isles.Chart, port: isles.Port, watch: u64) {
+priv fn Canvas.shore(mut art: Canvas, relief: Relief, chart: isles.Chart, port: isles.Port, watch: u64) {
     let seed = chart.number.to_u64()
     let land = chart.island(port)
     let c = land.anchor()
@@ -58,7 +76,7 @@ priv fn Canvas.shore(mut art: Canvas, chart: isles.Chart, port: isles.Port, watc
         for col in 0..169 {
             let x = c.x + col.to_i64() - 84
             if x < 0 || x >= art.width { continue }
-            let height = altitude(seed, land, x, y)
+            let height = relief.altitude(land, x, y)
             let above = height - waterline(watch)
             if above < -170 { continue }
             let texture = fleck(seed + port.index(), col, row)
@@ -99,9 +117,10 @@ priv fn Canvas.sea_stacks(mut art: Canvas, chart: isles.Chart, port: isles.Port,
 
 pub fn water_chart(chart: isles.Chart, watch: u64) -> Canvas {
     let art = Canvas.blank(WIDTH, HEIGHT)
+    let relief = Relief.weave(chart.number.to_u64())
     art.sea(chart.number.to_u64())
     for port in isles.PORTS {
-        art.shore(chart, port, watch)
+        art.shore(relief, chart, port, watch)
         art.sea_stacks(chart, port, watch)
     }
     art

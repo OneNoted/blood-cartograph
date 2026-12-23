@@ -22,7 +22,8 @@ test "each question about a voyage has an answer" {
             ("weather 17 b", "Watch   Harbor    Distress signal"),
             ("rescue 17 b", "Cheapest  "),
             ("field 17 s..1", "Drift net"),
-            ("lesson 17 towg", "go 6"),
+            ("lesson", "Buy oil"),
+            ("lesson towg", "go 6"),
             ("recap 17 owg6l1o+2l3g4wl.....0", "Home safe with 252 points."),
             ("year 17 cowg6l1po+2pl3g4wl.....0", "289 points"),
             ("trace 17 ow6l", "4,l,3,3,Vesper,16,6,0,0,0,1,2,underway"),
@@ -43,7 +44,7 @@ test "a question that makes no sense is refused with a reason" {
             ("hint 17 6161", "cartograph: voyage complete\n"),
             ("weather 17", "cartograph: choose a storm charter for weather and rescues\n"),
             ("field 17", "cartograph: a coastal survey charter is required\n"),
-            ("lesson 17 ow", "cartograph: choose the first voyage on chart 17\n"),
+            ("lesson ow", "cartograph: choose the first voyage on chart 17\n"),
             ("year 17 ow", "cartograph: start a four-season campaign first\n"),
         ]
         for (line, reason) in expected {

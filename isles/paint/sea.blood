@@ -12,13 +12,35 @@ pub fn grain(seed: u64, x: u64, y: u64, scale: u64) -> u64 {
     (top * (scale - dy) + bottom * dy) / (scale * scale)
 }
 
+pub struct Texture {
+    priv scale: u64
+    priv columns: u64
+    priv flecks: Vec<u64>
+}
+
+pub fn Texture.weave(seed: u64, scale: u64, width: u64, height: u64) -> Texture {
+    let columns = width / scale + 2
+    let rows = height / scale + 2
+    Texture { scale, columns, flecks: [fleck(seed, i % columns, i / columns) for i in 0..columns * rows] }
+}
+
+pub fn Texture.at(cloth: Texture, x: u64, y: u64) -> u64 {
+    let scale = cloth.scale
+    let corner = y / scale * cloth.columns + x / scale
+    let dx = x % scale
+    let dy = y % scale
+    let top = cloth.flecks[corner] * (scale - dx) + cloth.flecks[corner + 1] * dx
+    let bottom = cloth.flecks[corner + cloth.columns] * (scale - dx) + cloth.flecks[corner + cloth.columns + 1] * dx
+    (top * (scale - dy) + bottom * dy) / (scale * scale)
+}
+
 pub fn Canvas.sea(mut art: Canvas, seed: u64) {
-    for y in 0..HEIGHT.to_u64() {
-        for x in 0..WIDTH.to_u64() {
-            let ripples = grain(seed + 12, x, y * 4, 17)
-            let shade = grain(seed + 37, x, y * 2, 88)
+    let ripples = Texture.weave(seed + 12, 17, 640, 384 * 4)
+    let shade = Texture.weave(seed + 37, 88, 640, 384 * 2)
+    for y in 0..384 {
+        for x in 0..640 {
             let depth = (x * (640 - x) / 800 + y * (384 - y) / 320) / 2
-            let blue = (depth + shade / 3 + ripples / 8) / 7 * 7
+            let blue = (depth + shade.at(x, y * 2) / 3 + ripples.at(x, y * 4) / 8) / 7 * 7
             art.pixels[y * 640 + x] = ink(blend(0x105878, 0x269da4, blue))
         }
     }

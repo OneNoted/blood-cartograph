@@ -118,3 +118,14 @@ test "windmills, lamps and the tide hand turn full circles" {
         assert (radial(tide_hand(watch), 29).y > 0) == (isles.tide(watch) < 2)
     }
 }
+
+test "a woven texture is the same cloth as its grain" {
+    for scale in [4u64, 17, 88] {
+        let cloth = Texture.weave(29, scale, 300, 200)
+        for i in 0..200 {
+            let x = i * 37 % 301
+            let y = i * 53 % 201
+            assert cloth.at(x, y) == grain(29, x, y, scale)
+        }
+    }
+}
