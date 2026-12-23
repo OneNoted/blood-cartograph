@@ -1,0 +1,49 @@
+namespace isles
+
+pub fn Port.landmark(port: Port) -> str {
+    match port {
+        .Hearth => "Fleet headquarters",
+        .Tarn => "Oil press",
+        .Gannet => "North light",
+        .Limekiln => "Glassworks",
+        .Rime => "Ice light",
+        .Thimble => "Flax mill",
+        .Vesper => "West light",
+    }
+}
+
+pub fn Port.news(port: Port) -> str {
+    match port {
+        .Hearth => "The bell rings once per watch. At the last stroke, the mail fleet must turn back.",
+        .Tarn => "Nell presses oil from blue kelp. A single barrel can keep a lantern burning for a winter.",
+        .Gannet => "A gull dropped a stone through the lens. Keeper Orla has been flashing a tin plate ever since.",
+        .Limekiln => "Three kilns fire day and night. Sooty fingerprints mark every pane of lens glass.",
+        .Rime => "Ice in the lantern room split the glass. Pimm saved the oil in a copper kettle.",
+        .Thimble => "The spinners braid long wicks from flax. Skippers buy the offcuts to mend their sails.",
+        .Vesper => "The last pilot out used up the oil. Vesper's keeper is watching for your red pennant.",
+    }
+}
+
+pub fn Port.rescue_boat(port: Port) -> str {
+    match port {
+        .Hearth => "",
+        .Tarn => "Moth",
+        .Gannet => "Old Tern",
+        .Limekiln => "Clay Pipe",
+        .Rime => "Snow Goose",
+        .Thimble => "Darning Needle",
+        .Vesper => "Nine Lives",
+    }
+}
+
+pub fn Port.thanks(port: Port) -> str {
+    match port {
+        .Hearth => "",
+        .Tarn => "Nell towed us in with a rope of kelp. We have the bar marked now.",
+        .Gannet => "Orla spotted our torn jib from the lantern room. All three of us are safe.",
+        .Limekiln => "The kiln hands set a line of coals along the pier. Follow those on your way in.",
+        .Rime => "We made fast to the kettle hook. Pimm has soup for the next boat through.",
+        .Thimble => "We strung a new guide rope across the cut. Two tugs if you need a tow.",
+        .Vesper => "The cat came ashore first, dry as flour. We have a lamp on the breakwater now.",
+    }
+}

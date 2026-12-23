@@ -1,0 +1,131 @@
+namespace isles
+
+pub const LESSON_CHART: Chart = Chart { number: 17 }
+
+@derive(Copy, Eq)
+pub enum Stage { Moored, Sailing, Adrift }
+
+@derive(Copy, Eq, std.Json)
+pub enum Outcome { Underway, Safe, Fogbound, Adrift }
+
+@derive(Eq)
+pub struct Voyage {
+    pub chart: Chart
+    pub charter: Charter = .Mail
+    pub stage: Stage = .Moored
+    pub port: Port = .Hearth
+    pub watch: u64 = 0
+    pub crowns: u64 = 18
+    pub food: u64 = 8
+    pub cargo: Cargo = Cargo {}
+    pub visited: std.Flags<Port>
+    pub lit: std.Flags<Port>
+    pub surveyed: std.Flags<Port>
+    pub sheltered: std.Flags<Port>
+    pub gear: std.Flags<Fitting>
+    pub campaign: Option<Campaign> = .None
+}
+
+pub fn Voyage.begin(chart: Chart) -> Voyage {
+    Voyage {
+        chart,
+        visited: std.Flags.of(Port.Hearth),
+        lit: std.Flags.empty(),
+        surveyed: std.Flags.empty(),
+        sheltered: std.Flags.empty(),
+        gear: std.Flags.empty(),
+    }
+}
+
+pub fn Voyage.outcome(v: Voyage) -> Outcome {
+    if v.stage is .Adrift { return .Adrift }
+    if v.port is .Hearth && v.is_ready() && v.watch <= v.last_bell() { return .Safe }
+    if v.watch >= v.last_bell() { .Fogbound } else { .Underway }
+}
+
+pub fn Voyage.is_underway(v: Voyage) -> bool { v.outcome() is .Underway }
+
+pub fn Voyage.is_ready(v: Voyage) -> bool {
+    v.lit.count() == 3
+        && (!v.charter.surveys() || v.surveyed.count() == 3)
+        && (!v.charter.storms() || !v.sheltered.is_empty())
+}
+
+pub fn Voyage.last_bell(v: Voyage) -> u64 { v.charter.last_bell() }
+
+pub fn Voyage.employs(v: Voyage, who: Specialist) -> bool {
+    v.campaign is .Some(campaign) && campaign.crew.contains(who)
+}
+
+pub fn Voyage.hold(v: Voyage) -> u64 {
+    let crates: u64 = 4
+    if v.employs(.Carpenter) { crates += 2 }
+    if v.gear.contains(.Rack) { crates += 2 }
+    if v.campaign is .Some(campaign) && campaign.stowed { crates -= 1 }
+    crates
+}
+
+pub fn Voyage.locker(v: Voyage) -> u64 {
+    let meals: u64 = 10
+    if v.employs(.Cook) { meals += 2 }
+    if v.gear.contains(.Chest) { meals += 4 }
+    meals
+}
+
+@derive(Copy, Eq)
+pub struct Fishing { pub watches: u64, pub catch_size: u64 }
+
+pub fn Voyage.fishing(v: Voyage) -> Fishing {
+    if v.gear.contains(.Net) { Fishing { watches: 1, catch_size: 6 } }
+    else { Fishing { watches: 2, catch_size: 4 } }
+}
+
+pub fn Voyage.lighting_time(v: Voyage) -> u64 { if v.employs(.Keeper) { 0 } else { 1 } }
+
+pub fn Voyage.ask(v: Voyage, good: Good) -> u64 { v.chart.ask(v.watch, v.port, good) }
+
+pub fn Voyage.bid(v: Voyage, good: Good) -> u64 { v.chart.bid(v.watch, v.port, good) }
+
+pub fn Voyage.has_channel(v: Voyage, from: Port, to: Port) -> bool {
+    v.surveyed.contains(from) && from.channel() == .Some(to)
+        || v.surveyed.contains(to) && to.channel() == .Some(from)
+}
+
+pub fn Voyage.passage(v: Voyage, watch: u64, from: Port, to: Port) -> Option<Passage> {
+    if v.has_channel(from, to) { return .Some(Passage { duration: 2 }) }
+    let leg = v.chart.passage(watch, from, to)?
+    let blown = v.is_blown(watch, from) || v.is_blown(watch, to)
+    if from != .Hearth && to != .Hearth {
+        if blown {
+            leg.duration += 1
+            leg.rough = true
+        }
+        return .Some(leg)
+    }
+    let outer = if from is .Hearth { to } else { from }
+    if v.is_blown(watch + leg.wait, outer) {
+        let delay = leg.wait + v.weather(watch + leg.wait).left
+        leg = v.chart.passage(watch + delay, from, to)?
+        leg.wait += delay
+    }
+    leg.barred = blown
+    .Some(leg)
+}
+
+pub fn Voyage.score(v: Voyage) -> u64 {
+    if !(v.outcome() is .Safe) { return 0 }
+    let bonus: u64 = if v.campaign is .Some(campaign) && campaign.parcel() is .Delivered { 25 } else { 0 }
+    100 + (v.last_bell() - v.watch) * 10 + v.crowns * 2 + v.visited.count() * 5 + v.sheltered.count() * 20 + bonus
+}
+
+pub fn Voyage.total_score(v: Voyage) -> u64 {
+    if v.campaign is .Some(campaign) { campaign.banked + v.score() } else { v.score() }
+}
+
+pub fn Voyage.is_ashore(v: Voyage) -> bool {
+    v.campaign is .Some(campaign) && !(campaign.season is .Winter) && v.outcome() is .Safe
+}
+
+pub fn Voyage.clock_strikes(v: Voyage) -> bool {
+    v.campaign is .Some(campaign) && campaign.season is .Winter && campaign.clock.count() == 4 && v.outcome() is .Safe
+}

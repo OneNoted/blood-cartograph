@@ -1,0 +1,39 @@
+namespace isles
+
+priv fn coached(log: str) -> Coaching fails { BadLog, NotFound } { opened(log)?.coaching().get()? }
+
+test "each lesson is one order that the pilot agrees with" {
+    let log = "t"
+    for step in 0..LESSONS.len() {
+        let journal = opened(log)?
+        let coaching = journal.coaching().get()?
+        let .Next { order, waits } = coaching.progress else { fail Refusal.VoyageOver }
+        assert coaching.step == step && coaching.checkpoint == log.len()
+        if order is .Sail(port) {
+            let route = journal.voyage().plot().route(port, .Fastest).get()?
+            assert route.log.len() == waits + 1
+            log.push(route.log)
+        } else {
+            assert waits == 0
+            log.push(order.key())
+        }
+    }
+    assert log == LESSON_SCRIPT
+    let end = opened(log)?
+    assert end.coaching().get()?.progress is .Complete && end.voyage().watch == 22 && end.voyage().score() == 252
+    assert sailed(17, log[1..].clone())?.crowns == end.voyage().crowns
+}
+
+test "waiting for the tide stays inside the same lesson" {
+    assert coached("towg")? == Coaching { step: 3, checkpoint: 4, progress: .Next { order: .Sail(.Vesper), waits: 1 } }
+    assert coached("towg.")?.progress == .Next { order: .Sail(.Vesper), waits: 0 }
+    assert coached("towg.6l.1o+.2l.3g4wl..")?.progress == .Next { order: .Sail(.Hearth), waits: 3 }
+}
+
+test "a detour keeps the last checkpoint and another path to the same place rejoins" {
+    assert coached("towg.O")? == Coaching { step: 3, checkpoint: 5, progress: .Detour }
+    assert coached("t6161")?.progress is .Detour && coached("t6161")?.checkpoint == 1
+    assert coached("twog")?.step == 3 && !(coached("twog")?.progress is .Detour)
+    assert coached("towg6l1o+2l3g4wl.....0")?.progress is .Complete
+    assert opened("ow6l")?.coaching() is .None
+}

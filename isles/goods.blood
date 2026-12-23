@@ -1,0 +1,31 @@
+namespace isles
+
+@derive(Copy, Eq, std.arena.Ordinal, std.Json)
+@std.Json(rename_all: "lowercase")
+pub enum Good { Oil, Glass, Wick }
+
+pub const GOODS: [Good; 3] = [.Oil, .Glass, .Wick]
+
+pub fn Good.name(good: Good) -> str {
+    match good {
+        .Oil => "oil",
+        .Glass => "glass",
+        .Wick => "wick",
+    }
+}
+
+@derive(Copy, Eq)
+pub struct Cargo { priv crates: [u64; 3] = [0; 3] }
+
+pub fn Cargo.of(cargo: Cargo, good: Good) -> u64 { cargo.crates[good.index()] }
+
+pub fn Cargo.total(cargo: Cargo) -> u64 { cargo.crates[0] + cargo.crates[1] + cargo.crates[2] }
+
+pub fn Cargo.has(cargo: Cargo, good: Good) -> bool { cargo.of(good) > 0 }
+
+pub fn Cargo.stow(mut cargo: Cargo, good: Good) { cargo.crates[good.index()] += 1 }
+
+pub fn Cargo.unload(mut cargo: Cargo, good: Good, missing: Refusal) fails { Refusal } {
+    if !cargo.has(good) { fail missing }
+    cargo.crates[good.index()] -= 1
+}

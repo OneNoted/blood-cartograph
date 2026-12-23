@@ -1,0 +1,38 @@
+namespace isles
+
+@derive(Copy, Eq)
+pub struct Squall {
+    pub port: Port
+    pub wants: Good
+    pub distress: bool
+}
+
+@derive(Copy, Eq)
+pub struct Weather {
+    pub squall: Option<Squall> = .None
+    pub left: u64 = 0
+}
+
+pub fn Voyage.weather(v: Voyage, watch: u64) -> Weather {
+    if !v.charter.storms() { return Weather {} }
+    let phase = (watch + v.chart.draw(693) % 2) % 14
+    let left = 2 - phase % 2
+    if phase >= 12 { return Weather { left } }
+    let step: u64 = if v.chart.draw(692) % 2 == 0 { 1 } else { 5 }
+    let port = PORTS[1 + (v.chart.draw(691) + step * (phase / 2)) % 6]
+    let wants = GOODS[v.chart.draw(709 + port.index()) % 3]
+    Weather { squall: .Some(Squall { port, wants, distress: !v.sheltered.contains(port) }), left }
+}
+
+pub fn Voyage.distress(v: Voyage, watch: u64) -> Option<Squall> {
+    let squall = v.weather(watch).squall?
+    if squall.distress { .Some(squall) } else { .None }
+}
+
+pub fn Voyage.is_blown(v: Voyage, watch: u64, port: Port) -> bool {
+    v.distress(watch) is .Some(squall) && squall.port == port
+}
+
+const DAY: [u64; 16] = [92, 77, 42, 28, 23, 24, 31, 48, 76, 110, 142, 165, 177, 174, 158, 133]
+
+pub fn darkness(watch: u64) -> u64 { DAY[watch % 16] }

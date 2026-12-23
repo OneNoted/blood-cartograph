@@ -1,0 +1,165 @@
+namespace isles
+
+pub fn Voyage.apply(mut v: Voyage, order: Order) fails { Refusal } {
+    let next = v.clone()
+    next.carry_out(order)?
+    v = next
+}
+
+priv fn Voyage.carry_out(mut v: Voyage, order: Order) fails { Refusal } {
+    if v.is_ashore() {
+        if order is .Hire(who) { return v.next_season(.Some(who))? }
+        if order is .NextSeason { return v.next_season(.None)? }
+    }
+    if !v.is_underway() { fail .VoyageOver }
+    match order {
+        .Sail(to) => v.sail(to)?,
+        .Wait => v.watch += 1,
+        .Buy(good) => v.buy(good)?,
+        .Sell(good) => v.sell(good)?,
+        .Light => v.light()?,
+        .Provision => v.provision()?,
+        .Fish => v.fish()?,
+        .Fit => v.fit()?,
+        .Salvage => v.salvage()?,
+        .Aid => v.aid()?,
+        .Parcel => v.carry_parcel()?,
+        .Choose(charter) => v.choose(charter)?,
+        .Campaign => {
+            v.choose(.Mail)?
+            v.campaign = .Some(Campaign.begin())
+        },
+        .Hire(_) | .NextSeason => fail .NotAshore,
+    }
+    if v.stage is .Moored { v.stage = .Sailing }
+}
+
+priv fn Voyage.choose(mut v: Voyage, charter: Charter) fails { Refusal } {
+    if !(v.stage is .Moored) { fail .AlreadyDeparted }
+    if charter is .Lesson && v.chart != LESSON_CHART { fail .LessonChart }
+    v.charter = charter
+}
+
+priv fn Voyage.sail(mut v: Voyage, to: Port) fails { Refusal } {
+    let leg = v.passage(v.watch, v.port, to) ?? fail .NoLane
+    if leg.barred { fail .SquallOnTheBar }
+    if leg.wait > 0 { fail .TooShallow }
+    if leg.duration > v.food {
+        v.watch += v.food + 1
+        v.food = 0
+        v.stage = .Adrift
+        return
+    }
+    v.watch += leg.duration
+    v.food -= leg.duration
+    v.visited.insert(to)
+    v.port = to
+}
+
+priv fn Voyage.pay(mut v: Voyage, price: u64) fails { Refusal } {
+    if price > v.crowns { fail .TooFewCrowns }
+    v.crowns -= price
+}
+
+priv fn Voyage.buy(mut v: Voyage, good: Good) fails { Refusal } {
+    if v.cargo.total() >= v.hold() { fail .HoldFull }
+    v.pay(v.ask(good))?
+    v.cargo.stow(good)
+}
+
+priv fn Voyage.sell(mut v: Voyage, good: Good) fails { Refusal } {
+    v.cargo.unload(good, .NoneAboard)?
+    v.crowns += v.bid(good)
+}
+
+priv fn Voyage.light(mut v: Voyage) fails { Refusal } {
+    let .Burns(first, second) = v.port.trade() else { fail .NoBeacon }
+    if !v.lit.insert(v.port) { fail .AlreadyLit }
+    v.cargo.unload(first, .MissingSupplies)?
+    v.cargo.unload(second, .MissingSupplies)?
+    v.crowns += 8
+    v.watch += v.lighting_time()
+}
+
+priv fn Voyage.provision(mut v: Voyage) fails { Refusal } {
+    if v.food >= v.locker() { fail .LockerFull }
+    v.pay(4)?
+    v.food = std.num.min(v.food + 6, v.locker())
+}
+
+priv fn Voyage.fish(mut v: Voyage) fails { Refusal } {
+    if v.food >= v.locker() { fail .LockerFull }
+    let trip = v.fishing()
+    v.watch += trip.watches
+    v.food = std.num.min(v.food + trip.catch_size, v.locker())
+}
+
+priv fn Voyage.search_wreck(mut v: Voyage) -> Fitting fails { Refusal } {
+    if !v.charter.surveys() { fail .NoSurvey }
+    let part = v.chart.wreck(v.port) ?? fail .NoReef
+    if !v.surveyed.insert(v.port) { fail .AlreadySurveyed }
+    part
+}
+
+priv fn Voyage.fit(mut v: Voyage) fails { Refusal } {
+    let part = v.search_wreck()?
+    v.cargo.unload(v.port.product() ?? fail .NoReef, .NeedsProduce)?
+    v.gear.insert(part)
+    if part is .Chest { v.food = v.locker() }
+    v.watch += 1
+}
+
+priv fn Voyage.salvage(mut v: Voyage) fails { Refusal } {
+    v.search_wreck()?
+    v.crowns += 6
+    v.watch += 2
+}
+
+priv fn Voyage.aid(mut v: Voyage) fails { Refusal } {
+    let squall = v.weather(v.watch).squall ?? fail .NoDistress
+    if squall.port != v.port { fail .NoDistress }
+    if !squall.distress { fail .CrewSafe }
+    v.cargo.unload(squall.wants, .NeedsRelief)?
+    if v.food == 0 { fail .NeedsMeal }
+    v.sheltered.insert(v.port)
+    v.food -= 1
+    v.crowns += 8
+}
+
+priv fn Voyage.carry_parcel(mut v: Voyage) fails { Refusal } {
+    let campaign = v.campaign ?? fail .NoCampaign
+    let errand = v.chart.errand(campaign.season)
+    match campaign.parcel() {
+        .Waiting => {
+            if v.port != errand.pickup { fail .WrongQuay }
+            if v.cargo.total() >= v.hold() { fail .HoldFull }
+            campaign.stowed = true
+        },
+        .Aboard => {
+            if v.port != errand.drop { fail .WrongQuay }
+            campaign.stowed = false
+            campaign.clock.insert(campaign.season)
+            v.crowns += 6
+        },
+        .Delivered => fail .CaseDelivered,
+    }
+    v.campaign = .Some(campaign)
+}
+
+priv fn Voyage.next_season(mut v: Voyage, hire: Option<Specialist>) fails { Refusal } {
+    let campaign = v.campaign ?? fail .NotAshore
+    campaign.season = campaign.season.next() ?? fail .NotAshore
+    campaign.banked = v.total_score()
+    campaign.stowed = false
+    if hire is .Some(who) {
+        if !campaign.crew.insert(who) { fail .AlreadyHired }
+        v.pay(who.wages())?
+    }
+    let savings = std.num.min(v.crowns / 2, 8)
+    v = Voyage.begin(v.chart)
+    v.stage = .Sailing
+    v.charter = campaign.season.charter()
+    v.crowns += savings
+    v.campaign = .Some(campaign)
+    if campaign.crew.contains(.Cook) { v.food = v.locker() }
+}

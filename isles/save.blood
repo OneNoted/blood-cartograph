@@ -1,0 +1,39 @@
+namespace isles
+
+pub const MAX_SAVE: u64 = 544
+
+@derive(Copy)
+pub enum BadSave {
+    NotASave
+    Damaged
+    Log(BadLog)
+}
+
+impl std.Show for BadSave {
+    fn show(bad: BadSave, mut s: str) {
+        match bad {
+            .NotASave => s.push("expected a WICK1 save"),
+            .Damaged => s.push("damaged save"),
+            .Log(why) => s.push("$why"),
+        }
+    }
+}
+
+pub fn Journal.to_save(journal: Journal) -> str { seal(journal.voyage().chart, journal.log) }
+
+pub fn Journal.from_save(text: str) -> Journal fails { BadSave } {
+    if !text.starts_with("WICK1/") { fail .NotASave }
+    let parts = text.split("/")
+    if parts.len() != 4 { fail .Damaged }
+    let number = std.num.parse_u64(parts[1]) ?? fail .Damaged
+    let chart = Chart { number: number.to_u16() }
+    if seal(chart, parts[2]) != text { fail .Damaged }
+    try { Journal.open(chart, parts[2])? } catch { why => fail .Log(why) }
+}
+
+pub fn seal(chart: Chart, log: str) -> str {
+    let body = "WICK1/${chart.number}/$log"
+    let tally: u64 = 0
+    for i in 0..body.len() { tally = (tally * 31 + body.byte(i).to_u64()) % 65521 }
+    "$body/$tally\n"
+}

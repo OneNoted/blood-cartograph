@@ -1,0 +1,93 @@
+namespace isles
+
+@derive(std.Json)
+pub struct Guide {
+    pub goods: Vec<Good>
+    pub ports: Vec<Harbor>
+    pub charters: Vec<Brief>
+    pub campaign: Brief
+    pub lesson: Brief
+    pub lessons: Vec<Lesson>
+    pub specialists: Vec<Offer>
+    pub letters: Vec<Letter>
+    pub ribbons: Vec<Award>
+    pub opening: str
+    pub ending: str
+}
+
+@derive(std.Json)
+pub struct Harbor {
+    pub name: Port
+    pub landmark: str
+    pub news: str
+    pub boat: str
+    pub thanks: str
+    pub product: Option<Good>
+    pub needs: Vec<Good>
+    pub channel: Option<Port>
+}
+
+@derive(std.Json)
+pub struct Offer {
+    pub role: Specialist
+    pub name: str
+    pub trade: str
+    pub effect: str
+    pub key: str
+    pub wages: u64
+}
+
+@derive(std.Json)
+pub struct Letter {
+    pub season: Season
+    pub charter: str
+    pub part: str
+    pub body: str
+}
+
+@derive(std.Json)
+pub struct Award { pub name: str, pub goal: str }
+
+pub fn guide() -> Guide {
+    Guide {
+        goods: [good for good in GOODS],
+        ports: [port.harbor() for port in PORTS],
+        charters: [season.charter().summary() for season in SEASONS],
+        campaign: Brief { name: CAMPAIGN_NAME.clone(), brief: CAMPAIGN_BRIEF.clone(), log: Order.Campaign.key() },
+        lesson: Charter.Lesson.summary(),
+        lessons: [lesson.clone() for lesson in LESSONS],
+        specialists: [who.offer() for who in SPECIALISTS],
+        letters: [season.summary() for season in SEASONS],
+        ribbons: [Award { name: ribbon.name(), goal: ribbon.goal() } for ribbon in RIBBONS],
+        opening: WRECK_OPENING.clone(),
+        ending: WRECK_ENDING.clone(),
+    }
+}
+
+priv fn Port.harbor(port: Port) -> Harbor {
+    Harbor {
+        name: port,
+        landmark: port.landmark(),
+        news: port.news(),
+        boat: port.rescue_boat(),
+        thanks: port.thanks(),
+        product: port.product(),
+        needs: if port.trade() is .Burns(first, second) { [first, second] } else { [] },
+        channel: port.channel(),
+    }
+}
+
+priv fn Specialist.offer(who: Specialist) -> Offer {
+    Offer {
+        role: who,
+        name: who.name(),
+        trade: who.trade(),
+        effect: who.effect(),
+        key: Order.Hire(who).key(),
+        wages: who.wages(),
+    }
+}
+
+priv fn Season.summary(season: Season) -> Letter {
+    Letter { season, charter: season.charter().name(), part: season.clock_part(), body: season.letter() }
+}

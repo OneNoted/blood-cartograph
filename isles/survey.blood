@@ -1,0 +1,43 @@
+namespace isles
+
+@derive(Copy, Eq, std.Json)
+pub enum FindState { Unseen, Found, Fitted, Sold }
+
+@derive(Copy, Eq)
+pub struct Find { pub state: FindState, pub part: Fitting }
+
+pub fn Voyage.find_at(v: Voyage, reef: Port) -> Option<Find> {
+    if !v.charter.surveys() { return .None }
+    let part = v.chart.wreck(reef)?
+    let state: FindState = if !v.visited.contains(reef) { .Unseen }
+        else if !v.surveyed.contains(reef) { .Found }
+        else if v.gear.contains(part) { .Fitted }
+        else { .Sold }
+    .Some(Find { state, part })
+}
+
+@derive(std.Json)
+pub struct Quote {
+    pub log: str
+    pub cost: u64
+    pub earned: u64
+    pub watches: u64
+}
+
+pub fn Voyage.quote(v: Voyage, orders: Vec<Order>) -> Quote fails { Refusal } {
+    let after = v.clone()
+    for order in orders { after.apply(order)? }
+    Quote {
+        log: to_log(orders),
+        cost: v.crowns.saturating_sub(after.crowns),
+        earned: after.crowns.saturating_sub(v.crowns),
+        watches: after.watch - v.watch,
+    }
+}
+
+pub fn Voyage.quote_fitting(v: Voyage) -> Quote fails { Refusal } {
+    try { v.quote([.Fit])? } catch {
+        Refusal.NeedsProduce => v.quote([.Buy(v.port.product() ?? fail .NoReef), .Fit])?,
+        why => fail why,
+    }
+}

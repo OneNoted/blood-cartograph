@@ -1,0 +1,75 @@
+namespace isles
+
+@derive(Copy, Eq, std.BitFlags, std.arena.Ordinal, std.Json, cli.Value)
+pub enum Port {
+    @cli.Value(alias: "0")
+    Hearth
+    @cli.Value(alias: "1")
+    Tarn
+    @cli.Value(alias: "2")
+    Gannet
+    @cli.Value(alias: "3")
+    Limekiln
+    @cli.Value(alias: "4")
+    Rime
+    @cli.Value(alias: "5")
+    Thimble
+    @cli.Value(alias: "6")
+    Vesper
+}
+
+pub const PORTS: [Port; 7] = [.Hearth, .Tarn, .Gannet, .Limekiln, .Rime, .Thimble, .Vesper]
+pub const BEACONS: [Port; 3] = [.Gannet, .Rime, .Vesper]
+pub const REEFS: [Port; 3] = [.Tarn, .Limekiln, .Thimble]
+
+@derive(Copy, Eq)
+pub enum Trade {
+    Headquarters
+    Produces(Good)
+    Burns(Good, Good)
+}
+
+pub fn Port.name(port: Port) -> str {
+    match port {
+        .Hearth => "Hearth",
+        .Tarn => "Tarn",
+        .Gannet => "Gannet",
+        .Limekiln => "Limekiln",
+        .Rime => "Rime",
+        .Thimble => "Thimble",
+        .Vesper => "Vesper",
+    }
+}
+
+pub fn Port.trade(port: Port) -> Trade {
+    match port {
+        .Hearth => .Headquarters,
+        .Tarn => .Produces(.Oil),
+        .Limekiln => .Produces(.Glass),
+        .Thimble => .Produces(.Wick),
+        .Gannet => .Burns(.Oil, .Glass),
+        .Rime => .Burns(.Glass, .Wick),
+        .Vesper => .Burns(.Wick, .Oil),
+    }
+}
+
+pub fn Port.product(port: Port) -> Option<Good> {
+    if port.trade() is .Produces(good) { .Some(good) } else { .None }
+}
+
+pub fn Port.is_beacon(port: Port) -> bool { port.trade() is .Burns(_, _) }
+
+pub fn Port.channel(port: Port) -> Option<Port> {
+    match port {
+        .Tarn => .Some(.Limekiln),
+        .Limekiln => .Some(.Thimble),
+        .Thimble => .Some(.Tarn),
+        _ => .None,
+    }
+}
+
+pub fn producer(good: Good) -> Port { REEFS[good.index()] }
+
+pub fn Port.supplies(port: Port) -> str {
+    if port.trade() is .Burns(first, second) { "${first.name()} + ${second.name()}" } else { "" }
+}

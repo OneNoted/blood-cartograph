@@ -1,0 +1,106 @@
+namespace isles
+
+test "a campaign begins with the spring mail and keeps its chart" {
+    let v = sailed(17, "c")?
+    let campaign = v.campaign.get()?
+    assert campaign.season is .Spring && v.charter is .Mail && v.chart.number == 17
+    assert campaign.crew.is_empty() && campaign.banked == 0 && v.crowns == 18 && v.is_underway()
+    assert refusal(v, .Hire(.Carpenter)) == .Some(.NotAshore)
+    assert refusal(v, .Campaign) == .Some(.AlreadyDeparted) && refusal(v, .Choose(.Relief)) == .Some(.AlreadyDeparted)
+    let outsider = sailed(17, MAIL_RUN)?
+    assert !outsider.is_ashore() && refusal(outsider, .NextSeason) == .Some(.VoyageOver)
+}
+
+test "shore leave banks the score and resets the season" {
+    let v = sailed(17, PLAIN_YEAR[..22])?
+    assert v.is_ashore() && v.total_score() == 252 && refusal(v, .Sail(.Hearth)) == .Some(.VoyageOver)
+    let thrifty = v.clone()
+    thrifty.apply(.NextSeason)?
+    assert thrifty.crowns == 23 && thrifty.campaign.get()?.crew.is_empty()
+    v.apply(.Hire(.Carpenter))?
+    assert v.campaign.get()?.season is .Summer && v.charter is .Survey && v.hold() == 6 && v.crowns == 20
+    assert v.campaign.get()?.banked == 252 && v.total_score() == 252 && !v.is_ashore()
+    assert v.port is .Hearth && v.watch == 0 && v.lit.is_empty() && v.visited.count() == 1 && v.food == 8
+    assert refusal(v, .Choose(.Survey)) == .Some(.AlreadyDeparted)
+}
+
+test "only new and affordable specialists join" {
+    let v = sailed(17, PLAIN_YEAR[..48])?
+    assert v.is_ashore() && v.charter is .Survey
+    assert refusal(v, .Hire(.Carpenter)) == .Some(.AlreadyHired)
+    v.crowns = 7
+    assert refusal(v, .Hire(.Cook)) == .Some(.TooFewCrowns) && refusal(v, .Hire(.Keeper)) == .Some(.TooFewCrowns)
+    v.apply(.NextSeason)?
+    assert v.crowns == 21 && v.surveyed.is_empty() && v.charter is .Relief && v.employs(.Carpenter)
+}
+
+test "specialists add to reef fittings" {
+    let cook = sailed(17, "${PLAIN_YEAR[..22]}K")?
+    assert cook.food == 12 && cook.locker() == 12
+    cook.gear.insert(.Chest)
+    assert cook.locker() == 16 && cook.hold() == 4
+    let keeper = sailed(17, "${PLAIN_YEAR[..22]}Low6")?
+    let watch = keeper.watch
+    keeper.apply(.Light)?
+    assert keeper.watch == watch && keeper.lit.contains(.Vesper)
+    let carpenter = sailed(17, "${PLAIN_YEAR[..22]}C..1od3gd5wd")?
+    assert carpenter.hold() == 8 && carpenter.locker() == 14
+}
+
+test "savings are capped and the year ends after winter" {
+    let v = sailed(17, PLAIN_YEAR[..22])?
+    v.crowns = 400
+    v.apply(.Hire(.Cook))?
+    assert v.crowns == 26 && refusal(v, .NextSeason) == .Some(.NotAshore)
+    let lost = sailed(17, "${PLAIN_YEAR[..22]}C................................")?
+    assert lost.outcome() is .Fogbound && lost.total_score() == 252 && refusal(lost, .Hire(.Cook)) == .Some(.VoyageOver)
+    let year = sailed(17, PLAIN_YEAR)?
+    assert year.outcome() is .Safe && !year.is_ashore() && year.total_score() == 1053 && !year.clock_strikes()
+    assert refusal(year, .NextSeason) == .Some(.VoyageOver)
+}
+
+test "every season sends its case from another workshop to another light" {
+    for number in [0u16, 17, 83, 65535] {
+        let chart = Chart { number }
+        let errands: Vec<Errand> = []
+        let workshops: std.Flags<Port> = std.Flags.empty()
+        let lights: std.Flags<Port> = std.Flags.empty()
+        for season in SEASONS {
+            let errand = chart.errand(season)
+            assert errand.pickup.product() is .Some(_) && errand.drop.is_beacon() && !errands.contains(errand)
+            if !(season is .Winter) {
+                workshops.insert(errand.pickup)
+                lights.insert(errand.drop)
+            }
+            errands.push(errand)
+        }
+        assert workshops.count() == 3 && lights.count() == 3
+    }
+}
+
+test "a sealed case takes one slot and pays once" {
+    let v = sailed(17, "c..1oooo")?
+    assert refusal(v, .Parcel) == .Some(.HoldFull)
+    v.apply(.Sell(.Oil))?
+    v.apply(.Parcel)?
+    assert v.campaign.get()?.parcel() is .Aboard && v.hold() == 3 && refusal(v, .Buy(.Oil)) == .Some(.HoldFull)
+    assert refusal(v, .Parcel) == .Some(.WrongQuay)
+    v.apply(.Sail(.Gannet))?
+    let crowns = v.crowns
+    v.apply(.Parcel)?
+    assert v.campaign.get()?.parcel() is .Delivered && v.crowns == crowns + 6 && v.hold() == 4
+    assert refusal(v, .Parcel) == .Some(.CaseDelivered)
+    assert refusal(sailed(17, "")?, .Parcel) == .Some(.NoCampaign)
+}
+
+test "the clock strikes only when the winter fleet is home" {
+    assert sailed(17, SPRING)?.total_score() == 289
+    let year = sailed(17, CLOCK_YEAR)?
+    assert year.clock_strikes() && year.total_score() == 1149
+    let nearly = sailed(17, CLOCK_YEAR[..CLOCK_YEAR.len() - 1])?
+    assert nearly.campaign.get()?.clock.is_all() && !nearly.clock_strikes()
+    nearly.apply(.Sail(.Hearth))?
+    assert nearly.clock_strikes()
+    let overdue = sailed(17, "${AUTUMN}L................................")?
+    assert overdue.campaign.get()?.clock.count() == 3 && !overdue.clock_strikes()
+}

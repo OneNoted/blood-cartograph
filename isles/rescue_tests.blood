@@ -1,0 +1,108 @@
+namespace isles
+
+priv fn answers(v: Voyage, plan: Rescue) -> bool {
+    let after = v.clone()
+    for order in orders_in(plan.log) { if (try after.apply(order)) is .Err(_) { return false } }
+    plan.log.ends_with("a") && after.port == plan.port && after.sheltered.contains(plan.port)
+        && after.watch == v.watch + plan.elapsed && after.food + plan.food == v.food
+        && after.crowns + plan.price() == v.crowns + 8 && after.is_underway()
+}
+
+test "an active call can be answered from the hold" {
+    let v = sailed(17, "bgw..1oo2l..")?
+    let plans = v.rescues().get()?
+    assert plans.fastest.log == "a" && plans.cheapest.log == "a"
+    assert plans.fastest.food == 1 && plans.fastest.price() == 0 && plans.fastest.port is .Gannet
+}
+
+test "a rescue saves a meal, minds the purse and never trades through a full hold" {
+    let v = sailed(17, "bg..1oo2l..")?
+    v.food = 1
+    v.crowns = 7
+    let now = v.rescues().get()?.fastest.clone()
+    assert now.log == "wa" && now.price() == 7 && answers(v, now)
+    v.crowns = 0
+    assert v.rescues() is .None
+    v.crowns = 100
+    for _ in 0..3 { v.cargo.stow(.Glass) }
+    assert v.rescues() is .None
+    v.cargo = Cargo {}
+    v.cargo.stow(.Wick)
+    v.food = 0
+    assert v.rescues() is .None
+}
+
+test "the fastest and the cheapest answer may shop in different ports" {
+    let plans = sailed(17, "b")?.rescues().get()?
+    assert plans.fastest.port is .Rime && plans.fastest.elapsed == 5 && plans.fastest.price() == 5
+    assert plans.cheapest.port is .Limekiln && plans.cheapest.elapsed == 6
+    assert plans.cheapest.purchase == .Some(Purchase { port: .Limekiln, watch: 6, price: 2 })
+    let later = sailed(17, "bgw..1oo2l..a")?.rescues().get()?
+    assert later.fastest.log == "0g1a" && later.fastest.food == 4
+    assert later.fastest.purchase == .Some(Purchase { port: .Hearth, watch: 9, price: 5 })
+    assert later.cheapest.price() == 0 && later.cheapest.wants is .Oil
+}
+
+test "there is no rescue on a mail run, after a loss or at the last bell" {
+    for log in ["", "b..6161", "b........................."] { assert sailed(17, log)?.rescues() is .None }
+}
+
+@derive(Copy, Eq, Show)
+priv struct Cost { elapsed: u64, price: u64, food: u64 }
+
+priv fn quicker(a: Cost, b: Cost) -> bool {
+    if a.elapsed != b.elapsed { return a.elapsed < b.elapsed }
+    a.price < b.price || a.price == b.price && a.food < b.food
+}
+
+priv fn cheaper(a: Cost, b: Cost) -> bool {
+    if a.price != b.price { return a.price < b.price }
+    a.elapsed < b.elapsed || a.elapsed == b.elapsed && a.food < b.food
+}
+
+priv struct Attempt { now: Voyage, bought: str = "" }
+
+priv fn search_rescue(v: Voyage, better: (Cost, Cost) -> bool) -> Option<Cost> {
+    let best: Option<Cost> = .None
+    let seen: Set<str> = Set.new()
+    let open: Vec<Attempt> = [Attempt { now: v.clone() }]
+    while (try open.pop()).ok() is .Some(attempt) {
+        let now = attempt.now
+        let place = "${now.watch}/${now.port.index()}/${now.food}/${now.crowns}/${attempt.bought}"
+        if !now.is_underway() || !seen.insert(place) { continue }
+        let after = now.clone()
+        if (try after.apply(.Aid)) is .Ok(_) {
+            let cost = Cost { elapsed: now.watch - v.watch, price: v.crowns - now.crowns, food: v.food - after.food }
+            if best is .None || best is .Some(known) && better(cost, known) { best = .Some(cost) }
+        }
+        let choices: Vec<Order> = [.Wait]
+        for port in PORTS { choices.push(.Sail(port)) }
+        if attempt.bought.is_empty() { for good in GOODS { if !v.cargo.has(good) { choices.push(.Buy(good)) } } }
+        for order in choices {
+            let next = now.clone()
+            if (try next.apply(order)) is .Err(_) { continue }
+            open.push(Attempt { now: next, bought: if order is .Buy(good) { good.name() } else { attempt.bought.clone() } })
+        }
+    }
+    best
+}
+
+test "both answers are as good as an exhaustive search" {
+    let calls = [
+        (17u16, "b..1oooo"), (17, "bgw..1g"), (17, "bgw..1oo2l.."), (17, "bgw..1oo2l..a"),
+        (17, "r..1od"), (17, "r..1od3gd"), (17, "r..1od3gdga5wd"),
+        (0, "b"), (1, "r..."), (8, "b"), (42, "b"), (91, "r..."), (256, "b"), (3574, "r..."), (65535, "b"),
+    ]
+    for (number, log) in calls {
+        let v = sailed(number, log)?
+        let plans = v.rescues().get()?
+        let found = search_rescue(v, { a, b => quicker(a, b) })
+        assert found == .Some(plans.fastest.cost()) && answers(v, plans.fastest)
+        let thrifty = search_rescue(v, { a, b => cheaper(a, b) })
+        assert thrifty == .Some(plans.cheapest.cost()) && answers(v, plans.cheapest)
+    }
+}
+
+priv fn Rescue.cost(plan: Rescue) -> Cost {
+    Cost { elapsed: plan.elapsed, price: plan.price(), food: plan.food }
+}

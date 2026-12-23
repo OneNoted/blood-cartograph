@@ -1,0 +1,135 @@
+namespace isles
+
+priv fn route_to(v: Voyage, to: Port, goal: Goal) -> Route fails { NotFound } { v.plot().route(to, goal).get()? }
+
+test "a detour at low water can beat the next direct crossing" {
+    let v = sailed(8, "")?
+    let fastest = route_to(v, .Rime, .Fastest)?
+    let frugal = route_to(v, .Rime, .LeastFood)?
+    assert fastest.log == "34" && fastest.elapsed == 3 && fastest.food == 3
+    assert frugal.log == "...4" && frugal.elapsed == 4 && frugal.food == 1
+}
+
+test "the pilot never strands the crew" {
+    let v = sailed(8, "")?
+    v.food = 2
+    assert route_to(v, .Rime, .Fastest)?.log == "...4"
+    v.food = 0
+    assert v.plot().route(.Rime, .LeastFood) is .None
+}
+
+test "staying in port is a route and running out of time is not" {
+    let v = sailed(17, "")?
+    assert route_to(v, .Hearth, .Fastest)?.log == ""
+    v.watch = 31
+    assert v.plot().route(.Tarn, .Fastest) is .None
+    let lost = sailed(17, "6161")?
+    assert lost.plot().route(.Tarn, .Fastest) is .None
+}
+
+test "a voyage that would end at Hearth is routed around it" {
+    let v = sailed(17, "6")?
+    assert route_to(v, .Gannet, .Fastest)?.log == "02"
+    v.lit = std.Flags.of(Port.Gannet).with(.Rime).with(.Vesper)
+    assert !route_to(v, .Gannet, .Fastest)?.log.starts_with("0")
+    v.watch = 31
+    assert v.plot().route(.Hearth, .Fastest) is .Some(_)
+    v.lit = std.Flags.empty()
+    assert v.plot().route(.Hearth, .Fastest) is .None
+}
+
+test "the pilot and the market use a surveyed channel" {
+    let v = sailed(17, "s..1D")?
+    v.food = 2
+    let route = route_to(v, .Limekiln, .Fastest)?
+    assert route.log == "3" && route.elapsed == 2 && route.food == 2
+    assert v.departure(.Limekiln, 5) == .Sails(2)
+    v.watch = 30
+    assert v.plot().route(.Limekiln, .Fastest) is .None
+}
+
+@derive(Copy, Eq, Show)
+priv struct Arrival { elapsed: u64, food: u64 }
+
+priv fn search(v: Voyage, to: Port, goal: Goal) -> Option<Arrival> {
+    let best: Option<Arrival> = .None
+    let seen: Set<(u64, u64, u64)> = Set.new()
+    let open: Vec<(u64, u64, Port)> = [(0, 0, v.port)]
+    while (try open.pop()).ok() is .Some((elapsed, food, port)) {
+        if !v.is_underway() || !seen.insert((elapsed, food, port.index())) { continue }
+        if port == to && (best is .None || best is .Some(known) && beats(Arrival { elapsed, food }, known, goal)) {
+            best = .Some(Arrival { elapsed, food })
+        }
+        if port is .Hearth && v.is_ready() || v.watch + elapsed >= v.last_bell() { continue }
+        let probe = v.clone()
+        probe.watch += elapsed
+        probe.food -= food
+        probe.port = port
+        for next in PORTS {
+            let after = probe.clone()
+            if (try after.apply(.Sail(next))) is .Err(_) || after.stage is .Adrift { continue }
+            if after.outcome() is .Fogbound { continue }
+            open.push((after.watch - v.watch, v.food - after.food, next))
+        }
+        if v.watch + elapsed + 1 < v.last_bell() { open.push((elapsed + 1, food, port)) }
+    }
+    best
+}
+
+priv fn beats(a: Arrival, b: Arrival, goal: Goal) -> bool {
+    match goal {
+        .Fastest => a.elapsed < b.elapsed || a.elapsed == b.elapsed && a.food < b.food,
+        .LeastFood => a.food < b.food || a.food == b.food && a.elapsed < b.elapsed,
+    }
+}
+
+priv fn drawn_voyage(mut t: std.Tape) -> Voyage {
+    let v = Voyage.begin(Chart { number: t.pick(65536).to_u16() })
+    let opening: [Order; 5] = [.Wait, .Choose(.Survey), .Choose(.Relief), .Choose(.Winter), .Campaign]
+    let _ = try v.apply(opening[t.pick(5)])
+    for _ in 0..t.pick(30) {
+        let spelling = SPELLINGS[t.pick(SPELLINGS.len())]
+        let after = v.clone()
+        if (try after.apply(spelling.order)) is .Ok(_) && after.is_underway() { v = after }
+    }
+    v
+}
+
+test "every proposed route is as good as an exhaustive search and arrives as promised" {
+    verify.property(trials: 60, name: "pilot") { mut t =>
+        let v = drawn_voyage(mut t)
+        let to = PORTS[t.pick(7)]
+        let goal: Goal = if t.bool() { .Fastest } else { .LeastFood }
+        let route = v.plot().route(to, goal)
+        let expected = search(v, to, goal)
+        match route {
+            .None => expected is .None,
+            .Some(r) => expected == .Some(Arrival { elapsed: r.elapsed, food: r.food }) && arrives(v, r, to),
+        }
+    }
+}
+
+priv fn arrives(v: Voyage, route: Route, to: Port) -> bool {
+    let after = v.clone()
+    for order in orders_in(route.log) { if (try after.apply(order)) is .Err(_) { return false } }
+    after.port == to && after.watch == v.watch + route.elapsed && after.food + route.food == v.food
+        && !(after.stage is .Adrift)
+}
+
+test "refused orders change nothing and accepted logs survive a save" {
+    verify.property(trials: 200, name: "orders") { mut t =>
+        let chart = Chart { number: t.pick(65536).to_u16() }
+        let v = Voyage.begin(chart)
+        let log = ""
+        let atomic = true
+        for _ in 0..t.pick(60) {
+            let spelling = SPELLINGS[t.pick(SPELLINGS.len())]
+            let before = v.clone()
+            if (try v.apply(spelling.order)) is .Ok(_) { log.push(spelling.key) } else { atomic = atomic && v == before }
+        }
+        let save = seal(chart, log)
+        let restored: Option<Journal> = try Journal.from_save(save)
+        atomic && v.cargo.total() <= v.hold() && v.food <= v.locker()
+            && restored is .Some(journal) && journal.voyage() == v && journal.to_save() == save
+    }
+}

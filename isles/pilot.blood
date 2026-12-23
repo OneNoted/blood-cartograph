@@ -1,0 +1,100 @@
+namespace isles
+
+@derive(Copy, Eq)
+pub enum Goal { Fastest, LeastFood }
+
+@derive(std.Json)
+pub struct Route {
+    pub log: str
+    pub elapsed: u64
+    pub food: u64
+}
+
+@derive(Copy)
+priv struct Hop { from: u64, to: u64, food: u64 }
+
+@derive(Copy)
+priv struct Stop { food: u64, link: u64 }
+
+pub struct Plot {
+    pub horizon: u64
+    priv stops: Vec<Option<Stop>>
+    priv hops: Vec<Hop>
+}
+
+priv fn berth(elapsed: u64, port: Port) -> u64 { elapsed * PORTS.len() + port.index() }
+
+priv fn port_of(berth: u64) -> Port { PORTS[berth % PORTS.len()] }
+
+priv fn watch_of(berth: u64) -> u64 { berth / PORTS.len() }
+
+priv fn order_between(from: u64, to: u64) -> Order {
+    if port_of(from) == port_of(to) { .Wait } else { .Sail(port_of(to)) }
+}
+
+pub fn Voyage.plot(v: Voyage) -> Plot {
+    let horizon = if v.is_underway() { v.last_bell() - v.watch } else { 0 }
+    let plot = Plot { horizon, hops: [], stops: [Option<Stop>.None for _ in 0..berth(horizon + 1, .Hearth)] }
+    plot.stops[berth(0, v.port)] = .Some(Stop { food: 0, link: 0 })
+    for elapsed in 0..horizon {
+        for from in PORTS {
+            let here = berth(elapsed, from)
+            let .Some(stop) = plot.stops[here] else { continue }
+            if stop.food >= v.food || from is .Hearth && v.is_ready() { continue }
+            if elapsed + 1 < horizon { plot.hop(Hop { from: here, to: berth(elapsed + 1, from), food: 0 }) }
+            for to in PORTS {
+                let .Some(leg) = v.passage(v.watch + elapsed, from, to) else { continue }
+                let arrival = elapsed + leg.duration
+                let in_time = arrival < horizon || arrival == horizon && to is .Hearth && v.is_ready()
+                if leg.wait > 0 || !in_time || stop.food + leg.duration > v.food { continue }
+                plot.hop(Hop { from: here, to: berth(arrival, to), food: leg.duration })
+            }
+        }
+    }
+    plot
+}
+
+priv fn Plot.hop(mut plot: Plot, hop: Hop) {
+    plot.hops.push(hop)
+    let .Some(start) = plot.stops[hop.from] else { return }
+    let food = start.food + hop.food
+    if plot.stops[hop.to] is .Some(known) && known.food <= food { return }
+    plot.stops[hop.to] = .Some(Stop { food, link: hop.from })
+}
+
+pub fn Plot.route(plot: Plot, to: Port, goal: Goal) -> Option<Route> {
+    let best: Option<Route> = .None
+    for elapsed in 0..=plot.horizon {
+        let .Some(stop) = plot.stops[berth(elapsed, to)] else { continue }
+        if best is .Some(known) && known.food <= stop.food { continue }
+        best = .Some(Route { log: "", elapsed, food: stop.food })
+        if goal is .Fastest { break }
+    }
+    let route = best?
+    route.log = to_log(orders_to(plot, berth(route.elapsed, to)))
+    .Some(route)
+}
+
+priv fn orders_to(plot: Plot, end: u64) -> Vec<Order> {
+    let orders: Vec<Order> = []
+    let at = end
+    while at >= PORTS.len() && plot.stops[at] is .Some(stop) {
+        orders.push(order_between(stop.link, at))
+        at = stop.link
+    }
+    orders.reverse()
+    orders
+}
+
+priv fn onward_stops(plot: Plot, end: u64) -> Vec<Option<Stop>> {
+    let rest: Vec<Option<Stop>> = [Option<Stop>.None for _ in plot.stops]
+    rest[end] = .Some(Stop { food: 0, link: end })
+    for i in 0..plot.hops.len() {
+        let hop = plot.hops[plot.hops.len() - 1 - i]
+        let .Some(next) = rest[hop.to] else { continue }
+        let food = hop.food + next.food
+        if rest[hop.from] is .Some(known) && known.food < food { continue }
+        rest[hop.from] = .Some(Stop { food, link: hop.to })
+    }
+    rest
+}

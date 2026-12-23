@@ -1,0 +1,220 @@
+namespace isles
+
+const MAIL_RUN: str = "owg6l1o+2l3g4wl.....0"
+const FITTED_SURVEY: str = "s..1od3gd5wdwww6Wol1o3gg4lf02l.0"
+const SOLD_SURVEY: str = "sg..1Doo2l3Dgg+4Gwl5Dw6l+0"
+const RELIEF_RUN: str = "bgw..1oo2l..a3gg+4Gwl5awo+6l0"
+const SPRING: str = "cowg6l1po+2pl3g4wl.....0"
+const SUMMER: str = "${SPRING}Cg..1Doo2l3pDgg+4Gwl5Dw6pl+0"
+const AUTUMN: str = "${SUMMER}Kgw..1oo2l..a3gg+4Gwl5pawo+4p56l0"
+const CLOCK_YEAR: str = "${AUTUMN}L..1pod3gdga5wdwww6Wol.1o3gg4pl.f.32l.0"
+const PLAIN_YEAR: str = "cowg6l1o+2l3g4wl.....0Cg..1Doo2l3Dgg+4Gwl5Dw6l+0Kgw..1oo2l..a3gg+4Gwl5awo+6l0L..1od3gdga5wdwww6Wol.1o3gg4l.f.32l.0"
+
+priv fn sailed(number: u16, log: str) -> Voyage fails { BadLog } {
+    Journal.open(Chart { number }, log)?.voyage().to_owned()
+}
+
+priv fn refusal(v: Voyage, order: Order) -> Option<Refusal> {
+    let after = v.clone()
+    try {
+        after.apply(order)?
+        .None
+    } catch { why => if after == v { .Some(why) } else { .Some(.UnknownOrder) } }
+}
+
+test "a refused passage leaves cargo, stores and time alone" {
+    let v = sailed(17, "")?
+    assert refusal(v, .Sail(.Tarn)) == .Some(.TooShallow)
+    assert refusal(v, .Sail(.Hearth)) == .Some(.NoLane)
+    v.apply(.Sail(.Vesper))?
+    assert v.watch == 2 && v.port == .Vesper && v.food == 6
+    assert refusal(v, .Sail(.Limekiln)) == .Some(.NoLane)
+}
+
+test "buying and selling has a spread and a bounded hold" {
+    let v = sailed(4, "")?
+    assert refusal(v, .Sell(.Glass)) == .Some(.NoneAboard)
+    v.apply(.Buy(.Glass))?
+    assert v.crowns == 13 && v.cargo.of(.Glass) == 1
+    v.apply(.Sell(.Glass))?
+    assert v.crowns == 16 && v.cargo.total() == 0
+    v.port = .Tarn
+    for _ in 0..4 { v.apply(.Buy(.Oil))? }
+    assert v.cargo.total() == 4 && refusal(v, .Buy(.Wick)) == .Some(.HoldFull)
+    v.crowns = 0
+    assert refusal(v, .Provision) == .Some(.TooFewCrowns)
+    v.apply(.Sell(.Oil))?
+    assert refusal(v, .Buy(.Glass)) == .Some(.TooFewCrowns)
+}
+
+test "a beacon is lit once and burns its pair of supplies" {
+    let v = sailed(17, "ow6")?
+    assert refusal(sailed(17, "")?, .Light) == .Some(.NoBeacon)
+    v.apply(.Light)?
+    assert v.watch == 3 && v.crowns == 16 && v.cargo.total() == 0
+    assert v.lit.contains(.Vesper) && !v.lit.contains(.Rime)
+    assert refusal(v, .Light) == .Some(.AlreadyLit)
+    v.port = .Rime
+    assert refusal(v, .Light) == .Some(.MissingSupplies)
+}
+
+test "fishing gives a broke sailor a way home" {
+    let v = sailed(17, "")?
+    v.food = 0
+    v.crowns = 0
+    v.apply(.Fish)?
+    assert v.food == 4 && v.watch == 2
+    v.apply(.Sail(.Tarn))?
+    assert v.food == 3
+}
+
+test "food purchases stop at the locker's limit and charge once" {
+    let v = sailed(5, "+")?
+    assert v.food == 10 && v.crowns == 14 && v.watch == 0
+    assert refusal(v, .Provision) == .Some(.LockerFull) && refusal(v, .Fish) == .Some(.LockerFull)
+}
+
+test "hunger at sea and fog at the bell end a voyage" {
+    let v = sailed(17, "")?
+    v.food = 1
+    v.apply(.Sail(.Vesper))?
+    assert v.outcome() is .Adrift && refusal(v, .Provision) == .Some(.VoyageOver)
+    let lost = sailed(17, "6161")?
+    assert lost.watch == 9 && lost.food == 0 && lost.port == .Vesper && lost.outcome() is .Adrift
+    let stranded = sailed(8, "................................")?
+    assert stranded.outcome() is .Fogbound && refusal(stranded, .Wait) == .Some(.VoyageOver)
+}
+
+test "the last bell counts only a complete return" {
+    let v = sailed(17, "")?
+    v.watch = 31
+    v.port = .Vesper
+    v.lit = std.Flags.of(Port.Gannet).with(.Rime).with(.Vesper)
+    assert v.is_underway()
+    v.port = .Hearth
+    v.watch = 32
+    assert v.outcome() is .Safe
+    v.watch = 33
+    assert v.outcome() is .Fogbound
+}
+
+test "a full mail run makes the final passage on its last meal" {
+    let v = sailed(17, MAIL_RUN)?
+    assert v.outcome() is .Safe && v.watch == 22 && v.food == 0 && v.crowns == 11
+    assert v.lit.count() == 3 && v.visited.count() == 6 && !v.visited.contains(.Thimble)
+    assert v.cargo.total() == 0 && refusal(v, .Buy(.Oil)) == .Some(.VoyageOver)
+}
+
+test "a charter must be the first order" {
+    let v = sailed(17, "")?
+    assert refusal(v, .Fit) == .Some(.NoSurvey)
+    v.apply(.Choose(.Survey))?
+    assert v.charter is .Survey && v.watch == 0
+    assert refusal(v, .Choose(.Survey)) == .Some(.AlreadyDeparted)
+    assert refusal(v, .Salvage) == .Some(.NoReef)
+    let trader = sailed(17, "oO")?
+    assert refusal(trader, .Choose(.Survey)) == .Some(.AlreadyDeparted) && trader.charter is .Mail
+    assert refusal(sailed(18, "")?, .Choose(.Lesson)) == .Some(.LessonChart)
+}
+
+test "a fitting costs a local crate and cannot be sold again" {
+    let v = sailed(17, "s..1")?
+    let arrival = v.watch
+    assert refusal(v, .Fit) == .Some(.NeedsProduce)
+    v.apply(.Buy(.Oil))?
+    v.apply(.Fit)?
+    assert v.gear.contains(.Net) && v.surveyed.contains(.Tarn) && v.cargo.total() == 0 && v.watch == arrival + 1
+    assert refusal(v, .Salvage) == .Some(.AlreadySurveyed) && refusal(v, .Fit) == .Some(.AlreadySurveyed)
+    v.food = 2
+    v.apply(.Fish)?
+    assert v.food == 8 && v.watch == arrival + 2
+}
+
+test "gear changes the hold, the locker and the catch" {
+    let v = sailed(17, "s")?
+    for port in REEFS {
+        v.port = port
+        v.crowns = 100
+        v.apply(.Buy(port.product() ?? .Oil))?
+        v.apply(.Fit)?
+    }
+    assert v.gear.is_all() && v.surveyed.count() == 3
+    assert v.food == 14 && v.locker() == 14 && v.hold() == 6
+    v.crowns = 100
+    for _ in 0..6 { v.apply(.Buy(.Wick))? }
+    assert refusal(v, .Buy(.Oil)) == .Some(.HoldFull)
+    v.food = 12
+    v.apply(.Provision)?
+    assert v.food == 14
+}
+
+test "each chart hides all three fittings, in six different orders" {
+    let layouts: Set<str> = Set.new()
+    for number in 0..50 {
+        let chart = Chart { number: number.to_u16() }
+        let found: std.Flags<Fitting> = std.Flags.empty()
+        let layout = ""
+        for reef in REEFS {
+            let part = chart.wreck(reef) ?? .Rack
+            found.insert(part)
+            layout.push(part.name())
+        }
+        assert found.is_all() && chart.wreck(.Hearth) is .None && chart.wreck(.Vesper) is .None
+        layouts.insert(layout)
+    }
+    assert layouts.len() == 6
+}
+
+test "a survey without its soundings sails on through Hearth" {
+    let v = sailed(17, "sowg6l1o+2l3g4wl.....0")?
+    assert v.lit.count() == 3 && v.is_underway()
+    v.watch = 32
+    assert v.outcome() is .Fogbound
+    v.surveyed = std.Flags.of(Port.Tarn).with(.Limekiln).with(.Thimble)
+    assert v.outcome() is .Safe
+}
+
+test "a survey can be won by fitting everything or by selling everything" {
+    let fitted = sailed(17, FITTED_SURVEY)?
+    assert fitted.outcome() is .Safe && fitted.watch == 27 && fitted.food == 6 && fitted.crowns == 22
+    assert fitted.gear.is_all() && fitted.score() == 229
+    let sold = sailed(17, SOLD_SURVEY)?
+    assert sold.outcome() is .Safe && sold.watch == 26 && sold.crowns == 31
+    assert sold.gear.is_empty() && sold.visited.is_all()
+}
+
+test "a wreck shows its part on landfall and records what became of it" {
+    let v = sailed(17, "s..1")?
+    assert v.find_at(.Tarn) == .Some(Find { state: .Found, part: .Net })
+    assert v.find_at(.Limekiln).get()?.state is .Unseen && v.find_at(.Gannet) is .None
+    v.apply(.Salvage)?
+    assert v.find_at(.Tarn).get()?.state is .Sold
+    let fitted = sailed(17, "s..1od3gd")?
+    assert fitted.find_at(.Tarn).get()?.state is .Fitted && fitted.find_at(.Limekiln).get()?.state is .Fitted
+    assert sailed(17, "")?.find_at(.Tarn) is .None
+}
+
+test "a recovery quotes the crate it has to buy" {
+    let v = sailed(17, "s..1")?
+    let fit = v.quote_fitting()?
+    assert fit.log == "od" && fit.cost == 3 && fit.earned == 0 && fit.watches == 1
+    let sale = v.quote([.Salvage])?
+    assert sale.log == "D" && sale.cost == 0 && sale.earned == 6 && sale.watches == 2
+    v.apply(.Buy(.Oil))?
+    assert v.quote_fitting()?.log == "d"
+    v.cargo = Cargo {}
+    v.crowns = 0
+    assert (try v.quote_fitting()) is .Err(.TooFewCrowns)
+}
+
+@budget(max_heap_allocs: 0)
+priv fn sail_all(mut v: Voyage, orders: [Order]) -> bool {
+    for order in orders { if (try v.apply(order)) is .Err(_) { return false } }
+    true
+}
+
+test "carrying out orders never touches the heap" {
+    let v = Voyage.begin(LESSON_CHART)
+    let orders = orders_in(CLOCK_YEAR)
+    assert sail_all(mut v, orders) && v.clock_strikes()
+}

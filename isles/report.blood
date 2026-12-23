@@ -1,0 +1,286 @@
+namespace isles
+
+@derive(std.Json)
+pub struct Report {
+    pub chart: u16
+    pub log: str
+    pub start: u64
+    pub charter: Brief
+    pub outcome: Outcome
+    pub ready: bool
+    pub watch: u64
+    pub last_bell: u64
+    pub tide: u64
+    pub port: Port
+    pub crowns: u64
+    pub food: u64
+    pub locker: u64
+    pub cargo: Vec<u64>
+    pub hold: u64
+    pub prices: Prices
+    pub fishing_time: u64
+    pub lighting_time: u64
+    pub lit: Vec<Port>
+    pub hint: Option<str>
+    pub harbors: Vec<Outlook>
+    pub finds: Vec<Finding>
+    pub recovery: Option<Recovery>
+    pub fronts: Vec<Front>
+    pub rescues: Option<Rescues>
+    pub lesson: Option<Instruction>
+    pub year: Option<Year>
+    pub leg: Accounts
+    pub save: str
+}
+
+@derive(std.Json)
+pub struct Brief {
+    pub name: str
+    pub brief: str
+    pub log: str
+    pub surveys: bool = false
+    pub storms: bool = false
+}
+
+@derive(std.Json)
+pub struct Prices { pub ask: Vec<u64>, pub bid: Vec<u64> }
+
+@derive(std.Json)
+pub struct Outlook {
+    pub anchor: Point
+    pub departures: Vec<Departure>
+    pub fastest: Option<Route>
+    pub frugal: Option<Route>
+    pub venture: Option<Venture>
+    pub prices: Option<Prices>
+}
+
+@derive(std.Json)
+pub struct Finding {
+    pub port: Port
+    pub channel: Option<Port>
+    pub state: FindState
+    pub part: Option<Part>
+}
+
+@derive(std.Json)
+pub struct Part { pub name: str, pub benefit: str, pub note: str }
+
+@derive(std.Json)
+pub struct Recovery { pub fit: Terms, pub sell: Terms }
+
+@derive(std.Json)
+pub struct Terms { pub quote: Option<Quote> = .None, pub refused: Option<str> = .None }
+
+@derive(Copy, std.Json)
+pub struct Front {
+    pub start: u64
+    pub end: u64
+    pub port: Option<Port> = .None
+    pub wants: Option<Good> = .None
+}
+
+@derive(std.Json)
+pub struct Instruction {
+    pub step: u64
+    pub checkpoint: u64
+    pub detour: bool
+    pub complete: bool
+    pub key: str = ""
+    pub waits: u64 = 0
+}
+
+@derive(std.Json)
+pub struct Year {
+    pub season: Season
+    pub total: u64
+    pub crew: Vec<Specialist>
+    pub clock: Vec<Season>
+    pub parcel: Parcel
+    pub errand: Errand
+    pub ashore: bool
+    pub restored: bool
+    pub ribbons: Vec<str>
+    pub legs: Vec<Accounts>
+}
+
+@derive(std.Json)
+pub struct Accounts {
+    pub start: u64
+    pub end: u64
+    pub outcome: Outcome
+    pub opening: u64
+    pub closing: u64
+    pub watch: u64
+    pub harbors: u64
+    pub score: u64
+    pub ribbons: Vec<str>
+    pub tally: Tally
+}
+
+pub fn Journal.report(journal: Journal) -> Report {
+    let v = journal.voyage()
+    Report {
+        chart: v.chart.number,
+        log: journal.log.clone(),
+        start: journal.leg().start,
+        charter: v.charter.summary(),
+        outcome: v.outcome(),
+        ready: v.is_ready(),
+        watch: v.watch,
+        last_bell: v.last_bell(),
+        tide: tide(v.watch),
+        port: v.port,
+        crowns: v.crowns,
+        food: v.food,
+        locker: v.locker(),
+        cargo: [v.cargo.of(good) for good in GOODS],
+        hold: v.hold(),
+        prices: v.chart.prices(v.watch, v.port),
+        fishing_time: v.fishing().watches,
+        lighting_time: v.lighting_time(),
+        lit: [port for port in BEACONS if v.lit.contains(port)],
+        hint: if v.is_underway() { .Some(v.advice().text()) } else { Option<str>.None },
+        harbors: v.outlooks(),
+        finds: v.findings(),
+        recovery: v.recovery(),
+        fronts: v.fronts(),
+        rescues: v.rescues(),
+        lesson: journal.instruction(),
+        year: journal.year(),
+        leg: journal.leg().accounts(),
+        save: journal.to_save(),
+    }
+}
+
+pub fn Charter.summary(charter: Charter) -> Brief {
+    Brief {
+        name: charter.name(),
+        brief: charter.brief(),
+        log: if charter is .Mail { "" } else { Order.Choose(charter).key() },
+        surveys: charter.surveys(),
+        storms: charter.storms(),
+    }
+}
+
+priv fn Chart.prices(chart: Chart, watch: u64, port: Port) -> Prices {
+    Prices {
+        ask: [chart.ask(watch, port, good) for good in GOODS],
+        bid: [chart.bid(watch, port, good) for good in GOODS],
+    }
+}
+
+priv fn Voyage.outlooks(v: Voyage) -> Vec<Outlook> {
+    let plot = v.plot()
+    let outlooks: Vec<Outlook> = []
+    for port in PORTS {
+        let outlook = Outlook {
+            anchor: v.chart.island(port).anchor(),
+            departures: [v.departure(port, delay) for delay in 0..6],
+            fastest: plot.route(port, .Fastest),
+            frugal: plot.route(port, .LeastFood),
+            venture: .None,
+            prices: .None,
+        }
+        if outlook.fastest is .Some(route) {
+            outlook.venture = v.best_venture(port, route)
+            outlook.prices = .Some(v.chart.prices(v.watch + route.elapsed, port))
+        }
+        outlooks.push(outlook)
+    }
+    outlooks
+}
+
+priv fn Voyage.findings(v: Voyage) -> Vec<Finding> {
+    let findings: Vec<Finding> = []
+    for port in REEFS {
+        let .Some(find) = v.find_at(port) else { continue }
+        let part: Option<Part> = if find.state is .Unseen { .None } else { .Some(find.part.summary()) }
+        findings.push(Finding { port, channel: port.channel(), state: find.state, part })
+    }
+    findings
+}
+
+pub fn Fitting.summary(part: Fitting) -> Part {
+    Part { name: part.name(), benefit: part.benefit(), note: part.note() }
+}
+
+priv fn Voyage.recovery(v: Voyage) -> Option<Recovery> {
+    if !(v.find_at(v.port)?.state is .Found) { return .None }
+    .Some(Recovery { fit: terms(try v.quote_fitting()), sell: terms(try v.quote([.Salvage])) })
+}
+
+priv fn terms(move quote: Result<Quote, Refusal>) -> Terms {
+    match move quote {
+        .Ok(q) => Terms { quote: .Some(q) },
+        .Err(why) => Terms { refused: .Some(why.reason()) },
+    }
+}
+
+priv fn Voyage.fronts(v: Voyage) -> Vec<Front> {
+    let fronts: Vec<Front> = []
+    if !v.charter.storms() || !v.is_underway() { return fronts }
+    let start = v.watch
+    while start < v.last_bell() {
+        let weather = v.weather(start)
+        let front = Front { start, end: std.num.min(start + weather.left, v.last_bell()) }
+        if weather.squall is .Some(squall) {
+            front.port = .Some(squall.port)
+            if squall.distress { front.wants = .Some(squall.wants) }
+        }
+        start = front.end
+        fronts.push(front)
+    }
+    fronts
+}
+
+priv fn Journal.instruction(journal: Journal) -> Option<Instruction> {
+    let coaching = journal.coaching()?
+    let instruction = Instruction {
+        step: coaching.step,
+        checkpoint: coaching.checkpoint,
+        detour: coaching.progress is .Detour,
+        complete: coaching.progress is .Complete,
+    }
+    if coaching.progress is .Next { order, waits } {
+        instruction.key = order.key()
+        instruction.waits = waits
+    }
+    .Some(instruction)
+}
+
+priv fn Journal.year(journal: Journal) -> Option<Year> {
+    let v = journal.voyage()
+    let campaign = v.campaign?
+    .Some(Year {
+        season: campaign.season,
+        total: v.total_score(),
+        crew: [who for who in SPECIALISTS if campaign.crew.contains(who)],
+        clock: [season for season in SEASONS if campaign.clock.contains(season)],
+        parcel: campaign.parcel(),
+        errand: v.chart.errand(campaign.season),
+        ashore: v.is_ashore(),
+        restored: v.clock_strikes(),
+        ribbons: ribbon_names(journal.ribbons()),
+        legs: [leg.accounts() for leg in journal.legs],
+    })
+}
+
+pub fn ribbon_names(earned: std.Flags<Ribbon>) -> Vec<str> {
+    [ribbon.name() for ribbon in RIBBONS if earned.contains(ribbon)]
+}
+
+pub fn Leg.accounts(leg: Leg) -> Accounts {
+    Accounts {
+        start: leg.start,
+        end: leg.end,
+        outcome: leg.now.outcome(),
+        opening: leg.departure.crowns,
+        closing: leg.now.crowns,
+        watch: leg.now.watch,
+        harbors: leg.now.visited.count(),
+        score: leg.now.score(),
+        ribbons: ribbon_names(leg.ribbons()),
+        tally: leg.tally.clone(),
+    }
+}

@@ -1,0 +1,23 @@
+namespace isles
+
+@derive(std.Json)
+pub struct Lesson { pub title: str, pub detail: str }
+
+pub const LESSONS: [Lesson; 16] = [
+    Lesson { title: "Buy oil", detail: "The mail fleet needs three lights. Start with one crate of oil for Vesper." },
+    Lesson { title: "Buy wick", detail: "Every beacon takes two supplies. Vesper burns oil and wick." },
+    Lesson { title: "Buy glass", detail: "Carry glass for Gannet too. It costs less here than at the lighthouse." },
+    Lesson { title: "Sail to Vesper", detail: "Select Vesper, then Sail. The pilot waits for a quicker crossing that saves one meal." },
+    Lesson { title: "Light Vesper", detail: "The oil and wick go ashore. You earn eight crowns and spend one watch." },
+    Lesson { title: "Sail to Tarn", detail: "Head north to the oil press. A watch at sea costs a meal. Waiting in port is free." },
+    Lesson { title: "Buy oil at the press", detail: "Producers sell their own goods cheaply. Pair the oil with your glass for Gannet." },
+    Lesson { title: "Buy food", detail: "Fill the locker for the next crossings. Fishing saves money but takes two watches." },
+    Lesson { title: "Sail to Gannet", detail: "The northern light needs the two crates in your hold. Watch the route and food cost." },
+    Lesson { title: "Light Gannet", detail: "The second light guides the fleet down the east coast. Take the keeper’s payment." },
+    Lesson { title: "Sail to Limekiln", detail: "The glassworks can supply Rime. Look for its price before you leave." },
+    Lesson { title: "Buy glass at the kilns", detail: "One crate is enough. We can afford the wick at Rime and save a trip to Thimble." },
+    Lesson { title: "Sail to Rime", detail: "Follow the coast south. The last lighthouse lies across the shallows from Hearth." },
+    Lesson { title: "Buy wick at Rime", detail: "The local wick costs more. You have enough crowns to avoid another crossing." },
+    Lesson { title: "Light Rime", detail: "Both supplies are aboard. Light the last lamp before heading home." },
+    Lesson { title: "Return to Hearth", detail: "Select Hearth and sail. The pilot includes the wait for enough water over the bar." },
+]

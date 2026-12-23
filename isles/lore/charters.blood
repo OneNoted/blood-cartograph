@@ -1,0 +1,24 @@
+namespace isles
+
+pub fn Charter.name(charter: Charter) -> str {
+    match charter {
+        .Mail => "Mail run",
+        .Survey => "Coastal survey",
+        .Relief => "Storm relief",
+        .Winter => "Winter survey",
+        .Lesson => "First voyage",
+    }
+}
+
+pub fn Charter.brief(charter: Charter) -> str {
+    match charter {
+        .Mail => "Light three beacons and return to Hearth by watch 32.",
+        .Survey => "Explore three reefs, light the beacons and get home by watch 32.",
+        .Relief => "Help a crew, light the beacons and get home by watch 26.",
+        .Winter => "Help a crew, survey the three reefs, light the beacons and return by watch 32.",
+        .Lesson => "Learn the mail run on chart 17. Light three beacons and return home by watch 32.",
+    }
+}
+
+pub const CAMPAIGN_NAME: str = "Four seasons"
+pub const CAMPAIGN_BRIEF: str = "Link all four voyages. Hire a crew and restore Hearth’s tide clock along the way."

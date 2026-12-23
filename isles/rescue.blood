@@ -1,0 +1,80 @@
+namespace isles
+
+@derive(Copy, Eq, std.Json)
+pub struct Purchase {
+    pub port: Port
+    pub watch: u64
+    pub price: u64
+}
+
+@derive(std.Json)
+pub struct Rescue {
+    pub log: str
+    pub port: Port
+    pub wants: Good
+    pub elapsed: u64
+    pub food: u64
+    pub purchase: Option<Purchase> = .None
+}
+
+@derive(std.Json)
+pub struct Rescues {
+    pub fastest: Rescue
+    pub cheapest: Rescue
+}
+
+pub fn Rescue.price(plan: Rescue) -> u64 {
+    if plan.purchase is .Some(purchase) { purchase.price } else { 0 }
+}
+
+pub fn Voyage.rescues(v: Voyage) -> Option<Rescues> {
+    let plot = v.plot()
+    let plans: Vec<Rescue> = []
+    for elapsed in 0..plot.horizon {
+        let .Some(squall) = v.distress(v.watch + elapsed) else { continue }
+        let .Some(plan) = v.plan_rescue(plot, elapsed, squall) else { continue }
+        let price = plan.price()
+        plans.push(plan)
+        if price == 0 { break }
+    }
+    if plans.is_empty() { return .None }
+    let cheapest: u64 = 0
+    for i in 1..plans.len() {
+        if plans[i].price() < plans[cheapest].price() { cheapest = i }
+    }
+    .Some(Rescues { fastest: plans[0].clone(), cheapest: plans[cheapest].clone() })
+}
+
+priv fn Voyage.plan_rescue(v: Voyage, plot: Plot, elapsed: u64, squall: Squall) -> Option<Rescue> {
+    let end = berth(elapsed, squall.port)
+    let arrival = plot.stops[end]?
+    if arrival.food >= v.food { return .None }
+    if v.cargo.has(squall.wants) {
+        let orders = orders_to(plot, end)
+        orders.push(.Aid)
+        return .Some(Rescue { log: to_log(orders), port: squall.port, wants: squall.wants, elapsed, food: arrival.food + 1 })
+    }
+    if v.cargo.total() >= v.hold() { return .None }
+    let rest = onward_stops(plot, end)
+    let best: Option<(u64, u64, u64)> = .None
+    for at in 0..berth(elapsed + 1, .Hearth) {
+        let .Some(before) = plot.stops[at] else { continue }
+        let .Some(after) = rest[at] else { continue }
+        let food = before.food + after.food + 1
+        let price = v.chart.ask(v.watch + watch_of(at), port_of(at), squall.wants)
+        if food > v.food || price > v.crowns { continue }
+        if best is .Some((_, cost, meals)) && (cost < price || cost == price && meals <= food) { continue }
+        best = .Some((at, price, food))
+    }
+    let (shop, price, food) = best?
+    let orders = orders_to(plot, shop)
+    orders.push(.Buy(squall.wants))
+    let at = shop
+    while at != end && rest[at] is .Some(stop) {
+        orders.push(order_between(at, stop.link))
+        at = stop.link
+    }
+    orders.push(.Aid)
+    let purchase = Purchase { port: port_of(shop), watch: v.watch + watch_of(shop), price }
+    .Some(Rescue { log: to_log(orders), port: squall.port, wants: squall.wants, elapsed, food, purchase: .Some(purchase) })
+}

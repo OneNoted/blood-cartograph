@@ -1,0 +1,76 @@
+namespace isles
+
+pub const MAX_ORDERS: u64 = 512
+
+@derive(Copy)
+pub enum BadLog {
+    TooLong
+    Refused { order: u64, why: Refusal }
+}
+
+impl std.Show for BadLog {
+    fn show(bad: BadLog, mut s: str) {
+        match bad {
+            .TooLong => s.push("a voyage holds at most $MAX_ORDERS orders"),
+            .Refused { order, why } => s.push("order $order: $why"),
+        }
+    }
+}
+
+pub struct Leg {
+    pub start: u64
+    pub end: u64
+    pub departure: Voyage
+    pub now: Voyage
+    pub tally: Tally = Tally {}
+}
+
+pub struct Journal {
+    pub log: str = ""
+    pub legs: Vec<Leg>
+}
+
+pub fn Journal.open(chart: Chart, log: str) -> Journal fails { BadLog } {
+    if log.len() > MAX_ORDERS { fail .TooLong }
+    let start = Voyage.begin(chart)
+    let journal = Journal { legs: [Leg { start: 0, end: 0, departure: start.clone(), now: start }] }
+    for i in 0..log.len() {
+        try { journal.follow(Order.from_key(log.byte(i)) ?? fail Refusal.UnknownOrder)? } catch {
+            why => fail .Refused { order: i + 1, why },
+        }
+    }
+    journal.log = log.clone()
+    journal
+}
+
+priv fn Journal.follow(mut journal: Journal, order: Order) fails { Refusal } {
+    let last = journal.legs.len() - 1
+    let before = journal.legs[last].now.clone()
+    let after = before.clone()
+    after.apply(order)?
+    let end = journal.legs[last].end + 1
+    if order.opens_leg() {
+        if before.stage is .Moored { journal.legs.clear() }
+        journal.legs.push(Leg { start: end, end, departure: after.clone(), now: after })
+        return
+    }
+    journal.legs[last].tally.count(order, before, after)
+    journal.legs[last].now = after
+    journal.legs[last].end = end
+}
+
+pub fn Journal.leg(journal: Journal) -> view Leg { journal.legs[journal.legs.len() - 1] }
+
+pub fn Journal.voyage(journal: Journal) -> view Voyage { journal.legs[journal.legs.len() - 1].now }
+
+pub fn Leg.ribbons(leg: Leg) -> std.Flags<Ribbon> {
+    let earned: std.Flags<Ribbon> = std.Flags.empty()
+    for ribbon in RIBBONS { if leg.now.earns(ribbon, leg.tally) { earned.insert(ribbon) } }
+    earned
+}
+
+pub fn Journal.ribbons(journal: Journal) -> std.Flags<Ribbon> {
+    let earned: std.Flags<Ribbon> = std.Flags.empty()
+    for leg in journal.legs { earned = earned.union(leg.ribbons()) }
+    earned
+}

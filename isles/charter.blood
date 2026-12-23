@@ -1,0 +1,51 @@
+namespace isles
+
+@derive(Copy, Eq, std.arena.Ordinal)
+pub enum Charter { Mail, Survey, Relief, Winter, Lesson }
+
+pub fn Charter.surveys(charter: Charter) -> bool { charter is .Survey | .Winter }
+
+pub fn Charter.storms(charter: Charter) -> bool { charter is .Relief | .Winter }
+
+pub fn Charter.last_bell(charter: Charter) -> u64 { if charter is .Relief { 26 } else { 32 } }
+
+@derive(Copy, Eq, std.BitFlags, std.arena.Ordinal, std.Json)
+pub enum Season { Spring, Summer, Autumn, Winter }
+
+pub const SEASONS: [Season; 4] = [.Spring, .Summer, .Autumn, .Winter]
+
+pub fn Season.name(season: Season) -> str {
+    match season {
+        .Spring => "Spring",
+        .Summer => "Summer",
+        .Autumn => "Autumn",
+        .Winter => "Winter",
+    }
+}
+
+pub fn Season.charter(season: Season) -> Charter {
+    match season {
+        .Spring => .Mail,
+        .Summer => .Survey,
+        .Autumn => .Relief,
+        .Winter => .Winter,
+    }
+}
+
+pub fn Season.clock_part(season: Season) -> str {
+    match season {
+        .Spring => "brass hands",
+        .Summer => "glass face",
+        .Autumn => "lead weights",
+        .Winter => "bronze bell",
+    }
+}
+
+pub fn Season.next(season: Season) -> Option<Season> {
+    match season {
+        .Spring => .Some(.Summer),
+        .Summer => .Some(.Autumn),
+        .Autumn => .Some(.Winter),
+        .Winter => .None,
+    }
+}

@@ -1,0 +1,98 @@
+namespace isles
+
+@derive(Copy, Eq)
+pub enum Tip {
+    LoadPair(Port)
+    Load { good: Good, port: Port }
+    Deliver(Port)
+    Light(Port)
+    MakeRoom(Port)
+    FindCrowns(Good)
+    Refill
+    GoHome
+    TooLate
+    Explore(Port)
+    Recover(Good)
+    HelpCrew { good: Good, port: Port }
+    AnswerCall { good: Good, port: Port }
+    AwaitCall
+}
+
+pub fn Tip.text(tip: Tip) -> str {
+    match tip {
+        .LoadPair(port) => "Load ${port.supplies()} for ${port.name()}.",
+        .Load { good, port } => "Load ${good.name()} for ${port.name()}.",
+        .Deliver(port) => "Supplies aboard. Plot a course to ${port.name()}.",
+        .Light(port) => "Light the beacon at ${port.name()} to earn eight crowns.",
+        .MakeRoom(port) => "Sell spare crates to make room for the ${port.name()} delivery.",
+        .FindCrowns(good) => "Short of crowns. Check the market at ${producer(good).name()} for cheap ${good.name()}.",
+        .Refill => "Top up food before sailing. Fish if you have time.",
+        .GoHome => "All three lights are burning. Take the cutter home to Hearth.",
+        .TooLate => "Too late for a safe delivery. Undo a turn or try another chart.",
+        .Explore(port) => "Sail to ${port.name()} to explore its reef and recover a fitting.",
+        .Recover(good) => "Use one ${good.name()} to fit the find, or sell it for six crowns.",
+        .HelpCrew { good, port } => "Bring one ${good.name()} and a meal to help the crew in ${port.name()}.",
+        .AnswerCall { good, port } => "Take ${good.name()} and a meal to ${port.name()}. The weather report has a route.",
+        .AwaitCall => "One rescue left. Check the weather report for a distress signal.",
+    }
+}
+
+pub fn Voyage.advice(v: Voyage) -> Tip {
+    if v.charter.storms() && v.sheltered.is_empty() {
+        if v.distress(v.watch) is .Some(squall) && squall.port == v.port {
+            return .HelpCrew { good: squall.wants, port: squall.port }
+        }
+        let only_rescue_left = v.chores().is_empty()
+        if only_rescue_left || v.watch == 0 {
+            if v.rescues() is .Some(plans) {
+                return .AnswerCall { good: plans.fastest.wants, port: plans.fastest.port }
+            }
+            if only_rescue_left { return if v.food == 0 { .Refill } else { .AwaitCall } }
+        }
+    }
+    if v.next_goal() is .Some(goal) { return v.tip_towards(goal) }
+    let stocked = v.clone()
+    stocked.food = v.locker()
+    if v.food < v.locker() && stocked.next_goal() is .Some(_) { .Refill } else { .TooLate }
+}
+
+priv fn Voyage.chores(v: Voyage) -> Vec<Port> {
+    let chores = [port for port in BEACONS if !v.lit.contains(port)]
+    if v.charter.surveys() {
+        for port in REEFS { if !v.surveyed.contains(port) { chores.push(port) } }
+    }
+    chores
+}
+
+priv fn Voyage.next_goal(v: Voyage) -> Option<Port> {
+    let plot = v.plot()
+    if v.is_ready() { return if plot.route(.Hearth, .Fastest) is .Some(_) { .Some(.Hearth) } else { .None } }
+    let best: Option<(Port, u64)> = .None
+    for port in v.chores() {
+        let .Some(route) = plot.route(port, .Fastest) else { continue }
+        let work: u64 = if port.is_beacon() { v.lighting_time() } else { 1 }
+        if v.watch + route.elapsed + work >= v.last_bell() { continue }
+        let cost = route.elapsed + v.missing_supplies(port).len() * 32
+        if best is .Some((_, known)) && known <= cost { continue }
+        best = .Some((port, cost))
+    }
+    .Some(best?.0)
+}
+
+priv fn Voyage.missing_supplies(v: Voyage, port: Port) -> Vec<Good> {
+    let .Burns(first, second) = port.trade() else { return [] }
+    [good for good in [first, second] if !v.cargo.has(good)]
+}
+
+priv fn Voyage.tip_towards(v: Voyage, goal: Port) -> Tip {
+    if goal is .Hearth { return .GoHome }
+    if goal.product() is .Some(good) { return if goal == v.port { .Recover(good) } else { .Explore(goal) } }
+    let missing = v.missing_supplies(goal)
+    if missing.is_empty() { return if goal == v.port { .Light(goal) } else { .Deliver(goal) } }
+    if missing.len() + v.cargo.total() > v.hold() { return .MakeRoom(goal) }
+    let price: u64 = 0
+    for good in missing { price += v.ask(good) }
+    let last = missing[missing.len() - 1]
+    if price > v.crowns { return .FindCrowns(last) }
+    if missing.len() == 1 { .Load { good: last, port: goal } } else { .LoadPair(goal) }
+}

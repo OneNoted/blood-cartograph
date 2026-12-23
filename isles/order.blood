@@ -1,0 +1,99 @@
+namespace isles
+
+@derive(Copy, Eq)
+pub enum Order {
+    Sail(Port)
+    Wait
+    Buy(Good)
+    Sell(Good)
+    Light
+    Provision
+    Fish
+    Fit
+    Salvage
+    Aid
+    Parcel
+    Choose(Charter)
+    Campaign
+    Hire(Specialist)
+    NextSeason
+}
+
+priv struct Spelling {
+    key: str
+    order: Order
+    words: str
+}
+
+priv const SPELLINGS: [Spelling; 31] = [
+    Spelling { key: "0", order: .Sail(.Hearth), words: "sail 0" },
+    Spelling { key: "1", order: .Sail(.Tarn), words: "sail 1" },
+    Spelling { key: "2", order: .Sail(.Gannet), words: "sail 2" },
+    Spelling { key: "3", order: .Sail(.Limekiln), words: "sail 3" },
+    Spelling { key: "4", order: .Sail(.Rime), words: "sail 4" },
+    Spelling { key: "5", order: .Sail(.Thimble), words: "sail 5" },
+    Spelling { key: "6", order: .Sail(.Vesper), words: "sail 6" },
+    Spelling { key: ".", order: .Wait, words: "wait" },
+    Spelling { key: "o", order: .Buy(.Oil), words: "buy oil" },
+    Spelling { key: "g", order: .Buy(.Glass), words: "buy glass" },
+    Spelling { key: "w", order: .Buy(.Wick), words: "buy wick" },
+    Spelling { key: "O", order: .Sell(.Oil), words: "sell oil" },
+    Spelling { key: "G", order: .Sell(.Glass), words: "sell glass" },
+    Spelling { key: "W", order: .Sell(.Wick), words: "sell wick" },
+    Spelling { key: "l", order: .Light, words: "light" },
+    Spelling { key: "+", order: .Provision, words: "food" },
+    Spelling { key: "f", order: .Fish, words: "fish" },
+    Spelling { key: "d", order: .Fit, words: "fit" },
+    Spelling { key: "D", order: .Salvage, words: "salvage" },
+    Spelling { key: "a", order: .Aid, words: "aid" },
+    Spelling { key: "p", order: .Parcel, words: "parcel" },
+    Spelling { key: "m", order: .Choose(.Mail), words: "mail" },
+    Spelling { key: "s", order: .Choose(.Survey), words: "survey" },
+    Spelling { key: "b", order: .Choose(.Relief), words: "storm" },
+    Spelling { key: "r", order: .Choose(.Winter), words: "winter" },
+    Spelling { key: "t", order: .Choose(.Lesson), words: "first voyage" },
+    Spelling { key: "c", order: .Campaign, words: "campaign" },
+    Spelling { key: "C", order: .Hire(.Carpenter), words: "hire carpenter" },
+    Spelling { key: "K", order: .Hire(.Cook), words: "hire cook" },
+    Spelling { key: "L", order: .Hire(.Keeper), words: "hire keeper" },
+    Spelling { key: "X", order: .NextSeason, words: "next season" },
+]
+
+pub fn Order.from_key(key: u8) -> Option<Order> {
+    for spelling in SPELLINGS {
+        if spelling.key.byte(0) == key { return .Some(spelling.order) }
+    }
+    .None
+}
+
+pub fn Order.from_words(words: str) -> Option<Order> {
+    for spelling in SPELLINGS {
+        if spelling.words == words { return .Some(spelling.order) }
+    }
+    .None
+}
+
+pub fn Order.key(order: Order) -> str {
+    for spelling in SPELLINGS {
+        if spelling.order == order { return spelling.key.clone() }
+    }
+    ""
+}
+
+pub fn Order.opens_leg(order: Order) -> bool {
+    order is .Choose(_) | .Campaign | .Hire(_) | .NextSeason
+}
+
+pub fn to_log(orders: Vec<Order>) -> str {
+    let log = ""
+    for order in orders { log.push(order.key()) }
+    log
+}
+
+pub fn orders_in(log: str) -> Vec<Order> {
+    let orders: Vec<Order> = []
+    for i in 0..log.len() {
+        if Order.from_key(log.byte(i)) is .Some(order) { orders.push(order) }
+    }
+    orders
+}

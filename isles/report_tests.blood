@@ -1,0 +1,49 @@
+namespace isles
+
+test "a report describes the boat, the market and the way ahead" {
+    let report = opened("ow6l")?.report()
+    assert report.chart == 17 && report.port is .Vesper && report.watch == 3 && report.crowns == 16
+    assert report.cargo == [0, 0, 0] && report.lit == [Port.Vesper] && report.outcome is .Underway
+    assert report.harbors.len() == 7 && report.harbors[6].fastest is .Some(route) && route.log.is_empty()
+    assert report.finds.is_empty() && report.fronts.is_empty() && report.rescues is .None && report.year is .None
+    assert report.save == opened("ow6l")?.to_save()
+}
+
+test "a report on a finished voyage gives no advice" {
+    let report = opened(MAIL_RUN)?.report()
+    assert report.outcome is .Safe && report.hint is .None && report.leg.score == 252
+    assert report.leg.ribbons == ["Flying start"] && report.harbors[1].fastest is .None
+}
+
+test "a survey reports only the wrecks it has seen" {
+    let report = opened("s..1")?.report()
+    assert report.finds.len() == 3 && report.finds[0].part is .Some(_) && report.finds[1].part is .None
+    let recovery = report.recovery.clone().get()?
+    assert recovery.fit.quote.get()?.log == "od" && recovery.sell.quote.get()?.log == "D"
+    assert opened("s..1od")?.report().recovery is .None
+}
+
+test "a storm report covers every watch up to the bell" {
+    let report = opened("bgw..1oo2l..")?.report()
+    let watch = report.watch
+    for front in report.fronts {
+        assert front.start == watch
+        watch = front.end
+    }
+    assert watch == 26 && report.fronts[0].wants is .Some(.Wick) && report.rescues is .Some(_)
+}
+
+test "a yearbook lists the seasons sailed so far" {
+    let year = opened("${SPRING}C..1")?.report().year.get()?
+    assert year.season is .Summer && year.total == 289 && year.legs.len() == 2 && year.parcel is .Waiting
+    assert year.crew == [Specialist.Carpenter] && year.clock == [Season.Spring]
+    assert opened(CLOCK_YEAR)?.report().year.get()?.restored
+}
+
+test "a report and the guide are JSON that reads back" {
+    let text = std.json.encode(opened("bgw..1oo2l..a")?.report())
+    assert std.json.encode(std.json.decode<Report>(text)?) == text
+    let book = std.json.decode<Guide>(std.json.encode(guide()))?
+    assert book.ports.len() == 7 && book.lessons.len() == 16 && book.ribbons.len() == 9
+    for i in 0..4 { assert sailed(17, book.charters[i].log)?.charter == SEASONS[i].charter() }
+}

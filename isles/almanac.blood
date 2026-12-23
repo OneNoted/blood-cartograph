@@ -1,0 +1,38 @@
+namespace isles
+
+@derive(Copy, Eq, std.Json)
+pub enum Departure {
+    Sails { watches: u64 }
+    Closed
+    NoLane
+    PastTheBell
+}
+
+@derive(Copy, Eq, std.Json)
+pub struct Venture {
+    pub good: Good
+    pub crates: u64
+    pub profit: u64
+}
+
+pub fn Voyage.departure(v: Voyage, to: Port, delay: u64) -> Departure {
+    if v.watch + delay >= v.last_bell() { return .PastTheBell }
+    let .Some(leg) = v.passage(v.watch + delay, v.port, to) else { return .NoLane }
+    if leg.wait > 0 { .Closed } else { .Sails(leg.duration) }
+}
+
+pub fn Voyage.best_venture(v: Voyage, to: Port, route: Route) -> Option<Venture> {
+    if route.log.is_empty() || to is .Hearth && v.is_ready() { return .None }
+    let space = v.hold() - v.cargo.total()
+    let best: Option<Venture> = .None
+    for good in GOODS {
+        let cost = v.ask(good)
+        let price = v.chart.bid(v.watch + route.elapsed, to, good)
+        if price <= cost { continue }
+        let crates = std.num.min(v.crowns / cost, space)
+        let profit = crates * (price - cost)
+        if profit == 0 || best is .Some(known) && known.profit >= profit { continue }
+        best = .Some(Venture { good, crates, profit })
+    }
+    best
+}

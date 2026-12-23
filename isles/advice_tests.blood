@@ -1,0 +1,72 @@
+namespace isles
+
+priv fn advised(log: str) -> str fails { BadLog } { sailed(17, log)?.advice().text() }
+
+test "the first mate follows the cargo to a beacon that still needs it" {
+    assert advised("")? == "Load wick + oil for Vesper."
+    assert advised("o")? == "Load wick for Vesper."
+    assert advised("ow")? == "Supplies aboard. Plot a course to Vesper."
+    assert advised("ow6")? == "Light the beacon at Vesper to earn eight crowns."
+    assert !advised("ow6l")?.contains("Vesper")
+    let home = sailed(17, "owg6l1o+2l3g4wl")?
+    assert home.advice() is .GoHome
+    home.food = 0
+    assert home.advice() is .Refill
+}
+
+test "a full hold, an empty purse and a late hour get advice of their own" {
+    let v = sailed(17, "")?
+    for _ in 0..4 { v.cargo.stow(.Glass) }
+    assert v.advice() is .MakeRoom(_)
+    v.cargo = Cargo {}
+    v.crowns = 0
+    assert v.advice() is .FindCrowns(_)
+    v.watch = 31
+    assert v.advice() is .TooLate
+}
+
+test "a storm charter points to a crew it can reach" {
+    assert sailed(17, "b")?.advice() == .AnswerCall { good: .Glass, port: .Rime }
+    assert sailed(17, "bgw..1oo2l..")?.advice() == .HelpCrew { good: .Wick, port: .Gannet }
+    let helped = sailed(17, "bgw..1oo2l..a")?.advice()
+    assert !(helped is .AnswerCall { .. }) && !(helped is .HelpCrew { .. })
+}
+
+test "a survey with three lights still sends the cutter to the reefs" {
+    let v = sailed(17, "sowg6l1o+2l3g4wl.....0")?
+    v.food = 8
+    assert v.advice() is .Explore(_)
+    assert sailed(17, "s..1")?.advice() is .Recover(.Oil)
+}
+
+test "market estimates use the actual arrival watch" {
+    let v = sailed(17, ".....")?
+    let route = v.plot().route(.Vesper, .Fastest).get()?
+    let venture = v.best_venture(.Vesper, route).get()?
+    assert v.chart.bid(5, .Vesper, .Oil) == 5 && v.chart.bid(5 + route.elapsed, .Vesper, .Oil) == 6
+    assert venture == Venture { good: .Oil, crates: 3, profit: 3 }
+    assert sailed(17, ".....ooo${route.log}OOO")?.crowns == v.crowns + venture.profit
+}
+
+test "a venture minds money and room" {
+    let v = sailed(17, "ow6l1")?
+    let route = v.plot().route(.Gannet, .Fastest).get()?
+    assert v.best_venture(.Gannet, route) == .Some(Venture { good: .Oil, crates: 4, profit: 12 })
+    v.crowns = 3
+    assert v.best_venture(.Gannet, route).get()?.crates == 1
+    for _ in 0..4 { v.cargo.stow(.Glass) }
+    assert v.best_venture(.Gannet, route) is .None
+}
+
+test "departures ignore the food aboard but not the bell" {
+    let v = sailed(17, "")?
+    assert v.departure(.Tarn, 0) is .Closed && v.departure(.Tarn, 2) == .Sails(1)
+    v.port = .Vesper
+    v.food = 0
+    assert v.departure(.Gannet, 0) is .NoLane && v.departure(.Tarn, 0) == .Sails(3)
+    v.watch = 31
+    assert v.departure(.Tarn, 1) is .PastTheBell
+    let storm = sailed(17, "b")?
+    assert storm.departure(.Vesper, 0) is .Closed && storm.departure(.Vesper, 1) is .Closed
+    assert storm.departure(.Vesper, 2) is .Sails(_)
+}

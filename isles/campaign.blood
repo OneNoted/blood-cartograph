@@ -1,0 +1,33 @@
+namespace isles
+
+@derive(Copy, Eq, std.Json)
+pub enum Parcel { Waiting, Aboard, Delivered }
+
+@derive(Copy, Eq, std.Json)
+pub struct Errand { pub pickup: Port, pub drop: Port }
+
+@derive(Copy, Eq)
+pub struct Campaign {
+    pub season: Season
+    pub crew: std.Flags<Specialist>
+    pub clock: std.Flags<Season>
+    pub banked: u64 = 0
+    pub stowed: bool = false
+}
+
+pub fn Campaign.begin() -> Campaign {
+    Campaign { season: .Spring, crew: std.Flags.empty(), clock: std.Flags.empty() }
+}
+
+pub fn Campaign.parcel(campaign: Campaign) -> Parcel {
+    if campaign.clock.contains(campaign.season) { .Delivered }
+    else if campaign.stowed { .Aboard }
+    else { .Waiting }
+}
+
+pub fn Chart.errand(chart: Chart, season: Season) -> Errand {
+    let past = season.index()
+    let workshop = chart.draw(841) + past
+    let lamp = chart.draw(842) + if season is .Winter { 2 } else { 4 - past }
+    Errand { pickup: REEFS[workshop % 3], drop: BEACONS[lamp % 3] }
+}

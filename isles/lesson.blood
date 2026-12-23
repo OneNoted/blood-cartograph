@@ -1,0 +1,47 @@
+namespace isles
+
+pub const LESSON_SCRIPT: str = "towg.6l.1o+.2l.3g4wl.....0"
+
+@derive(Copy, Eq)
+pub enum Progress {
+    Next { order: Order, waits: u64 }
+    Detour
+    Complete
+}
+
+@derive(Copy, Eq)
+pub struct Coaching {
+    pub step: u64
+    pub checkpoint: u64
+    pub progress: Progress
+}
+
+pub fn Journal.coaching(journal: Journal) -> Option<Coaching> {
+    let now = journal.voyage()
+    if !(now.charter is .Lesson) { return .None }
+    let checkpoint = last_shared_moment(journal.log) ?? 0
+    if now.outcome() is .Safe {
+        return .Some(Coaching { step: LESSONS.len(), checkpoint, progress: .Complete })
+    }
+    let step: u64 = 0
+    for i in 1..checkpoint { if LESSON_SCRIPT.byte(i) != '.' { step += 1 } }
+    if checkpoint != journal.log.len() { return .Some(Coaching { step, checkpoint, progress: .Detour }) }
+    let waits: u64 = 0
+    while LESSON_SCRIPT.byte(checkpoint + waits) == '.' { waits += 1 }
+    let order = Order.from_key(LESSON_SCRIPT.byte(checkpoint + waits))?
+    .Some(Coaching { step, checkpoint, progress: .Next { order, waits } })
+}
+
+priv fn last_shared_moment(log: str) -> u64 fails { Refusal } {
+    let pupil = Voyage.begin(LESSON_CHART)
+    let teacher = Voyage.begin(LESSON_CHART)
+    let taken = orders_in(log)
+    let taught = orders_in(LESSON_SCRIPT)
+    let shared: u64 = 0
+    for i in 0..std.num.min(taken.len(), taught.len()) {
+        pupil.apply(taken[i])?
+        teacher.apply(taught[i])?
+        if pupil == teacher { shared = i + 1 }
+    }
+    shared
+}

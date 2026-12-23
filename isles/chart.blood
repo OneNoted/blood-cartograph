@@ -1,0 +1,114 @@
+namespace isles
+
+pub const WIDTH: u64 = 80
+pub const HEIGHT: u64 = 48
+
+@derive(Copy, Eq)
+pub struct Chart { pub number: u16 }
+
+@derive(Copy, Eq)
+pub struct Island {
+    pub x: u64
+    pub y: u64
+    pub radius: u64
+    pub spur_x: u64
+    pub spur_y: u64
+}
+
+@derive(Copy, Eq)
+pub struct Passage {
+    pub duration: u64
+    pub sill: u64 = 0
+    pub wait: u64 = 0
+    pub rough: bool = false
+    pub barred: bool = false
+}
+
+pub fn noise(seed: u64, stream: u64) -> u64 {
+    let n = (seed % 65537 + stream % 65537 * 3671) % 65537
+    let a = (n * n * 79 + n * 473 + 27103) % 65537
+    (a * 16529 + 23) % 65537
+}
+
+pub fn distance(a: u64, b: u64) -> u64 { if a > b { a - b } else { b - a } }
+
+pub fn tide(watch: u64) -> u64 {
+    let phase = watch % 6
+    std.num.min(phase, 6 - phase)
+}
+
+pub fn Chart.draw(chart: Chart, stream: u64) -> u64 { noise(chart.number.to_u64(), stream) }
+
+pub fn Chart.island(chart: Chart, port: Port) -> Island {
+    let (east, south): (u64, u64) = match port {
+        .Hearth => (40, 24),
+        .Tarn => (23, 9),
+        .Gannet => (55, 9),
+        .Limekiln => (69, 24),
+        .Rime => (55, 39),
+        .Thimble => (23, 39),
+        .Vesper => (10, 24),
+    }
+    let n = chart.draw(port.index())
+    let x = east + n % 5 - 2
+    let y = south + n / 5 % 3 - 1
+    Island {
+        x, y,
+        radius: 5 + n / 15 % 3,
+        spur_x: x + n / 45 % 11 - 5,
+        spur_y: y + n / 495 % 9 - 4,
+    }
+}
+
+@derive(Copy, Eq, std.Json)
+pub struct Point { pub x: i64, pub y: i64 }
+
+pub fn Island.anchor(land: Island) -> Point {
+    Point { x: 24 + land.x.to_i64() * 37 / 5, y: 24 + land.y.to_i64() * 7 }
+}
+
+pub fn Chart.height_at(chart: Chart, land: Island, x: u64, y: u64) -> u64 {
+    let summit = dome(x, y, land.x, land.y, land.radius)
+    let spur = dome(x, y, land.spur_x, land.spur_y, 4) * 2 / 3
+    let high = std.num.max(summit, spur)
+    if high == 0 { 0 } else { high + chart.draw(17 + y * WIDTH + x) % 3 }
+}
+
+priv fn dome(x: u64, y: u64, cx: u64, cy: u64, radius: u64) -> u64 {
+    let dx = distance(x, cx)
+    let dy = distance(y, cy)
+    12 - std.num.min(12, (dx * dx + dy * dy) * 12 / (radius * radius))
+}
+
+pub fn Chart.passage(chart: Chart, watch: u64, from: Port, to: Port) -> Option<Passage> {
+    let a = from.index()
+    let b = to.index()
+    let inlet = a == 0 || b == 0
+    let gap = distance(a, b)
+    if gap == 0 || !inlet && gap != 1 && gap != 5 { return .None }
+    let dredged = 1 + chart.draw(7) % 6
+    let sill = if inlet && a + b != dredged { 1 + chart.draw(8 + a + b) % 3 } else { 0 }
+    let wait: u64 = 0
+    while tide(watch + wait) < sill { wait += 1 }
+    let wind = chart.draw(15 + a * 7 + b + 49 * ((watch + wait) % 6)) % 2
+    let base: u64 = if inlet { 1 } else { 2 }
+    .Some(Passage { duration: base + wind, sill, wait })
+}
+
+pub fn Chart.ask(chart: Chart, watch: u64, port: Port, good: Good) -> u64 {
+    if port is .Hearth { return 5 }
+    let spell = watch / 6 % 7
+    let swing = chart.draw(400 + port.index() * 3 + good.index() + 21 * spell) % 2
+    swing + if port == producer(good) { 2 } else { 7 }
+}
+
+pub fn Chart.bid(chart: Chart, watch: u64, port: Port, good: Good) -> u64 {
+    chart.ask(watch, port, good) - 2
+}
+
+pub fn Chart.wreck(chart: Chart, port: Port) -> Option<Fitting> {
+    let good = port.product()?
+    let layout = chart.draw(640) % 6
+    let step: u64 = if layout < 3 { 1 } else { 2 }
+    .Some(FITTINGS[(layout + good.index() * step) % 3])
+}

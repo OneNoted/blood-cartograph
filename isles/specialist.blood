@@ -1,0 +1,38 @@
+namespace isles
+
+@derive(Copy, Eq, std.BitFlags, std.arena.Ordinal, std.Json)
+pub enum Specialist { Carpenter, Cook, Keeper }
+
+pub const SPECIALISTS: [Specialist; 3] = [.Carpenter, .Cook, .Keeper]
+
+pub fn Specialist.name(who: Specialist) -> str {
+    match who {
+        .Carpenter => "Ada",
+        .Cook => "Pimm",
+        .Keeper => "Orla",
+    }
+}
+
+pub fn Specialist.trade(who: Specialist) -> str {
+    match who {
+        .Carpenter => "carpenter",
+        .Cook => "cook",
+        .Keeper => "keeper",
+    }
+}
+
+pub fn Specialist.wages(who: Specialist) -> u64 {
+    match who {
+        .Carpenter => 6,
+        .Cook => 8,
+        .Keeper => 11,
+    }
+}
+
+pub fn Specialist.effect(who: Specialist) -> str {
+    match who {
+        .Carpenter => "Carry two extra crates, even with a cargo rack.",
+        .Cook => "Start each season with twelve food. Store two extra meals.",
+        .Keeper => "Light beacons without spending a watch.",
+    }
+}

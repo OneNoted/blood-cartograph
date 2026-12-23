@@ -1,0 +1,90 @@
+namespace isles
+
+test "a squall passes every outer harbor, then leaves a lull" {
+    let v = sailed(17, "b")?
+    assert v.charter.storms() && !v.charter.surveys() && v.last_bell() == 26
+    for watch in 0..28 {
+        let weather = v.weather(watch)
+        assert weather.left == 2 - watch % 2
+        let expected = 6 - watch % 14 / 2
+        if weather.squall is .Some(squall) { assert squall.port.index() == expected && squall.distress }
+        else { assert expected == 0 }
+    }
+    assert sailed(17, "")?.weather(0).squall is .None
+    assert v.distress(0).get()?.wants is .Oil && v.distress(8).get()?.wants is .Wick
+    let winter = sailed(17, "r")?
+    assert winter.charter.storms() && winter.charter.surveys() && winter.last_bell() == 32
+}
+
+test "wind closes the inlet and adds a watch on the open coast" {
+    let v = sailed(17, "b")?
+    let inlet = v.passage(0, .Hearth, .Vesper).get()?
+    assert inlet.barred && inlet.wait == 2 && inlet.duration == v.chart.passage(2, .Hearth, .Vesper).get()?.duration
+    assert refusal(v, .Sail(.Vesper)) == .Some(.SquallOnTheBar)
+    let coast = v.passage(0, .Vesper, .Tarn).get()?
+    assert coast.rough && coast.wait == 0 && coast.duration == v.chart.passage(0, .Vesper, .Tarn).get()?.duration + 1
+    assert v.passage(2, .Vesper, .Tarn) == v.chart.passage(2, .Vesper, .Tarn)
+    assert v.passage(1, .Limekiln, .Vesper) is .None
+}
+
+test "an inlet opens at the first tide without a squall on the bar" {
+    for number in [0u16, 17, 42, 65535] {
+        let v = sailed(number, "b")?
+        for port in PORTS {
+            if port is .Hearth { continue }
+            for watch in 0..42 {
+                let leg = v.passage(watch, .Hearth, port).get()?
+                let opening = watch + leg.wait
+                assert leg.wait <= 11 && tide(opening) >= leg.sill && !v.is_blown(opening, port)
+                for early in watch..opening { assert tide(early) < leg.sill || v.is_blown(early, port) }
+                assert v.chart.passage(opening, .Hearth, port).get()?.duration == leg.duration
+                assert v.passage(watch, port, .Hearth).get()?.wait == leg.wait
+            }
+        }
+    }
+}
+
+test "a rescue checks place, crate and meal before it clears a port" {
+    let v = sailed(17, "b")?
+    assert refusal(v, .Aid) == .Some(.NoDistress)
+    v.port = .Vesper
+    assert refusal(v, .Aid) == .Some(.NeedsRelief)
+    v.cargo.stow(.Oil)
+    v.food = 0
+    assert refusal(v, .Aid) == .Some(.NeedsMeal)
+    v.food = 1
+    v.apply(.Aid)?
+    assert v.food == 0 && v.crowns == 26 && v.cargo.total() == 0 && v.watch == 0
+    assert v.sheltered.contains(.Vesper) && v.sheltered.count() == 1
+    assert v.distress(0) is .None && v.distress(14) is .None
+    assert v.passage(0, .Vesper, .Hearth).get()?.wait == 0 && !v.passage(1, .Vesper, .Tarn).get()?.rough
+    assert refusal(v, .Aid) == .Some(.CrewSafe)
+}
+
+test "a surveyed channel stays sheltered in a storm" {
+    let v = sailed(0, "r")?
+    v.surveyed.insert(.Tarn)
+    assert v.passage(0, .Tarn, .Limekiln) == .Some(Passage { duration: 2 })
+    assert v.passage(0, .Tarn, .Gannet).get()?.rough
+}
+
+test "a storm voyage needs a rescue as well as three lights" {
+    let v = sailed(17, "b")?
+    v.lit = std.Flags.of(Port.Gannet).with(.Rime).with(.Vesper)
+    v.watch = 26
+    assert v.outcome() is .Fogbound
+    v.sheltered.insert(.Tarn)
+    assert v.outcome() is .Safe
+    let relief = sailed(17, RELIEF_RUN)?
+    assert relief.outcome() is .Safe && relief.watch == 20 && relief.crowns == 17 && relief.score() == 269
+    assert relief.sheltered.contains(.Gannet) && relief.sheltered.contains(.Thimble)
+}
+
+test "a winter survey can come home with every part fitted or all sold" {
+    let fitted = sailed(17, "r..1od3gdga5wdwww6Wol1o3gg4lf.32l0")?
+    assert fitted.outcome() is .Safe && fitted.watch == 29 && fitted.gear.is_all()
+    assert fitted.sheltered.contains(.Limekiln) && fitted.food == 3 && fitted.crowns == 28
+    let sold = sailed(17, "rg..1Doo2l3Dgg+4Gwlga+5Dw6l0")?
+    assert sold.outcome() is .Safe && sold.watch == 29 && sold.gear.is_empty()
+    assert sold.sheltered.contains(.Rime) && sold.crowns == 32
+}

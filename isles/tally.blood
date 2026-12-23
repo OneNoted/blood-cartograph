@@ -1,0 +1,103 @@
+namespace isles
+
+@derive(Copy, Eq, std.Json)
+pub struct Handoff {
+    pub port: Port
+    pub watch: u64
+    pub good: Good
+}
+
+@derive(std.Json)
+pub struct Tally {
+    pub sailing: u64 = 0
+    pub crossings: u64 = 0
+    pub waiting: u64 = 0
+    pub bought: u64 = 0
+    pub sold: u64 = 0
+    pub spent: u64 = 0
+    pub received: u64 = 0
+    pub fished: u64 = 0
+    pub resupplied: u64 = 0
+    pub handoffs: Vec<Handoff> = []
+}
+
+pub fn Tally.count(mut tally: Tally, order: Order, before: Voyage, after: Voyage) {
+    if after.crowns > before.crowns { tally.received += after.crowns - before.crowns }
+    else { tally.spent += before.crowns - after.crowns }
+    match order {
+        .Sail(_) => {
+            tally.sailing += after.watch - before.watch
+            if !(after.stage is .Adrift) { tally.crossings += 1 }
+        },
+        .Buy(_) => tally.bought += 1,
+        .Sell(_) => tally.sold += 1,
+        .Fish => tally.fished += 1,
+        .Provision => tally.resupplied += 1,
+        .Wait => tally.waiting += 1,
+        .Aid => {
+            if before.distress(before.watch) is .Some(squall) {
+                tally.handoffs.push(Handoff { port: squall.port, watch: before.watch, good: squall.wants })
+            }
+        },
+        _ => {},
+    }
+}
+
+@derive(Copy, Eq, std.BitFlags)
+pub enum Ribbon {
+    FlyingStart
+    SevenQuays
+    HandLine
+    Chandler
+    FairWind
+    Shipwright
+    Auctioneer
+    Lifeline
+    Clockmaker
+}
+
+pub const RIBBONS: [Ribbon; 9] = [
+    .FlyingStart, .SevenQuays, .HandLine, .Chandler, .FairWind, .Shipwright, .Auctioneer, .Lifeline, .Clockmaker,
+]
+
+pub fn Ribbon.name(ribbon: Ribbon) -> str {
+    match ribbon {
+        .FlyingStart => "Flying start",
+        .SevenQuays => "Seven quays",
+        .HandLine => "Hand line",
+        .Chandler => "Chandler",
+        .FairWind => "Fair wind",
+        .Shipwright => "Shipwright",
+        .Auctioneer => "Auctioneer",
+        .Lifeline => "Lifeline",
+        .Clockmaker => "Clockmaker",
+    }
+}
+
+pub fn Ribbon.goal(ribbon: Ribbon) -> str {
+    match ribbon {
+        .FlyingStart => "reach home by watch 22",
+        .SevenQuays => "visit all seven ports",
+        .HandLine => "finish without buying food",
+        .Chandler => "sell a crate and finish with 24 crowns",
+        .FairWind => "never use the wait order",
+        .Shipwright => "fit all three parts on a survey",
+        .Auctioneer => "sell all three finds on a survey",
+        .Lifeline => "rescue at least two crews",
+        .Clockmaker => "deliver all four cases and finish winter",
+    }
+}
+
+pub fn Voyage.earns(v: Voyage, ribbon: Ribbon, tally: Tally) -> bool {
+    v.outcome() is .Safe && match ribbon {
+        .FlyingStart => v.watch <= 22,
+        .SevenQuays => v.visited.is_all(),
+        .HandLine => tally.resupplied == 0,
+        .Chandler => v.crowns >= 24 && tally.sold > 0,
+        .FairWind => tally.waiting == 0,
+        .Shipwright => v.charter.surveys() && v.gear.is_all(),
+        .Auctioneer => v.charter.surveys() && v.gear.is_empty(),
+        .Lifeline => v.sheltered.count() >= 2,
+        .Clockmaker => v.clock_strikes(),
+    }
+}

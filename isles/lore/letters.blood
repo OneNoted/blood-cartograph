@@ -1,0 +1,21 @@
+namespace isles
+
+pub fn Season.letter(season: Season) -> str {
+    match season {
+        .Spring => "The tide clock stopped at low water on the night the sea took the clock house. I have the pattern book and a new bench. Can you spare one crate space a season?",
+        .Summer => "A gull tried to land on the blue sky in the new clock face. The glass needs one last polish at the lantern wheel before I dare put it up.",
+        .Autumn => "The wind has pulled the garden gate clean off its hinges. Let the weights ride low in the hold. They will keep your cutter steady in the squalls.",
+        .Winter => "I found a bronze bell in the back of the old shed. It sings in the key of the harbor whistle. Bring it to the keeper to tune before the water freezes.",
+    }
+}
+
+pub const WRECK_OPENING: str = "The Tern broke up on the reefs before Captain Vale could deliver her last chart. Follow the wreckage to retrace her course."
+pub const WRECK_ENDING: str = "On the back of the last fitting we found the Tern’s nameplate. The three cuts meet at the edges of Vale’s pencilled triangle. Even in a dead low tide the mail can get through."
+
+pub fn Fitting.note(part: Fitting) -> str {
+    match part {
+        .Rack => "Between the slats, a sprig of sea lavender. I know that knot. Captain Vale tied one around every parcel she carried.",
+        .Net => "Three brass floats in the shape of birds. Each has a tiny depth reading on its wing, in Captain Vale’s hand.",
+        .Chest => "A blue bottle rolled out of the lining. Inside, a scrap of sailcloth marked with three crosses and the words ‘follow my birds’.",
+    }
+}

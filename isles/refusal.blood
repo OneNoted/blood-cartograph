@@ -1,0 +1,68 @@
+namespace isles
+
+@derive(Copy, Eq)
+pub enum Refusal {
+    UnknownOrder
+    VoyageOver
+    AlreadyDeparted
+    LessonChart
+    NoLane
+    TooShallow
+    SquallOnTheBar
+    HoldFull
+    NoneAboard
+    TooFewCrowns
+    LockerFull
+    NoBeacon
+    AlreadyLit
+    MissingSupplies
+    NoSurvey
+    NoReef
+    AlreadySurveyed
+    NeedsProduce
+    NoDistress
+    CrewSafe
+    NeedsRelief
+    NeedsMeal
+    NotAshore
+    AlreadyHired
+    NoCampaign
+    WrongQuay
+    CaseDelivered
+}
+
+pub fn Refusal.reason(why: Refusal) -> str {
+    match why {
+        .UnknownOrder => "unknown command",
+        .VoyageOver => "voyage complete",
+        .AlreadyDeparted => "choose your charter before the first order",
+        .LessonChart => "the first voyage uses chart 17",
+        .NoLane => "no direct lane",
+        .TooShallow => "wait for higher water",
+        .SquallOnTheBar => "a squall has closed the inlet",
+        .HoldFull => "cargo hold full",
+        .NoneAboard => "none aboard",
+        .TooFewCrowns => "not enough crowns",
+        .LockerFull => "food locker full",
+        .NoBeacon => "no beacon here",
+        .AlreadyLit => "beacon already lit",
+        .MissingSupplies => "missing beacon supplies",
+        .NoSurvey => "a coastal survey charter is required",
+        .NoReef => "no reef to survey here",
+        .AlreadySurveyed => "this reef is already surveyed",
+        .NeedsProduce => "buy one crate of local produce first",
+        .NoDistress => "no distress signal here",
+        .CrewSafe => "this crew is already safe",
+        .NeedsRelief => "missing the requested relief supplies",
+        .NeedsMeal => "the stranded crew needs one food",
+        .NotAshore => "hire between seasons after returning home safe",
+        .AlreadyHired => "specialist already aboard",
+        .NoCampaign => "start a four-season campaign first",
+        .WrongQuay => "take the case to the port in your manifest",
+        .CaseDelivered => "this season’s clock case has arrived",
+    }
+}
+
+impl std.Show for Refusal {
+    fn show(why: Refusal, mut s: str) { s.push(why.reason()) }
+}

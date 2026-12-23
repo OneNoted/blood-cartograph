@@ -1,0 +1,102 @@
+namespace isles
+
+priv fn opened(log: str) -> Journal fails { BadLog } { Journal.open(LESSON_CHART, log)? }
+
+priv fn complaint(log: str) -> str { try { opened(log)?; "" } catch { why => "$why" } }
+
+test "a bad log names the first order that failed" {
+    assert complaint("ow61x") == "order 5: unknown command"
+    assert complaint("6161.") == "order 5: voyage complete"
+    assert complaint("1") == "order 1: wait for higher water"
+    let long = ""
+    for _ in 0..=MAX_ORDERS { long.push("o") }
+    assert complaint(long) == "a voyage holds at most 512 orders"
+}
+
+test "every order has one key and one name" {
+    let keys: Set<str> = Set.new()
+    let names: Set<str> = Set.new()
+    for spelling in SPELLINGS {
+        assert keys.insert(spelling.key.clone()) && names.insert(spelling.words.clone())
+        assert Order.from_words(spelling.words) == .Some(spelling.order) && spelling.order.key() == spelling.key
+    }
+    assert Order.from_key('x') is .None && Order.from_words("buy Oil") is .None
+    assert to_log(orders_in("ow6l")) == "ow6l"
+}
+
+test "a recap accounts for all time and crowns on a winning run" {
+    let leg = opened(MAIL_RUN)?.leg().to_owned()
+    let tally = leg.tally.clone()
+    assert tally.sailing == 14 && tally.crossings == 6 && tally.waiting == 5
+    assert tally.bought == 6 && tally.sold == 0 && tally.spent == 31 && tally.received == 24
+    assert tally.fished == 0 && tally.resupplied == 1
+    assert leg.now.score() == 252 && ribbon_names(leg.ribbons()) == ["Flying start"]
+}
+
+test "a lost crossing spends watches but adds no crossing and no points" {
+    let leg = opened("6161")?.leg().to_owned()
+    assert leg.tally.crossings == 3 && leg.tally.sailing == 9
+    assert leg.now.visited.count() == 3 && leg.now.score() == 0 && leg.ribbons().is_empty()
+    let trader = opened("oOgGwWf")?.leg().to_owned()
+    assert trader.tally.bought == 3 && trader.tally.sold == 3 && trader.tally.fished == 1
+    assert trader.now.crowns == 18 + trader.tally.received - trader.tally.spent
+}
+
+test "ribbons reward different ways to sail home" {
+    let v = sailed(12, "")?
+    v.watch = 32
+    v.crowns = 24
+    v.lit = std.Flags.of(Port.Gannet).with(.Rime).with(.Vesper)
+    v.visited = std.Flags.all()
+    let leg = Leg { start: 0, end: 0, departure: sailed(12, "")?, now: v, tally: Tally { sold: 1 } }
+    assert ribbon_names(leg.ribbons()) == ["Seven quays", "Hand line", "Chandler", "Fair wind"]
+    assert leg.now.score() == 183
+    assert opened(SOLD_SURVEY)?.ribbons().contains(.Auctioneer) && !opened(SOLD_SURVEY)?.ribbons().contains(.Shipwright)
+    assert opened(FITTED_SURVEY)?.ribbons().contains(.Shipwright) && !opened(FITTED_SURVEY)?.ribbons().contains(.Auctioneer)
+    assert opened(CLOCK_YEAR)?.leg().ribbons().contains(.Clockmaker)
+}
+
+test "crew messages follow the order of the rescues" {
+    let leg = opened(RELIEF_RUN)?.leg().to_owned()
+    assert leg.tally.handoffs == [
+        Handoff { port: .Gannet, watch: 8, good: .Wick },
+        Handoff { port: .Thimble, watch: 16, good: .Oil },
+    ]
+    assert leg.ribbons().contains(.Lifeline)
+}
+
+test "a campaign keeps one leg per season, each from its hire to its close" {
+    let year = opened(CLOCK_YEAR)?
+    assert year.legs.len() == 4
+    let bounds = [(leg.start, leg.end) for leg in year.legs]
+    assert bounds[0] == (1, 24) && bounds[1] == (25, 52) && bounds[2] == (53, 85) && bounds[3] == (86, 124)
+    let scores = [leg.now.score() for leg in year.legs]
+    assert scores == [289, 304, 262, 294]
+    assert [leg.departure.crowns for leg in year.legs] == [18, 23, 26, 26]
+    assert [leg.now.crowns for leg in year.legs] == [17, 42, 31, 42]
+    let partial = opened("${SPRING}C..1")?
+    assert partial.legs.len() == 2 && partial.leg().start == 25 && partial.leg().end == 28
+    assert partial.leg().now.score() == 0 && partial.voyage().total_score() == 289
+}
+
+test "a leg starts after the order that opened it" {
+    for log in ["", "s", "b", "r", "c", "t"] { assert opened("$log...")?.leg().start == log.len() }
+}
+
+test "a save survives a round trip in every state" {
+    for log in ["", "ow6l", MAIL_RUN, "6161", CLOCK_YEAR, "towg."] {
+        let journal = opened(log)?
+        let back = Journal.from_save(journal.to_save())?
+        assert back.log == log && back.voyage() == journal.voyage() && back.to_save() == journal.to_save()
+    }
+    assert opened("ow6l")?.to_save() == "WICK1/17/ow6l/31709\n"
+}
+
+test "a damaged save is refused, even when its tally matches" {
+    let bad = seal(LESSON_CHART, "1")
+    for text in ["", "WICK1/0/", "WICK1/0//0\n", "WICK2/17/1/0\n", "WICK1/65536//0\n", "WICK1/017//0\n", "WICK1/17/6l/0\n", bad] {
+        assert (try Journal.from_save(text)) is .Err(_)
+    }
+    let text = opened("ow6l")?.to_save()
+    for i in 0..text.len() { assert (try Journal.from_save(text[..i].clone())) is .Err(_) }
+}

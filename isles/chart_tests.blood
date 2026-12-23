@@ -1,0 +1,88 @@
+namespace isles
+
+const CHARTS: [u16; 5] = [0, 17, 42, 81, 65535]
+
+test "the tide turns every six watches" {
+    let curve: [u64; 6] = [0, 1, 2, 3, 2, 1]
+    for watch in 0..24 { assert tide(watch) == curve[watch % 6] }
+}
+
+test "every island has a dry summit and room around it" {
+    for number in CHARTS {
+        let chart = Chart { number }
+        for port in PORTS {
+            let land = chart.island(port)
+            assert land.x >= 6 && land.x < WIDTH - 6 && land.y >= 6 && land.y < HEIGHT - 6
+            assert chart.height_at(land, land.x, land.y) > 3
+            for other in PORTS {
+                let next = chart.island(other)
+                assert other == port || distance(land.x, next.x) + distance(land.y, next.y) > 16
+            }
+        }
+    }
+    assert Chart { number: 1 }.island(.Hearth) != Chart { number: 2 }.island(.Hearth)
+}
+
+test "the open ring and a dredged inlet connect every island at every tide" {
+    for number in CHARTS {
+        let chart = Chart { number }
+        for watch in 0..6 {
+            let open: u64 = 0
+            for i in 1..7 {
+                assert chart.passage(watch, PORTS[i], PORTS[i % 6 + 1]).get()?.wait == 0
+                let inlet = chart.passage(watch, .Hearth, PORTS[i]).get()?
+                assert inlet.wait <= 5 && (inlet.wait == 0) == (tide(watch) >= inlet.sill)
+                let later = chart.passage(watch + inlet.wait, .Hearth, PORTS[i]).get()?
+                assert later.duration == inlet.duration && later.wait == 0
+                for early in 0..inlet.wait { assert chart.passage(watch + early, .Hearth, PORTS[i]).get()?.wait > 0 }
+                if inlet.wait == 0 { open += 1 }
+            }
+            assert open >= 1
+        }
+    }
+}
+
+test "only charted lanes permit travel" {
+    let chart = Chart { number: 7 }
+    assert chart.passage(0, .Hearth, .Hearth) is .None && chart.passage(1, .Gannet, .Rime) is .None
+    assert chart.passage(4, .Vesper, .Tarn) is .Some(_)
+}
+
+test "a survey opens one two-way passage and changes nothing else" {
+    let v = sailed(8, "s")?
+    for reef in REEFS {
+        let end = reef.channel().get()?
+        v.surveyed = std.Flags.of(reef)
+        for watch in 0..6 {
+            for from in PORTS {
+                for to in PORTS {
+                    let opened = from == reef && to == end || from == end && to == reef
+                    let expected: Option<Passage> = if opened { .Some(Passage { duration: 2 }) } else { v.chart.passage(watch, from, to) }
+                    assert v.passage(watch, from, to) == expected
+                }
+            }
+        }
+    }
+}
+
+test "either recovery opens the channel, and not before" {
+    assert refusal(sailed(17, "s..1")?, .Sail(.Limekiln)) == .Some(.NoLane)
+    assert refusal(sailed(17, "..1")?, .Sail(.Limekiln)) == .Some(.NoLane)
+    for log in ["s..1D", "s..1od"] {
+        let v = sailed(17, log)?
+        let watch = v.watch
+        v.apply(.Sail(.Limekiln))?
+        v.apply(.Sail(.Tarn))?
+        assert v.watch == watch + 4 && v.port is .Tarn
+    }
+}
+
+test "each port has a trade of its own" {
+    for good in GOODS { assert producer(good).product() == .Some(good) }
+    for port in BEACONS {
+        let .Burns(first, second) = port.trade() else { fail Refusal.NoBeacon }
+        assert first != second && port.is_beacon() && port.product() is .None
+    }
+    let boats: Set<str> = Set.new()
+    for port in PORTS { if port != .Hearth { assert boats.insert(port.rescue_boat()) && !port.thanks().is_empty() } }
+}

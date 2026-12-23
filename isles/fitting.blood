@@ -1,0 +1,22 @@
+namespace isles
+
+@derive(Copy, Eq, std.BitFlags, std.arena.Ordinal)
+pub enum Fitting { Rack, Net, Chest }
+
+pub const FITTINGS: [Fitting; 3] = [.Rack, .Net, .Chest]
+
+pub fn Fitting.name(part: Fitting) -> str {
+    match part {
+        .Rack => "Cargo rack",
+        .Net => "Drift net",
+        .Chest => "Ice chest",
+    }
+}
+
+pub fn Fitting.benefit(part: Fitting) -> str {
+    match part {
+        .Rack => "Carry six crates in the hold.",
+        .Net => "Catch six food in one watch.",
+        .Chest => "Fill the locker and raise its limit to fourteen.",
+    }
+}
