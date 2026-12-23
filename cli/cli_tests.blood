@@ -69,6 +69,18 @@ test "the helm takes words and keys, refuses nonsense and saves" {
     }
 }
 
+test "a line without an end stops the helm" {
+    provide { std.sys.MemFs } {
+        let endless = "buy oil\n"
+        for _ in 0..=MAX_LINE { endless.push("x") }
+        for end in ["", "\nlog\n"] {
+            let seen = run("helm 17", "$endless$end")?
+            assert seen.status == 2 && seen.out.contains("1/4 cargo")
+            assert seen.err == "cartograph: a line holds at most 1024 bytes\n"
+        }
+    }
+}
+
 test "a damaged or oversized save is refused" {
     provide { std.sys.MemFs } {
         for text in ["WICK1/17/ow6l/31708\n", "hello", ""] {

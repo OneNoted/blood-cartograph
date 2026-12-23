@@ -14,6 +14,7 @@ pub enum Trouble {
     NothingToUndo
     UnknownPort
     UnknownRequest
+    LineTooLong
     CannotEncode
 }
 
@@ -32,6 +33,7 @@ impl std.Show for Trouble {
             .NothingToUndo => "no orders to undo",
             .UnknownPort => "ports run from 0 to 6",
             .UnknownRequest => "unknown command, try help",
+            .LineTooLong => "a line holds at most $MAX_LINE bytes",
             .CannotEncode => "cannot encode the file",
         })
     }

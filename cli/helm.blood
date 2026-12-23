@@ -17,6 +17,8 @@ pub enum Request {
     Quit
 }
 
+pub const MAX_LINE: u64 = 1024
+
 const HELP: str = """
     sail N | wait | light | buy GOOD | sell GOOD | food | fish
     first voyage on chart 17 | lesson for instructions | rejoin after a detour | leave lesson
@@ -110,17 +112,18 @@ priv fn revised_log(journal: isles.Journal, request: Request) -> str fails { Tro
     }
 }
 
-pub fn helm(move journal: isles.Journal) needs { std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError } {
+pub fn helm(move journal: isles.Journal) needs { std.sys.Stdio, std.sys.Fs } fails { Trouble, std.sys.IoError } {
     say("${harbor_view(journal)}\n$HELP")?
-    let lines = std.io.StdinLineReader.new(std.io.Options.bounded(1024))
+    let lines = std.io.StdinLineReader.new(std.io.Options.bounded(MAX_LINE))
     loop {
         std.sys.Stdio.write_out("> ")?
         let line = try { lines.next_line()? } catch {
-            std.Malformed { .. } | std.io.TooLong { .. } => {
+            std.Malformed { .. } => {
                 std.sys.Stdio.eprintln("Refused: expected a line of text")
                 continue
             },
             error => fail error,
+            std.io.TooLong { .. } => fail .LineTooLong,
         }
         let .Some(text) = line else { return }
         try {
